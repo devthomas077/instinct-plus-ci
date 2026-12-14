@@ -9,3 +9,5 @@ private ones. Keeping only the workflows here keeps the code private and the run
 
 Each job checks the private repository out with a read-only deploy key (`CI_DEPLOY_KEY`), so a
 run here builds exactly the code that is in the private repository.
+
+**Known block, 15 Dec 2026:** no job can start in the private repository. Every run there fails at 0 steps with the annotation "The job was not started because recent account payments have failed or your spending limit needs to be increased." All CI has to run here.
