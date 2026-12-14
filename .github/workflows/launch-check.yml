@@ -91,14 +91,55 @@ jobs:
           done
           ls -l app/build/outputs/apk/debug/
 
-      - name: Keep the one APK every job below installs
+      # The release variant is the one that matches what he installed: same signing config, same
+      # ABI set, same native libraries. Minification is off in this project (isMinifyEnabled =
+      # false), so R8 is not a difference between the two variants.
+      - name: The release key, from the repository's secrets
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.RELAY_STORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.RELAY_KEY_ALIAS }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "::error title=No release key::ANDROID_KEYSTORE_B64 and RELAY_STORE_PASSWORD are not both set."
+            exit 1
+          fi
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/relay.jks"
+          keytool -list -keystore "$RUNNER_TEMP/relay.jks" -storepass "$KS_PASS" -alias "${KS_ALIAS:-relay}" > /dev/null
+
+      - name: Build the release variant of the same code
+        env:
+          KS_PASS: ${{ secrets.RELAY_STORE_PASSWORD }}
+        run: |
+          set +e
+          for wait in 0 60 180 600; do
+            if [ "$wait" != "0" ]; then
+              echo "Maven Central rate-limited the resolve; waiting ${wait}s"
+              sleep "$wait"
+            fi
+            gradle -PrelayStoreFile="$RUNNER_TEMP/relay.jks" -PrelayStorePassword="$KS_PASS" \
+              -PbridgeToken=0000000000000000000000000000000000000000 \
+              assembleRelease --console=plain > release.log 2>&1
+            code=$?
+            tail -30 release.log
+            if [ $code -eq 0 ]; then break; fi
+            if ! grep -q "Too Many Requests\|status code 429" release.log; then exit $code; fi
+          done
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Iplus-diag-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/Iplus-diag-release.apk
+          ls -l dist/
+          sha256sum dist/*.apk | tee dist/apks.sha256
+
+      - name: Keep the APKs every job below installs
         uses: actions/upload-artifact@v4
         with:
           name: apk
           path: |
-            app/build/outputs/apk/debug/*.apk
+            dist/
             jvm.log
             build.log
+            release.log
           if-no-files-found: error
           retention-days: 7
 
@@ -129,7 +170,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
           ram-size: 4096
           cores: 2
-          script: bash ci/launch-one.sh "$(ls apk/*.apk | head -1)" single
+          script: bash "$GITHUB_WORKSPACE/ci/launch-one.sh" "$(ls "$GITHUB_WORKSPACE"/apk/dist/*release*.apk | head -1)" single
 
       - name: Keep the evidence
         if: always()
@@ -173,7 +214,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
           ram-size: 4096
           cores: 2
-          script: bash ci/launch-one.sh "$(ls apk/*.apk | head -1)" "${{ matrix.api }}"
+          script: bash "$GITHUB_WORKSPACE/ci/launch-one.sh" "$(ls "$GITHUB_WORKSPACE"/apk/dist/*release*.apk | head -1)" "${{ matrix.api }}"
 
       - name: "Keep what API ${{ matrix.api }} said"
         if: always()
