@@ -1,0 +1,18 @@
+name: ping
+
+# One step, no checkout, no secret. This answers exactly one question and nothing else: does
+# GitHub Actions start a job on this account at all right now? Every other workflow on this
+# account was refused at 17:14Z on 14 Dec with "recent account payments have failed or your
+# spending limit needs to be increased", and until that is answered nothing else can be decided.
+on:
+  push:
+    branches: [ 'main' ]
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say ok
+        run: echo ok
