@@ -67,7 +67,8 @@ jobs:
         run: |
           set +e
           gradle -PbridgeToken=0000000000000000000000000000000000000000 \
-            testDebugUnitTest --tests 'com.thomas0maged.relay.LaunchTest' --console=plain > jvm.log 2>&1
+            testDebugUnitTest --tests 'com.thomas0maged.relay.LaunchTest' \
+            --tests 'com.thomas0maged.relay.FcmUrlsTest' --console=plain > jvm.log 2>&1
           code=$?
           tail -40 jvm.log
           echo "JVM_EXIT=$code"
