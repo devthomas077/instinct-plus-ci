@@ -101,7 +101,6 @@ jobs:
           exit 1
 
       - name: Keep the two APKs
-        if: false  # artifacts are off here: a public repo serves them to anyone
         uses: actions/upload-artifact@v4
         with:
           name: dash-apks
@@ -178,7 +177,6 @@ jobs:
 
       - name: Keep the frames, the endpoint's answer and the log
         if: always()
-        if: false  # artifacts are off here: a public repo serves them to anyone
         uses: actions/upload-artifact@v4
         with:
           name: dash-screen

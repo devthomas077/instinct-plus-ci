@@ -126,7 +126,6 @@ jobs:
       # Downloaded into app/build/outputs/apk by every walk, so the paths are the ones the walk
       # already looks for and nothing about ci/walks.sh changes.
       - name: Keep the two APKs for the walks
-        if: false  # artifacts are off here: a public repo serves them to anyone
         uses: actions/upload-artifact@v4
         with:
           name: walk-apks
@@ -309,7 +308,6 @@ jobs:
       # the step that produced it, and the grids can be read side by side.
       - name: Keep what the ${{ matrix.name }} walk saw
         if: always()
-        if: false  # artifacts are off here: a public repo serves them to anyone
         uses: actions/upload-artifact@v4
         with:
           name: walks-${{ matrix.name }}
@@ -386,7 +384,6 @@ jobs:
 
       - name: Keep what the smoke saw
         if: always()
-        if: false  # artifacts are off here: a public repo serves them to anyone
         uses: actions/upload-artifact@v4
         with:
           name: smoke
@@ -545,7 +542,6 @@ jobs:
 
       - name: Keep what the ${{ matrix.name }} walk saw
         if: always()
-        if: false  # artifacts are off here: a public repo serves them to anyone
         uses: actions/upload-artifact@v4
         with:
           name: walks-${{ matrix.name }}
@@ -687,7 +683,6 @@ jobs:
 
       - name: Keep what the ${{ matrix.label }} screen saw
         if: always()
-        if: false  # artifacts are off here: a public repo serves them to anyone
         uses: actions/upload-artifact@v4
         with:
           name: walks-screen-${{ matrix.label }}

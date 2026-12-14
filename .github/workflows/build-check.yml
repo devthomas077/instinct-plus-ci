@@ -78,7 +78,6 @@ jobs:
               r=ET.parse(x).getroot(); t+=int(r.get('tests')); f+=int(r.get('failures'))+int(r.get('errors'))
           print(f"TESTS {t} FAILED {f}")
           PY
-        if: false  # artifacts are off here: a public repo serves them to anyone
       - uses: actions/upload-artifact@v4
         if: always()
         with:
