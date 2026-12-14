@@ -153,6 +153,11 @@ jobs:
           name: apk
           path: apk
 
+      - name: His exact APK, if this runner can read it
+        env:
+          GH_TOKEN: ${{ secrets.CI_ARTIFACTS_KEY }}
+        run: bash "$GITHUB_WORKSPACE/ci/fetch-exact.sh"
+
       - name: Give the emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -170,7 +175,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
           ram-size: 4096
           cores: 2
-          script: bash "$GITHUB_WORKSPACE/ci/launch-one.sh" "$(ls "$GITHUB_WORKSPACE"/apk/dist/*release*.apk | head -1)" single
+          script: bash "$GITHUB_WORKSPACE/ci/launch-one.sh" "" single
 
       - name: Keep the evidence
         if: always()
@@ -195,6 +200,11 @@ jobs:
           name: apk
           path: apk
 
+      - name: His exact APK, if this runner can read it
+        env:
+          GH_TOKEN: ${{ secrets.CI_ARTIFACTS_KEY }}
+        run: bash "$GITHUB_WORKSPACE/ci/fetch-exact.sh"
+
       - name: Give the emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -214,7 +224,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
           ram-size: 4096
           cores: 2
-          script: bash "$GITHUB_WORKSPACE/ci/launch-one.sh" "$(ls "$GITHUB_WORKSPACE"/apk/dist/*release*.apk | head -1)" "${{ matrix.api }}"
+          script: bash "$GITHUB_WORKSPACE/ci/launch-one.sh" "" "${{ matrix.api }}"
 
       - name: "Keep what API ${{ matrix.api }} said"
         if: always()
