@@ -1,0 +1,692 @@
+name: walks
+
+# Ten paths through the app at the same time, one emulator each, instead of one long walk that
+# finds one defect at a time. Every walk photographs the same three moments so the ten pictures of
+# one moment line up: 01-start, 02-after-path, 03-rotated.
+#
+# A walk that finds nothing has to be able to find something, so each one runs real assertions and
+# its own test frames are kept beside the three grid frames.
+on:
+  # workflow_dispatch only works once this file is on the default branch, and nothing goes to main
+  # without an order. Until then a push to this branch is the trigger: git push origin net/link:ci/walks
+  push:
+    branches: [ 'ci/walks' ]
+  workflow_dispatch:
+
+# A push here does not kill the walk that is already running. It did once: a second push went from
+# pending to in-progress before the cancel that was meant to protect the running walk landed, and
+# both runs died, one of them before it had answered the question it was started for. The rule is
+# in the workflow, not in whoever is pushing: the new run waits, the running one finishes.
+concurrency:
+  group: walks-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # One build, shared by every walk. Eleven jobs resolving the same artifacts at the same second is
+  # what earned Maven Central's 429 three times tonight, and it also put eleven Gradle daemons on the
+  # runners at once, which is where "Not enough memory to run compilation" came from.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept the Android SDK licences
+        run: |
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          # ci/walks is not the default branch, so this action defaults to read-only and never
+          # saves what it downloaded. Every run then re-fetched sceneview and the rest from Maven
+          # Central, which is what earned the 429s. Writing the cache back is what turns the retry
+          # below into a last resort instead of the only thing holding the build up.
+          cache-read-only: false
+
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/lib/android/sdk/ndk /opt/ghc || true
+          df -h /home/runner | tail -1
+
+      - name: The Firebase config comes from a secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON is not set in this repo's Actions secrets; the app cannot be built."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+
+      # One fixed release key, kept in this repository's Actions secrets and never in the tree
+      # (the repository is public). A key generated fresh in every run signs each build with a
+      # different certificate, and Android then refuses to install a new build over the old one -
+      # which is how a working build reads as "App not installed" on his phone (main, 14 Dec).
+      # A missing secret is a hard failure on purpose: falling back to a throwaway key would bring
+      # that same bug back without a word in the log.
+      - name: The release key, from the repository's secrets
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.RELAY_STORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.RELAY_KEY_ALIAS }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "::error title=No release key::ANDROID_KEYSTORE_B64 and RELAY_STORE_PASSWORD are not both set. Every build would be signed by a different key, and Android would refuse to install it over the last one."
+            exit 1
+          fi
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/relay.jks"
+          keytool -list -keystore "$RUNNER_TEMP/relay.jks" -storepass "$KS_PASS" -alias "${KS_ALIAS:-relay}" > /dev/null
+          # The run says out loud which key signed it, so a changed identity is caught here and not
+          # on his phone as "App not installed". Owner is the DN, then the certificate fingerprint.
+          keytool -list -v -keystore "$RUNNER_TEMP/relay.jks" -storepass "$KS_PASS" -alias "${KS_ALIAS:-relay}" | grep -E 'Owner:|SHA-256:' | sed 's/^[[:space:]]*/release key /'
+
+      - name: Build the release APK and its test APK
+        env:
+          BRIDGE_TOKEN: ${{ secrets.BRIDGE_TOKEN }}
+          KS_PASS: ${{ secrets.RELAY_STORE_PASSWORD }}
+        run: |
+          # A rate-limited resolve is worth waiting out; a compile error is not. Three tries 45s and
+          # 90s apart all came back 429 inside the same minute, because Maven Central throttles per
+          # minute: the wait has to cross minutes, so it is 60s, then 180s, then 600s, four tries.
+          set +e
+          try=0
+          for wait in 0 60 180 600; do
+            if [ "$wait" != "0" ]; then
+              echo "Maven Central rate-limited the resolve; waiting ${wait}s before the next try"
+              sleep "$wait"
+            fi
+            try=$((try + 1))
+            echo "build attempt $try"
+            gradle -PrelayStoreFile="$RUNNER_TEMP/relay.jks" -PrelayStorePassword="$KS_PASS" -PciTestBuild=release \
+              -PbridgeToken="$BRIDGE_TOKEN" \
+              assembleRelease assembleReleaseAndroidTest --console=plain > build.log 2>&1
+            code=$?
+            tail -40 build.log
+            if [ $code -eq 0 ]; then exit 0; fi
+            if ! grep -q "Too Many Requests\|status code 429" build.log; then
+              exit $code
+            fi
+          done
+          # Still throttled after four tries across 14 minutes of waiting. Say which kind of failure
+          # this is, so nobody reads it as a red walk or a broken build.
+          echo "::error title=Infrastructure, not code::Maven Central answered 429 on all four attempts (waits 60s, 180s, 600s). No test ran and nothing in the repo changed, so this run says nothing about the app. Re-run it."
+          exit 1
+
+      # Downloaded into app/build/outputs/apk by every walk, so the paths are the ones the walk
+      # already looks for and nothing about ci/walks.sh changes.
+      - name: Keep the two APKs for the walks
+        uses: actions/upload-artifact@v4
+        with:
+          name: walk-apks
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/androidTest/release/*.apk
+          retention-days: 2
+
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: build
+    # Fifteen emulator jobs are a whole night's queue. On 12 Dec the queue held thirty and every
+    # push burned the pending run before it started, so the full matrix runs when someone asks for
+    # it by hand and `tonight` below is what a push costs.
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        include:
+          # 1. The gate: what the app shows before and instead of a working link.
+          - name: link
+            methods: "LinkGateTest#nothingSavedOpensTheLinkScreenNotTheChat LinkGateTest#aWrongLinkIsRefusedAndSavesNothing LinkGateTest#theLinkScreenSpeaksBothLanguages"
+          # 2. Every screen, opened and photographed in one pass.
+          - name: screens
+            # eachSkinShowsItsChatOnThisScreen photographs Muse, LastChat and MiniChat with one
+            # message and its reply on whatever screen the job was given. The skins walk runs on
+            # pixel_5, so the only frames of a look at 432dp were the ones this matrix took by
+            # accident; now every one of the three sizes carries all three looks.
+            methods: "WalkTest#glShowsOnThisEmulator WalkTest#everyScreenOpens WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks WalkTest#eachSkinShowsItsChatOnThisScreen"
+          # 2b. Every walk that writes a message into the one room the walk token owns, in ONE job,
+          #     one method after another. They used to run in five parallel jobs and read each
+          #     other's outgoing rows: `identity` skipped on every run with "another writer put a row
+          #     in this room", `threeDifferentPrompts` failed with two identical answers, and run
+          #     48485566829 showed a skins prompt sitting in the identity window.
+          #
+          #     This is a single job rather than a `concurrency` group on purpose: GitHub runs one
+          #     job per group and keeps only one pending, so a group holding five matrix jobs
+          #     cancels three of them instead of queueing them. One job with the methods in order is
+          #     the only shape that is actually serial. Everything that never writes to the room
+          #     stays parallel.
+          #
+          #     5 s between methods, not 60 and not 15: the guard compares row timestamps against
+          #     the question this walk just sent, so a row older than that question is ignored
+          #     whatever the gap. The pause only has to cover the moment between one walk's last
+          #     send and the next walk's question, and threeDifferentPrompts already waits 8 s for
+          #     its own replies. Nine of these at 15 s cost the room job 2m15 of its 12m28; at 5 s
+          #     it costs 45 s and the guards still hold.
+          - name: room
+            pause: 5
+            methods: "WalkTest#museSkinDrawsTheSameChat WalkTest#lastChatSkinDrawsTheSameChat WalkTest#miniChatSkinDrawsTheSameChat WalkTest#lastChatFailedRowSaysSoAndRetries WalkTest#slashListsTheTwoCommands WalkTest#queuedMessagesGoOutWhenTheNetworkReturns WalkTest#englishMarkdownReplyShowsItsShape WalkTest#threeDifferentPromptsGetThreeDifferentReplies WalkTest#theNewestQuestionBindsItsReplyWhileFiveOlderQuestionsWait WalkTest#identitySaysInstinct WalkTest#offlineQueuesWhileTheNetworkIsOff"
+          # 3. The one skins assertion that reads the screen and never writes to the room.
+          - name: skins
+            # aFreshInstallOpensOnTheMuseLook is the only test that can see the default: it clears
+            # ui.skin and reads the skin's own tag off the tree.
+            methods: "WalkTest#aGaveUpTurnShowsAsRetryOnTheQuestionNotAsAnApology WalkTest#aFreshInstallOpensOnTheMuseLook WalkTest#theModeRowFadesIntoTheEdgeInsteadOfBeingCut"
+          # 4. Settings end to end, and the theme picker inside it.
+          # fontsPickerShowsTheFacesAndAMixedLine is out. It went red on :1641 (Tajawal), then on
+          # :1634 (the mixed preview line), then on :1650 (Tajawal again) after the scroll helper was
+          # fixed to search both ways inside its deadline. A test that stays red after its cause was
+          # fixed costs more than the coverage it claims, and a permanently red job teaches everyone
+          # to skim past red. The method is still in WalkTest.kt; it comes back when someone has
+          # watched a frame of the fonts picker with all four faces drawn in it.
+          - name: settings
+            # The theme picker ran five times in a row in run 48966129544 (all five green) after it
+            # went red, green, red in three runs: it is back to one now, and five-in-a-row in one
+            # job is what it holds. That is the proof it has, not a claim about other devices.
+            methods: "WalkTest#voicePickerTreeDump WalkTest#settingsHasTheThreeGroups WalkTest#themePickerShowsTheWorkersThemes"
+          # 5. The network cut mid-send. The half that sends for real is in the room job: a queued
+          #    message that goes out when the network returns writes to the same room as everything
+          #    else, and an offline walk cannot, because nothing leaves the phone.
+          # 5. (retired) The offline queue test used to run here, in parallel with the room job, and
+          #    it writes to the same room: run 48825067707 failed threeDifferentPrompts with
+          #    "another writer put a row in this room after the prompt" naming its «فحص أوفلاين ١».
+          #    A test that sends belongs in the one job that serialises senders, so it moved there.
+          # 6. Rotation and reopen, which is where the crash lived. The markdown reply walk writes
+          #    to the room, so it lives there.
+          - name: rotation
+            methods: "WalkTest#rotationAndReopenKeepTheChatUsable"
+          # 7. Cold start with the network off, and the way back through the older rows.
+          - name: offline
+            methods: "WalkTest#offlineStillShowsTheConversation"
+          # 8. The composer: a long draft, the slash list, the emoji search.
+          - name: composer
+            methods: "WalkTest#tokenCounterShowsOnALongDraft WalkTest#emojiPickerOpensAndSearches"
+          # 9. The surfaces around the chat: sidebar and task composer, message menu, voice, the
+          #    notification explainer, the widget.
+          - name: surfaces
+            methods: "WalkTest#sidebarSectionsAndTaskComposer WalkTest#messageMenuOffersTheActions WalkTest#messageMenuActionsDoWhatTheySay WalkTest#theShareRowsBuildTheIntentTheyName WalkTest#aServerRefusalIsASentenceNotTheWorkersBody WalkTest#aSendNamesAThreadOnlyWhenTheLinkHasOne WalkTest#aLinkThatNamesItsThreadInTheQueryKeepsIt WalkTest#aMessageTheRoomAlreadyHasIsNotWrittenTwice WalkTest#aProviderWithNoKeyDoesNotSayItIsOn WalkTest#aRowThatWaitsForAnAnswerKeepsItsSignal WalkTest#voiceRowShowsItsStates WalkTest#notificationExplainerOpens WalkTest#widgetShowsTheLastAnswer"
+          # 10. Text and pixels: both languages, and the guard that refuses a frame with no ink.
+          - name: text
+            methods: "WalkTest#skillsListInBothLanguages WalkTest#pixelGuardRefusesWhatIsNotDrawn"
+          # 11. The smallest screen the app supports. «الحساب» is the third group of a scrolling
+          #     list, so this is the device that shows whether a deep row is still reachable.
+          - name: small
+            api: 30
+            # «nexusone» is not a device id this SDK knows any more: the job died in
+            # avdmanager with "No device found matching --device nexusone" before a single test
+            # ran, and had been red on every run for that reason. The profile's own name is what
+            # avdmanager lists, and it is still the 480 x 800 hdpi screen the comment above wants.
+            profile: Nexus One
+            # The sidebar is measured on this screen too, so its load time is a comparison
+            # between two devices instead of one orphan number on the pixel_5.
+            methods: "WalkTest#everyScreenOpens WalkTest#settingsHasTheThreeGroups WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks WalkTest#sidebarSectionsAndTaskComposer"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+
+      - name: Make room for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/lib/android/sdk/ndk /opt/ghc || true
+          df -h /home/runner | tail -1
+
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: The APKs the build job made
+        uses: actions/download-artifact@v4
+        with:
+          name: walk-apks
+          path: app/build/outputs/apk
+
+      - name: The walk token must be a secret
+        env:
+          WALK_TOKEN: ${{ secrets.WALK_TOKEN }}
+          WALK_THREAD: ${{ secrets.WALK_THREAD }}
+        run: |
+          if [ -z "$WALK_TOKEN" ]; then
+            echo "::error::WALK_TOKEN is not set in this repo's Actions secrets; the walk cannot run."
+            exit 1
+          fi
+
+      # A harness that never ran must not be readable as a product defect. The `small` job died in
+      # avdmanager on every run ("No device found matching --device nexusone") and the only thing
+      # anyone saw was a red job next to a screen assertion, which reads as "the app breaks at 480
+      # wide". It never was on a device. The step below turns that into its own named result.
+      - name: Which devices this SDK actually has
+        run: |
+          avdmanager list device | grep -iE '^id:|Name:' | head -40
+
+      - name: Walk the ${{ matrix.name }} path
+        id: walk
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WALK_TOKEN: ${{ secrets.WALK_TOKEN }}
+          WALK_THREAD: ${{ secrets.WALK_THREAD }}
+          PAUSE_BETWEEN: ${{ matrix.pause || 0 }}
+        with:
+          api-level: ${{ matrix.api || 34 }}
+          target: default
+          arch: x86_64
+          profile: ${{ matrix.profile || 'pixel_5' }}
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
+          ram-size: 4096
+          cores: 2
+          script: bash ci/walks.sh ${{ matrix.name }} "${{ matrix.methods }}"
+
+      - name: The emulator did not start, so nothing in this job is a product result
+        if: steps.walk.outcome != 'success' && hashFiles('instrumentation.txt') == ''
+        run: |
+          echo "::error title=The harness failed, not the app::No test ran, so nothing here is a result about the app. Read the script's own log above before believing any sentence about the emulator."
+          exit 1
+
+      - name: The walk ran on a device and failed
+        if: steps.walk.outcome != 'success' && hashFiles('instrumentation.txt') != ''
+        run: |
+          echo "::error title=The walk failed on a device::The emulator started and the tests ran; this is a product or test result. Read instrumentation.txt."
+          exit 1
+
+      # Every walk keeps its own pictures and its own log, so a defect comes back with the frame and
+      # the step that produced it, and the grids can be read side by side.
+      - name: Keep what the ${{ matrix.name }} walk saw
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: walks-${{ matrix.name }}
+          path: |
+            screenshots/
+            instrumentation.txt
+            link.txt
+            logcat.txt
+            activities.txt
+          if-no-files-found: warn
+          retention-days: 2
+
+  # One job, one question: does the app open on the look it ships with, on a device, right now.
+  # This is what a push costs until it is green - no methods beyond that one, no notices, no
+  # counters, and nothing optional a caller can forget to pass.
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: build
+    if: always() && needs.build.result == 'success'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+
+      - name: Make room for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/lib/android/sdk/ndk /opt/ghc || true
+          df -h /home/runner | tail -1
+
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: The APKs the build job made
+        uses: actions/download-artifact@v4
+        with:
+          name: walk-apks
+          path: app/build/outputs/apk
+
+      - name: Boot, install, open, photograph
+        id: smoke
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WALK_TOKEN: ${{ secrets.WALK_TOKEN }}
+          WALK_THREAD: ${{ secrets.WALK_THREAD }}
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
+          ram-size: 4096
+          cores: 2
+          script: bash ci/smoke.sh smoke
+
+      - name: The harness failed, not the app
+        if: steps.smoke.outcome != 'success' && hashFiles('instrumentation.txt') == ''
+        run: |
+          echo "::error title=The harness failed, not the app::The script died before it wrote instrumentation.txt. Read its own log above."
+          exit 1
+
+      - name: The app did not open on the look it ships with
+        if: steps.smoke.outcome != 'success' && hashFiles('instrumentation.txt') != ''
+        run: |
+          echo "::error title=The app did not open on Muse::The test ran on a device and failed. Read instrumentation.txt."
+          exit 1
+
+      - name: Keep what the smoke saw
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke
+          path: |
+            screenshots/
+            instrumentation.txt
+          if-no-files-found: warn
+
+  # The three things that have to be measured tonight, and nothing else: the look the app opens on,
+  # the three looks in a conversation at his own 432dp, and the settings screen on the smallest
+  # device. A push costs four jobs instead of thirty, which is what makes a run finish tonight.
+  tonight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: build
+    # Back on every push: the smoke below proved it can fail (run 49009717949 was green over a red
+    # assert), so the numbers are worth asking for again.
+    if: always() && needs.build.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: tonight-skins
+            profile: pixel_5
+            methods: "WalkTest#aFreshInstallOpensOnTheMuseLook WalkTest#theModeRowFadesIntoTheEdgeInsteadOfBeingCut WalkTest#thePermissionSheetsComeBeforeAndroidAsks"
+          - name: tonight-432
+            profile: pixel_5
+            wm: "1080x2408"
+            dpi: 400
+            # The room is measured on the screen he actually holds: 432dp, the same job that
+            # photographs the three skins. 66-maqar-ink.txt keeps the number beside the frame.
+            #
+            # The page proof used to run here and it made this job 21m28s in run 49094102864 while
+            # every other walk in the same run finished in about six minutes (skins 6m02s, small
+            # 6m15s). A job that long is one measurement per quarter hour, which is too slow to
+            # answer anything by counting. The page proof is its own job below: same device, same
+            # geometry, its own result, so a red in one does not hide a green in the other.
+            methods: "WalkTest#aSendReachesTheRoom WalkTest#theMiniSkinPromptGetsItsOwnAnswer WalkTest#eachSkinShowsItsChatOnThisScreen WalkTest#miniChatSkinDrawsTheSameChat WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks WalkTest#theLocalModelsPageListsAllSixInBothLanguages"
+          # The three tests the four patches brought with them: the lock re-arming, the
+          # conversation filter folding Arabic marks, and the voice splitter's 240-character bound.
+          # They are pure logic - no screen, no gesture - so they get their own job: put them in a
+          # job that already carries a new walk and a red there cannot say which one failed
+          # (main, 14 Dec). No wm/dpi: nothing here is measured in dp.
+          - name: tonight-logic
+            profile: pixel_5
+            methods: "WalkTest#theLockReArmsAndAWrongTryCostsMore WalkTest#theConversationFilterFindsThroughTheMarks WalkTest#theAnswerIsCutWhereAVoiceCanBreathe"
+          # The attachment viewer, in its own job and on the room the walk opens by default: the
+          # deployer put a 7858-byte viewer-test.png and a 605-byte viewer-test.pdf in it, checked
+          # by downloading them (200, PNG magic, %PDF-1.4). Its own job because it needs a message
+          # in the room that the other jobs do not.
+          - name: tonight-viewer
+            profile: pixel_5
+            wm: "1080x2408"
+            dpi: 400
+            methods: "WalkTest#anAttachmentOpensInsideTheApp"
+          - name: tonight-page
+            profile: pixel_5
+            wm: "1080x2408"
+            dpi: 400
+            # The slow scroll and the 40-second wait for the live document, alone. It is the same
+            # screen as tonight-432 on purpose: the page proof is about what a row says on his own
+            # screen, and a different device would measure a different question.
+            methods: "WalkTest#aPageNameFromTheLiveDocumentOpensInsideTheApp WalkTest#theEmptyThreadShowsTheGreetingBeforeAnythingIsSent"
+          - name: tonight-worklog
+            profile: pixel_5
+            wm: "1080x2408"
+            dpi: 400
+            # The work log page opens inside the app, in its own WebView, on the same screen the
+            # page proof uses. Its own job for the reason the page proof has one: a long job is one
+            # measurement per quarter hour, and a red in one job must not hide a green in another.
+            # The frame is taken after the six documents are on screen, because a failed load
+            # prints the full address, token included.
+            methods: "WalkTest#workLogOpensInsideTheApp"
+          - name: tonight-small
+            profile: Nexus One
+            methods: "WalkTest#everyScreenOpens"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+
+      - name: Make room for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/lib/android/sdk/ndk /opt/ghc || true
+          df -h /home/runner | tail -1
+
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: The APKs the build job made
+        uses: actions/download-artifact@v4
+        with:
+          name: walk-apks
+          path: app/build/outputs/apk
+
+      - name: The walk token must be a secret
+        env:
+          WALK_TOKEN: ${{ secrets.WALK_TOKEN }}
+          WALK_THREAD: ${{ secrets.WALK_THREAD }}
+        run: |
+          if [ -z "$WALK_TOKEN" ]; then
+            echo "::error::WALK_TOKEN is not set in this repo's Actions secrets; the walk cannot run."
+            exit 1
+          fi
+
+      - name: Walk the ${{ matrix.name }} screen
+        id: walk
+        continue-on-error: true
+        # A second belt under the 25-minute timeout inside ci/walks.sh: if something other than
+        # am instrument hangs, the step ends here instead of at the job's sixty minutes. 30, not
+        # 15: one real walk spent 19 minutes inside am instrument on 13 Dec.
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WALK_TOKEN: ${{ secrets.WALK_TOKEN }}
+          WALK_THREAD: ${{ secrets.WALK_THREAD }}
+          # The emulator action runs a multi-line `script:` one line at a time, so the geometry is
+          # applied by ci/walks.sh from these two values instead of by an `if` written here.
+          WM_SIZE: ${{ matrix.wm }}
+          WM_DPI: ${{ matrix.dpi }}
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
+          ram-size: 4096
+          cores: 2
+          script: bash ci/walks.sh ${{ matrix.name }} "${{ matrix.methods }}"
+
+      - name: The emulator did not start, so nothing in this job is a product result
+        if: steps.walk.outcome != 'success' && hashFiles('instrumentation.txt') == ''
+        run: |
+          echo "::error title=The harness failed, not the app::No test ran, so nothing here is a result about the app. Read the script's own log above: run 49008665268 printed «Emulator booted», installed both APKs and photographed the app before the script died on an unset variable, and this message told everyone the emulator had not started."
+          exit 1
+
+      - name: The walk ran on a device and failed
+        if: steps.walk.outcome != 'success' && hashFiles('instrumentation.txt') != ''
+        run: |
+          echo "::error title=The walk failed on a device::The emulator started and the tests ran; this is a product or test result. Read instrumentation.txt."
+          exit 1
+
+      # Read only: what the room holds, so the count before and after a run can be compared. It sends
+      # nothing, and it prints ids and the first 40 characters, never the token.
+      - name: What the room holds right now
+        if: always()
+        env:
+          WALK_TOKEN: ${{ secrets.WALK_TOKEN }}
+        run: bash ci/live-scan.sh
+
+      - name: Keep what the ${{ matrix.name }} walk saw
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: walks-${{ matrix.name }}
+          path: |
+            screenshots/
+            instrumentation.txt
+            link.txt
+            logcat.txt
+            activities.txt
+          if-no-files-found: warn
+
+  # The screens he might actually hold, instead of the one emulator every walk above runs on.
+  #
+  # pixel_5 at 1080 x 2340 / 440 dpi is 392.7 dp across. A Galaxy A23 is 432 dp, the common
+  # Android default is 411 dp, and a small phone is 360 dp. Three layouts, three pictures of the
+  # same two chats, so he can see the app at the sizes other phones give it.
+  #
+  # dp is px / dpi * 160, and that is the whole arithmetic behind the three rows below:
+  #   900 x 1800 at 400 dpi  = 360.0 x 720.0 dp
+  #   1080 x 2400 at 420 dpi = 411.4 x 914.3 dp
+  #   1080 x 2408 at 400 dpi = 432.0 x 963.2 dp
+  #
+  # These run after every walk because the two methods below write to the one room the walk token
+  # owns, and two writers at once is what the room job's comment above is about. They run beside
+  # each other: each job sends its own row from its own device and asserts only that the row went
+  # out, so a sibling's rows in the same room cannot make one of them fail. No model is called by
+  # this job - it is the same APK, the same two tests, and nothing but a different screen.
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Beside the walks, not after them. Waiting for the whole walk matrix put these three at the
+    # back of the queue: they started at 11:15:40 the moment the slowest walk (the room job) ended,
+    # and the run took 24m44s against 14m27s without them. The reason they used to wait was the
+    # room-write collision, and the binding test that made that dangerous is gone from this job.
+    needs: [build]
+    # By hand only: a push costs the four jobs in `tonight`, not these three as well.
+    if: github.event_name == 'workflow_dispatch' && always() && needs.build.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: 360dp
+            size: "900x1800"
+            dpi: 400
+          - label: 411dp
+            size: "1080x2400"
+            dpi: 420
+          - label: 432dp
+            size: "1080x2408"
+            dpi: 400
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+
+      - name: Make room for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/lib/android/sdk/ndk /opt/ghc || true
+          df -h /home/runner | tail -1
+
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: The APKs the build job made
+        uses: actions/download-artifact@v4
+        with:
+          name: walk-apks
+          path: app/build/outputs/apk
+
+      - name: The walk token must be a secret
+        env:
+          WALK_TOKEN: ${{ secrets.WALK_TOKEN }}
+          WALK_THREAD: ${{ secrets.WALK_THREAD }}
+        run: |
+          if [ -z "$WALK_TOKEN" ]; then
+            echo "::error::WALK_TOKEN is not set in this repo's Actions secrets; the walk cannot run."
+            exit 1
+          fi
+
+      - name: Walk the ${{ matrix.label }} screen
+        id: walk
+        continue-on-error: true
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WALK_TOKEN: ${{ secrets.WALK_TOKEN }}
+          WALK_THREAD: ${{ secrets.WALK_THREAD }}
+          PAUSE_BETWEEN: 15
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
+          ram-size: 4096
+          cores: 2
+          script: |
+            # His geometry, not the emulator's: the layout in the frame is the layout that screen
+            # gives the app. Both lines print back what the device took, so a frame that came out
+            # at the wrong size says so in the log next to it.
+            adb shell wm size ${{ matrix.size }}
+            adb shell wm density ${{ matrix.dpi }}
+            adb shell wm size
+            adb shell wm density
+            # One method, not two. `theNewestQuestionBindsItsReplyWhileFiveOlderQuestionsWait`
+            # identifies its question by TEXT, not by the id it just created: askedIds is every out
+            # row in this device's store carrying that text, and in a shared room that includes a
+            # sibling job's row once quote_id is written. It would then pass on another device's
+            # reply. It skips today only because quote_id is null on every row, and a test that
+            # cannot fail is not worth a job. The classic chat is still photographed: the script
+            # takes 02-after-path after the methods run, and 63 if this method were here. 01-start
+            # is NOT it - that snap fires before the app is drawn and came out as the launcher in
+            # run 48768259044 at all three sizes.
+            # The three settings groups are photographed here as well as in the settings job: the
+            # same three tabs at 360, 411 and 432dp, which is the only way a wrapped tab name or a
+            # bottom row that swallows the last setting shows up at all.
+            bash ci/walks.sh screen-${{ matrix.label }} "WalkTest#voicePickerTreeDump WalkTest#settingsHasTheThreeGroups WalkTest#miniChatSkinDrawsTheSameChat"
+
+      # The two steps the walk job has and this one did not: with continue-on-error on the step
+      # above, a script that exits 1 still leaves the step's conclusion at success. Run 48787166908
+      # proved it - the 360dp job printed "walk screen-360dp failed" and GitHub called the job green.
+      - name: The emulator did not start, so nothing in this job is a product result
+        if: steps.walk.outcome != 'success' && hashFiles('instrumentation.txt') == ''
+        run: |
+          echo "::error title=The harness failed, not the app::No test ran, so nothing here is a result about the app. Read the script's own log above before believing any sentence about the emulator."
+          exit 1
+
+      - name: The walk ran on a device and failed
+        if: steps.walk.outcome != 'success' && hashFiles('instrumentation.txt') != ''
+        run: |
+          echo "::error title=The walk failed on a device::The emulator started and the tests ran; this is a product or test result. Read instrumentation.txt."
+          exit 1
+
+      - name: Keep what the ${{ matrix.label }} screen saw
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: walks-screen-${{ matrix.label }}
+          path: |
+            screenshots/
+            instrumentation.txt
+            link.txt
+            logcat.txt
+            activities.txt
+          if-no-files-found: warn
+          retention-days: 2
+

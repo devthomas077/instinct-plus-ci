@@ -1,0 +1,432 @@
+name: walk-devices
+
+# The same fixed journey on more than one phone shape, so a layout or a surface that only breaks
+# on a small screen, a tablet or another Android version turns a job red instead of reaching his
+# phone. Nothing here talks to a model; the journey is WalkTest's own.
+#
+# Three things this run exists to answer, all of them from run 48419643243:
+#   1. the مقر room came back as a flat white panel on the Pixel 5. Both capture paths and three
+#      screen sizes agree the surface is white under swiftshader; -gpu host could not finish a walk
+#      in 30 minutes, so it is gone and the GPU question is left to the app, not to this matrix;
+#   2. the start frame was the launcher, and on API 30 the app's own shots could not be pulled, so
+#      ci/devices.sh waits for the app and roots the phone before pulling;
+#   3. the 480x800 phone never reached the settings screen, and the same phone now runs again with
+#      a picture of the step, plus a run with the system locale in Arabic.
+#
+# workflow_dispatch only appears once this file is on the default branch, so until then a push to
+# this branch is the trigger: git push origin walk-devices
+on:
+  push:
+    branches: [ 'walk-devices' ]
+  workflow_dispatch:
+
+concurrency:
+  group: walk-devices-${{ github.ref }}
+  cancel-in-progress: true
+
+# contents: write is only for the frames step at the end, which puts the pictures on this branch so
+# they can be opened without a GitHub sign-in. A push made with GITHUB_TOKEN starts no new run.
+permissions:
+  contents: write
+
+jobs:
+  # One Gradle build, shared with every device. Five parallel builds was both the slowest part of
+  # the matrix and the thing that crashed the Kotlin compiler in one job while its siblings built
+  # the same code fine.
+  build:
+    name: Build once
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept the Android SDK licences
+        run: |
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Cache the Robolectric jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: robolectric-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            robolectric-${{ runner.os }}-
+
+      - name: The Firebase config comes from a secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON is not set in this repo's Actions secrets; the app cannot be built."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+
+      - name: A throwaway key, only so the emulator can install the release build
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci.jks" -storepass cipass -keypass cipass \
+            -alias relay -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Instinct CI"
+
+      - name: Build the release APK and its test APK
+        env:
+          BRIDGE_TOKEN: ${{ secrets.BRIDGE_TOKEN }}
+        run: |
+          set -o pipefail
+          # The Kotlin compiler has twice died inside IR lowering on these runners while the same
+          # code built fine in a sibling job. That is a memory-shaped crash, so the build gets a
+          # heap of its own instead of the runner default.
+          gradle -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
+            -PrelayStoreFile="$RUNNER_TEMP/ci.jks" -PrelayStorePassword=cipass -PciTestBuild=release \
+            -PbridgeToken="$BRIDGE_TOKEN" \
+            assembleRelease assembleReleaseAndroidTest --console=plain 2>&1 | tee build.txt
+
+      # A build that dies has to say why in the annotations, because the job log cannot be read
+      # from outside a signed-in browser. The compiler lines are copied out as errors of their own.
+      - name: Say why the build failed
+        if: failure()
+        run: |
+          if [ ! -f build.txt ]; then
+            echo "::error::build: no build.txt was written, so the build died before Gradle said anything"
+            exit 0
+          fi
+          matched=$(grep -E "^e: |FAILURE: |error: " build.txt | head -20 || true)
+          if [ -n "$matched" ]; then
+            printf '%s\n' "$matched" | while IFS= read -r line; do
+              echo "::error::build: $line"
+            done
+          else
+            echo "::warning::the build failed with no compiler line; its last output follows"
+            tail -25 build.txt | while IFS= read -r line; do
+              echo "::error::build tail: $line"
+            done
+          fi
+
+      - name: Hand the APKs to the devices
+        uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/androidTest/release/*.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  walk:
+    name: ${{ matrix.name }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          # The مقر room, on the device that showed it blank.
+          - name: pixel5-gpu-swiftshader
+            api: 34
+            profile: pixel_5
+            gpu: swiftshader_indirect
+            locale: ''
+            methods: "WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks"
+          # The 480x800 phone, again, with a picture of the step that failed.
+          - name: nexusone-api30
+            api: 30
+            profile: Nexus One
+            gpu: swiftshader_indirect
+            locale: ''
+            methods: "WalkTest#everyScreenOpens WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks"
+          # The same phone with the system locale in Arabic: RTL mirroring and insets.
+          - name: nexusone-ar-eg
+            api: 30
+            profile: Nexus One
+            gpu: swiftshader_indirect
+            locale: ar-EG
+            methods: "WalkTest#everyScreenOpens WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks"
+          # The tablet, which passed, kept as the regression that proves a fix does not break it.
+          - name: nexus7-api30
+            api: 30
+            profile: Nexus 7
+            gpu: swiftshader_indirect
+            locale: ''
+            methods: "WalkTest#everyScreenOpens WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: apks
+
+      # devices.sh installs from the build's own output folders, so the shared APKs are put back
+      # where it looks for them instead of teaching it a second set of paths.
+      - name: Put the APKs where the walk looks for them
+        run: |
+          mkdir -p app/build/outputs/apk/release app/build/outputs/apk/androidTest/release
+          find apks -name '*.apk' | while IFS= read -r f; do
+            case "$f" in
+              *androidTest*|*AndroidTest*) cp "$f" app/build/outputs/apk/androidTest/release/ ;;
+              *) cp "$f" app/build/outputs/apk/release/ ;;
+            esac
+          done
+          ls -l app/build/outputs/apk/release app/build/outputs/apk/androidTest/release
+
+      - name: Make room for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/lib/android/sdk/ndk /opt/ghc || true
+          df -h /home/runner | tail -1
+
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: The walk token must be a secret
+        env:
+          WALK_TOKEN: ${{ secrets.WALK_TOKEN }}
+        run: |
+          if [ -z "$WALK_TOKEN" ]; then
+            echo "::error::WALK_TOKEN is not set in this repo's Actions secrets; the walk cannot build."
+            exit 1
+          fi
+
+      - name: Walk on ${{ matrix.name }} (gpu ${{ matrix.gpu }})
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WALK_TOKEN: ${{ secrets.WALK_TOKEN }}
+          LOCALE: ${{ matrix.locale }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: default
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          emulator-boot-timeout: 480
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none -partition-size 4096
+          ram-size: 4096
+          cores: 2
+          script: |
+            echo "gpu: ${{ matrix.gpu }}"
+            bash ci/devices.sh ${{ matrix.name }} "${{ matrix.methods }}"
+
+      # A picture that is missing, tiny, blank, or the same as another one is a failed walk: a
+      # screen that drew nothing is a defect, not a pass.
+      - name: Look at the pictures
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, struct, subprocess, sys
+
+          folder = "screenshots"
+          problems = []
+          if not os.path.isdir(folder):
+              print("FAIL no screenshots folder at all")
+              sys.exit(1)
+          names = sorted(n for n in os.listdir(folder) if n.endswith(".png"))
+          if len(names) < 3:
+              problems.append(f"only {len(names)} pictures: {names}")
+
+          def grey_pixels(path, w, h):
+              # A minimal PNG reader, because the runner image has no imaging package and, as the
+              # first run showed, no ffmpeg either. Eight bits a channel, not interlaced: that is
+              # what adb screencap and Bitmap.compress both write. One grey byte per pixel, which
+              # is the same measure the walk's own band check reads.
+              import zlib
+              with open(path, "rb") as f:
+                  data = f.read()
+              pos, idat, bit_depth, colour = 8, b"", 0, 0
+              while pos + 8 <= len(data):
+                  length = struct.unpack(">I", data[pos:pos + 4])[0]
+                  kind = data[pos + 4:pos + 8]
+                  body = data[pos + 8:pos + 8 + length]
+                  if kind == b"IHDR":
+                      bit_depth, colour = body[8], body[9]
+                      if body[12] != 0:
+                          return None
+                  elif kind == b"IDAT":
+                      idat += body
+                  elif kind == b"IEND":
+                      break
+                  pos += 12 + length
+              channels = {0: 1, 2: 3, 4: 2, 6: 4}.get(colour)
+              if bit_depth != 8 or channels is None:
+                  return None
+              raw = zlib.decompress(idat)
+              stride = w * channels
+              out = bytearray(w * h)
+              prev = bytearray(stride)
+              at = 0
+              for y in range(h):
+                  filt = raw[at]
+                  at += 1
+                  line = bytearray(raw[at:at + stride])
+                  at += stride
+                  for i in range(stride):
+                      a = line[i - channels] if i >= channels else 0
+                      b = prev[i]
+                      c = prev[i - channels] if i >= channels else 0
+                      v = line[i]
+                      if filt == 1:
+                          v += a
+                      elif filt == 2:
+                          v += b
+                      elif filt == 3:
+                          v += (a + b) // 2
+                      elif filt == 4:
+                          pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                          v += a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+                      line[i] = v & 0xFF
+                  prev = line
+                  row = y * w
+                  for x in range(w):
+                      o = x * channels
+                      if channels >= 3:
+                          out[row + x] = (line[o] + line[o + 1] + line[o + 2]) // 3
+                      else:
+                          out[row + x] = line[o]
+              return bytes(out)
+
+          def band_reading(px, w, h):
+              # The same rule and the same band as drawnIn in WalkTest: six or more distinct greys
+              # and a luminance range over 24 across the middle 20% to 80% of the screen. Bytes per
+              # pixel used to stand in for this and meant different things at different sizes, so a
+              # blank office passed on the 480x800 phone and failed on the Pixel 5.
+              from_y, to_y = int(h * 0.20), int(h * 0.80)
+              buckets, samples, low, high = set(), 0, 255, 0
+              for y in range(from_y, to_y, 7):
+                  row = y * w
+                  for x in range(0, w, 7):
+                      v = px[row + x]
+                      samples += 1
+                      if v < low: low = v
+                      if v > high: high = v
+                      buckets.add(v // 16)
+              ok = len(buckets) >= 6 and (high - low) > 24
+              text = (f"band 20%-80% of {w}x{h}: {samples} samples, {len(buckets)} distinct greys, "
+                      f"luminance {low}..{high}")
+              return ok, text
+
+          def frame_reading(px, w, h):
+              # Every picture has to be a picture: the same whole-frame rule as drawn() in WalkTest,
+              # two or more greys and a range over 12. A dark screen with a little text is fine here;
+              # it is only the office band below that has to carry real content.
+              buckets, low, high = set(), 255, 0
+              for i in range(0, w * h, 11):
+                  v = px[i]
+                  if v < low: low = v
+                  if v > high: high = v
+                  buckets.add(v // 16)
+              ok = len(buckets) >= 2 and (high - low) > 12
+              text = f"whole frame {w}x{h}: {len(buckets)} distinct greys, luminance {low}..{high}"
+              return ok, text
+
+          hashes = {}
+          for n in names:
+              p = os.path.join(folder, n)
+              with open(p, "rb") as f:
+                  head = f.read(24)
+              if len(head) < 24 or head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+                  problems.append(f"{n}: not a PNG")
+                  continue
+              w, h = struct.unpack(">II", head[16:24])
+              if max(w, h) < 800 or min(w, h) < 400:
+                  problems.append(f"{n}: {w}x{h} is smaller than a phone screen")
+              px = grey_pixels(p, w, h)
+              if px is None:
+                  # A picture this step cannot read is a failed check, never a pass: a second
+                  # opinion that silently skips is worse than none.
+                  problems.append(f"{n}: could not be read into pixels, so nothing was checked")
+              else:
+                  ok, text = frame_reading(px, w, h)
+                  print(f"{n}: {text} ok={ok}")
+                  if not ok:
+                      problems.append(f"{n}: the picture is a flat fill, so nothing is drawn - {text}")
+                  # The office surface is the one frame that has to hold real content in its middle:
+                  # that is the same band the walk asserts on, so both agree at every screen size.
+                  if "maqar-" in n:
+                      band_ok, band_text = band_reading(px, w, h)
+                      print(f"{n}: {band_text} ok={band_ok}")
+                      if not band_ok:
+                          problems.append(f"{n}: the middle of the screen is a flat fill, so the "
+                                          f"office is not drawn - {band_text}")
+              hashes.setdefault(hashlib.sha256(open(p, "rb").read()).hexdigest(), []).append(n)
+          for same in hashes.values():
+              if len(same) > 1:
+                  print("warning: the same picture twice: " + ", ".join(same))
+          print(f"{len(names)} pictures checked")
+          for p in problems:
+              print("FAIL " + p)
+          sys.exit(1 if problems else 0)
+          PY
+
+      # A crash during the walk is a failed walk even when every assertion passed.
+      - name: A crash is a failure
+        if: always()
+        run: |
+          if [ -f logcat.txt ] && grep -q "FATAL EXCEPTION" logcat.txt; then
+            echo "::error::the app crashed during this walk"
+            grep -A 25 "FATAL EXCEPTION" logcat.txt | head -80
+            exit 1
+          fi
+          echo "no crash in logcat"
+
+      - name: Keep what this device saw
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: walk-${{ matrix.name }}
+          path: |
+            screenshots/
+            instrumentation.txt
+            instrumentation-*.txt
+            link.txt
+            logcat.txt
+            activities.txt
+          if-no-files-found: warn
+          retention-days: 3
+
+      # The artifacts need a sign-in to download, so the frames are also put on this branch where
+      # they can be opened in a browser. Test-thread pictures only.
+      - name: Put the frames on this branch
+        if: always()
+        continue-on-error: true
+        run: |
+          if [ ! -d screenshots ]; then echo "no screenshots to publish"; exit 0; fi
+          # The folder is emptied first: a frame left over from an older run reads as if this run
+          # produced it, which is how a stale fail-tap.png ended up looking like a second copy of
+          # 03b-settings.png. What is on the branch is only ever what the last run saw.
+          rm -rf "frames/${{ matrix.name }}"
+          mkdir -p "frames/${{ matrix.name }}"
+          cp screenshots/*.png "frames/${{ matrix.name }}/" 2>/dev/null || true
+          # The band readings travel with the frames: the log is not readable from here, so the
+          # numbers behind a pixel verdict have to live on the branch next to the picture.
+          cp screenshots/*.txt "frames/${{ matrix.name }}/" 2>/dev/null || true
+          git config user.name "instinct-ci"
+          git config user.email "instinct-ci@users.noreply.github.com"
+          git add "frames/${{ matrix.name }}"
+          git commit -m "frames: ${{ matrix.name }} from run ${{ github.run_id }}" || exit 0
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin "$GITHUB_REF_NAME" && git push && break
+            sleep 5
+          done

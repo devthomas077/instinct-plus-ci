@@ -1,0 +1,188 @@
+name: dash-screen
+
+# «الشغل»: the work screen, built and photographed on a real emulator, with the numbers the
+# endpoint sent kept beside the frames.
+#
+# This is its own workflow on purpose. The ten-walk matrix costs fifteen emulators; one new screen
+# needs one, and a push here must not spend the queue the other walks are waiting in.
+on:
+  push:
+    branches: [ 'ci/dash-screen' ]
+  workflow_dispatch:
+
+concurrency:
+  group: dash-screen-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept the Android SDK licences
+        run: |
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-read-only: false
+
+      - name: Make room for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/lib/android/sdk/ndk /opt/ghc || true
+          df -h /home/runner | tail -1
+
+      - name: The Firebase config comes from a secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error title=No Firebase config::GOOGLE_SERVICES_JSON is not set; the app cannot be built."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+
+      - name: The release key, from the repository's secrets
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.RELAY_STORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.RELAY_KEY_ALIAS }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "::error title=No release key::ANDROID_KEYSTORE_B64 and RELAY_STORE_PASSWORD are not both set."
+            exit 1
+          fi
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/relay.jks"
+          keytool -list -keystore "$RUNNER_TEMP/relay.jks" -storepass "$KS_PASS" -alias "${KS_ALIAS:-relay}" > /dev/null
+
+      # The parser first, on the JVM: the three rules the contract states are cheap to prove there
+      # and expensive to discover on an emulator.
+      - name: The reading of /dash/data, tested against the contract
+        run: gradle testReleaseUnitTest --tests 'com.thomas0maged.relay.DashParseTest' --console=plain
+
+      - name: Build the release APK and its test APK
+        env:
+          BRIDGE_TOKEN: ${{ secrets.BRIDGE_TOKEN }}
+          KS_PASS: ${{ secrets.RELAY_STORE_PASSWORD }}
+        run: |
+          set +e
+          try=0
+          for wait in 0 60 180 600; do
+            if [ "$wait" != "0" ]; then
+              echo "Maven Central rate-limited the resolve; waiting ${wait}s before the next try"
+              sleep "$wait"
+            fi
+            try=$((try + 1))
+            echo "build attempt $try"
+            gradle -PrelayStoreFile="$RUNNER_TEMP/relay.jks" -PrelayStorePassword="$KS_PASS" \
+              -PciTestBuild=release -PbridgeToken="$BRIDGE_TOKEN" \
+              assembleRelease assembleReleaseAndroidTest --console=plain > build.log 2>&1
+            code=$?
+            tail -40 build.log
+            if [ $code -eq 0 ]; then exit 0; fi
+            if ! grep -q "Too Many Requests\|status code 429" build.log; then
+              exit $code
+            fi
+          done
+          echo "::error title=Infrastructure, not code::Maven Central answered 429 on all four attempts."
+          exit 1
+
+      - name: Keep the two APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: dash-apks
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/androidTest/release/*.apk
+          retention-days: 2
+
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dash-apks
+          path: app/build/outputs/apk
+
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The endpoint's own answer, fetched outside the app, so the frame and the JSON can be put
+      # side by side. The token is never printed: only the HTTP code and the numbers come out.
+      - name: What /dash/data answers for this room
+        env:
+          WALK_TOKEN: ${{ secrets.WALK_TOKEN }}
+          DASH_LINK: ${{ secrets.DASH_LINK }}
+        run: |
+          T="${DASH_LINK:-$WALK_TOKEN}"
+          if [ -z "$T" ]; then
+            echo "DASH-HTTP none: neither DASH_LINK nor WALK_TOKEN is set in this repository"
+            printf '{"error":"no token available to this run"}' > dash-data.json
+            exit 0
+          fi
+          case "$T" in
+            http*) BASE="$T";;
+            *) BASE="https://relay.thomas0maged.workers.dev/r/$T/";;
+          esac
+          Q=""
+          case "$BASE" in *\?*) Q="?${BASE#*\?}"; BASE="${BASE%%\?*}";; esac
+          URL="${BASE%/}/dash/data$Q"
+          code=$(curl -s -o dash-data.json -w '%{http_code}' --max-time 30 "$URL" || echo 000)
+          echo "DASH-HTTP $code"
+          head -c 400 dash-data.json; echo
+          if [ "$code" = "200" ]; then
+            jq -r '"DASH-ENDPOINT open=\(.work.counts.open) done=\(.work.counts.done) blocked=\(.work.counts.blocked) running=\(.work.running|length) groups=\(.live.groups|length) age=\(.snapshot_age_min) ok=\(.snapshot_ok) schema=\(.schema_version)"' dash-data.json || true
+          fi
+
+      - name: Open the work screen and photograph its three states
+        env:
+          WALK_TOKEN: ${{ secrets.WALK_TOKEN }}
+          WALK_THREAD: ${{ secrets.WALK_THREAD }}
+          DASH_LINK: ${{ secrets.DASH_LINK }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
+          ram-size: 4096
+          cores: 2
+          script: bash ci/dash-walk.sh
+
+      - name: Keep the frames, the endpoint's answer and the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dash-screen
+          path: |
+            screenshots/
+            dash-data.json
+            instrumentation.txt
+            logcat.txt
+            activities.txt
+          if-no-files-found: warn
+          retention-days: 3
