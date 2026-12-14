@@ -126,114 +126,113 @@ jobs:
       # Downloaded into app/build/outputs/apk by every walk, so the paths are the ones the walk
       # already looks for and nothing about ci/walks.sh changes.
       - name: Keep the two APKs for the walks
-        # Artifacts are off in this public repository: GitHub serves them to anyone who
-        # can read the repo, which is everyone. The evidence has to travel another way.
-        # uses: actions/upload-artifact@v4
-        # with:
-          # name: walk-apks
-          # path: |
-            # app/build/outputs/apk/release/app-release.apk
-            # app/build/outputs/apk/androidTest/release/*.apk
-          # retention-days: 2
+        if: false  # artifacts are off here: a public repo serves them to anyone
+        uses: actions/upload-artifact@v4
+        with:
+          name: walk-apks
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/androidTest/release/*.apk
+          retention-days: 2
 
-  # walk:
-    # runs-on: ubuntu-latest
-    # timeout-minutes: 60
-    # needs: build
-    # # Fifteen emulator jobs are a whole night's queue. On 12 Dec the queue held thirty and every
-    # # push burned the pending run before it started, so the full matrix runs when someone asks for
-    # # it by hand and `tonight` below is what a push costs.
-    # if: github.event_name == 'workflow_dispatch'
-    # strategy:
-      # fail-fast: false
-      # max-parallel: 10
-      # matrix:
-        # include:
-          # # 1. The gate: what the app shows before and instead of a working link.
-          # - name: link
-            # methods: "LinkGateTest#nothingSavedOpensTheLinkScreenNotTheChat LinkGateTest#aWrongLinkIsRefusedAndSavesNothing LinkGateTest#theLinkScreenSpeaksBothLanguages"
-          # # 2. Every screen, opened and photographed in one pass.
-          # - name: screens
-            # # eachSkinShowsItsChatOnThisScreen photographs Muse, LastChat and MiniChat with one
-            # # message and its reply on whatever screen the job was given. The skins walk runs on
-            # # pixel_5, so the only frames of a look at 432dp were the ones this matrix took by
-            # # accident; now every one of the three sizes carries all three looks.
-            # methods: "WalkTest#glShowsOnThisEmulator WalkTest#everyScreenOpens WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks WalkTest#eachSkinShowsItsChatOnThisScreen"
-          # # 2b. Every walk that writes a message into the one room the walk token owns, in ONE job,
-          # #     one method after another. They used to run in five parallel jobs and read each
-          # #     other's outgoing rows: `identity` skipped on every run with "another writer put a row
-          # #     in this room", `threeDifferentPrompts` failed with two identical answers, and run
-          # #     48485566829 showed a skins prompt sitting in the identity window.
-          # #
-          # #     This is a single job rather than a `concurrency` group on purpose: GitHub runs one
-          # #     job per group and keeps only one pending, so a group holding five matrix jobs
-          # #     cancels three of them instead of queueing them. One job with the methods in order is
-          # #     the only shape that is actually serial. Everything that never writes to the room
-          # #     stays parallel.
-          # #
-          # #     5 s between methods, not 60 and not 15: the guard compares row timestamps against
-          # #     the question this walk just sent, so a row older than that question is ignored
-          # #     whatever the gap. The pause only has to cover the moment between one walk's last
-          # #     send and the next walk's question, and threeDifferentPrompts already waits 8 s for
-          # #     its own replies. Nine of these at 15 s cost the room job 2m15 of its 12m28; at 5 s
-          # #     it costs 45 s and the guards still hold.
-          # - name: room
-            # pause: 5
-            # methods: "WalkTest#museSkinDrawsTheSameChat WalkTest#lastChatSkinDrawsTheSameChat WalkTest#miniChatSkinDrawsTheSameChat WalkTest#lastChatFailedRowSaysSoAndRetries WalkTest#slashListsTheTwoCommands WalkTest#queuedMessagesGoOutWhenTheNetworkReturns WalkTest#englishMarkdownReplyShowsItsShape WalkTest#threeDifferentPromptsGetThreeDifferentReplies WalkTest#theNewestQuestionBindsItsReplyWhileFiveOlderQuestionsWait WalkTest#identitySaysInstinct WalkTest#offlineQueuesWhileTheNetworkIsOff"
-          # # 3. The one skins assertion that reads the screen and never writes to the room.
-          # - name: skins
-            # # aFreshInstallOpensOnTheMuseLook is the only test that can see the default: it clears
-            # # ui.skin and reads the skin's own tag off the tree.
-            # methods: "WalkTest#aGaveUpTurnShowsAsRetryOnTheQuestionNotAsAnApology WalkTest#aFreshInstallOpensOnTheMuseLook WalkTest#theModeRowFadesIntoTheEdgeInsteadOfBeingCut"
-          # # 4. Settings end to end, and the theme picker inside it.
-          # # fontsPickerShowsTheFacesAndAMixedLine is out. It went red on :1641 (Tajawal), then on
-          # # :1634 (the mixed preview line), then on :1650 (Tajawal again) after the scroll helper was
-          # # fixed to search both ways inside its deadline. A test that stays red after its cause was
-          # # fixed costs more than the coverage it claims, and a permanently red job teaches everyone
-          # # to skim past red. The method is still in WalkTest.kt; it comes back when someone has
-          # # watched a frame of the fonts picker with all four faces drawn in it.
-          # - name: settings
-            # # The theme picker ran five times in a row in run 48966129544 (all five green) after it
-            # # went red, green, red in three runs: it is back to one now, and five-in-a-row in one
-            # # job is what it holds. That is the proof it has, not a claim about other devices.
-            # methods: "WalkTest#voicePickerTreeDump WalkTest#settingsHasTheThreeGroups WalkTest#themePickerShowsTheWorkersThemes"
-          # # 5. The network cut mid-send. The half that sends for real is in the room job: a queued
-          # #    message that goes out when the network returns writes to the same room as everything
-          # #    else, and an offline walk cannot, because nothing leaves the phone.
-          # # 5. (retired) The offline queue test used to run here, in parallel with the room job, and
-          # #    it writes to the same room: run 48825067707 failed threeDifferentPrompts with
-          # #    "another writer put a row in this room after the prompt" naming its «فحص أوفلاين ١».
-          # #    A test that sends belongs in the one job that serialises senders, so it moved there.
-          # # 6. Rotation and reopen, which is where the crash lived. The markdown reply walk writes
-          # #    to the room, so it lives there.
-          # - name: rotation
-            # methods: "WalkTest#rotationAndReopenKeepTheChatUsable"
-          # # 7. Cold start with the network off, and the way back through the older rows.
-          # - name: offline
-            # methods: "WalkTest#offlineStillShowsTheConversation"
-          # # 8. The composer: a long draft, the slash list, the emoji search.
-          # - name: composer
-            # methods: "WalkTest#tokenCounterShowsOnALongDraft WalkTest#emojiPickerOpensAndSearches"
-          # # 9. The surfaces around the chat: sidebar and task composer, message menu, voice, the
-          # #    notification explainer, the widget.
-          # - name: surfaces
-            # methods: "WalkTest#sidebarSectionsAndTaskComposer WalkTest#messageMenuOffersTheActions WalkTest#messageMenuActionsDoWhatTheySay WalkTest#theShareRowsBuildTheIntentTheyName WalkTest#aServerRefusalIsASentenceNotTheWorkersBody WalkTest#aSendNamesAThreadOnlyWhenTheLinkHasOne WalkTest#aLinkThatNamesItsThreadInTheQueryKeepsIt WalkTest#aMessageTheRoomAlreadyHasIsNotWrittenTwice WalkTest#aProviderWithNoKeyDoesNotSayItIsOn WalkTest#aRowThatWaitsForAnAnswerKeepsItsSignal WalkTest#voiceRowShowsItsStates WalkTest#notificationExplainerOpens WalkTest#widgetShowsTheLastAnswer"
-          # # 10. Text and pixels: both languages, and the guard that refuses a frame with no ink.
-          # - name: text
-            # methods: "WalkTest#skillsListInBothLanguages WalkTest#pixelGuardRefusesWhatIsNotDrawn"
-          # # 11. The smallest screen the app supports. «الحساب» is the third group of a scrolling
-          # #     list, so this is the device that shows whether a deep row is still reachable.
-          # - name: small
-            # api: 30
-            # # «nexusone» is not a device id this SDK knows any more: the job died in
-            # # avdmanager with "No device found matching --device nexusone" before a single test
-            # # ran, and had been red on every run for that reason. The profile's own name is what
-            # # avdmanager lists, and it is still the 480 x 800 hdpi screen the comment above wants.
-            # profile: Nexus One
-            # # The sidebar is measured on this screen too, so its load time is a comparison
-            # # between two devices instead of one orphan number on the pixel_5.
-            # methods: "WalkTest#everyScreenOpens WalkTest#settingsHasTheThreeGroups WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks WalkTest#sidebarSectionsAndTaskComposer"
-    # steps:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: build
+    # Fifteen emulator jobs are a whole night's queue. On 12 Dec the queue held thirty and every
+    # push burned the pending run before it started, so the full matrix runs when someone asks for
+    # it by hand and `tonight` below is what a push costs.
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        include:
+          # 1. The gate: what the app shows before and instead of a working link.
+          - name: link
+            methods: "LinkGateTest#nothingSavedOpensTheLinkScreenNotTheChat LinkGateTest#aWrongLinkIsRefusedAndSavesNothing LinkGateTest#theLinkScreenSpeaksBothLanguages"
+          # 2. Every screen, opened and photographed in one pass.
+          - name: screens
+            # eachSkinShowsItsChatOnThisScreen photographs Muse, LastChat and MiniChat with one
+            # message and its reply on whatever screen the job was given. The skins walk runs on
+            # pixel_5, so the only frames of a look at 432dp were the ones this matrix took by
+            # accident; now every one of the three sizes carries all three looks.
+            methods: "WalkTest#glShowsOnThisEmulator WalkTest#everyScreenOpens WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks WalkTest#eachSkinShowsItsChatOnThisScreen"
+          # 2b. Every walk that writes a message into the one room the walk token owns, in ONE job,
+          #     one method after another. They used to run in five parallel jobs and read each
+          #     other's outgoing rows: `identity` skipped on every run with "another writer put a row
+          #     in this room", `threeDifferentPrompts` failed with two identical answers, and run
+          #     48485566829 showed a skins prompt sitting in the identity window.
+          #
+          #     This is a single job rather than a `concurrency` group on purpose: GitHub runs one
+          #     job per group and keeps only one pending, so a group holding five matrix jobs
+          #     cancels three of them instead of queueing them. One job with the methods in order is
+          #     the only shape that is actually serial. Everything that never writes to the room
+          #     stays parallel.
+          #
+          #     5 s between methods, not 60 and not 15: the guard compares row timestamps against
+          #     the question this walk just sent, so a row older than that question is ignored
+          #     whatever the gap. The pause only has to cover the moment between one walk's last
+          #     send and the next walk's question, and threeDifferentPrompts already waits 8 s for
+          #     its own replies. Nine of these at 15 s cost the room job 2m15 of its 12m28; at 5 s
+          #     it costs 45 s and the guards still hold.
+          - name: room
+            pause: 5
+            methods: "WalkTest#museSkinDrawsTheSameChat WalkTest#lastChatSkinDrawsTheSameChat WalkTest#miniChatSkinDrawsTheSameChat WalkTest#lastChatFailedRowSaysSoAndRetries WalkTest#slashListsTheTwoCommands WalkTest#queuedMessagesGoOutWhenTheNetworkReturns WalkTest#englishMarkdownReplyShowsItsShape WalkTest#threeDifferentPromptsGetThreeDifferentReplies WalkTest#theNewestQuestionBindsItsReplyWhileFiveOlderQuestionsWait WalkTest#identitySaysInstinct WalkTest#offlineQueuesWhileTheNetworkIsOff"
+          # 3. The one skins assertion that reads the screen and never writes to the room.
+          - name: skins
+            # aFreshInstallOpensOnTheMuseLook is the only test that can see the default: it clears
+            # ui.skin and reads the skin's own tag off the tree.
+            methods: "WalkTest#aGaveUpTurnShowsAsRetryOnTheQuestionNotAsAnApology WalkTest#aFreshInstallOpensOnTheMuseLook WalkTest#theModeRowFadesIntoTheEdgeInsteadOfBeingCut"
+          # 4. Settings end to end, and the theme picker inside it.
+          # fontsPickerShowsTheFacesAndAMixedLine is out. It went red on :1641 (Tajawal), then on
+          # :1634 (the mixed preview line), then on :1650 (Tajawal again) after the scroll helper was
+          # fixed to search both ways inside its deadline. A test that stays red after its cause was
+          # fixed costs more than the coverage it claims, and a permanently red job teaches everyone
+          # to skim past red. The method is still in WalkTest.kt; it comes back when someone has
+          # watched a frame of the fonts picker with all four faces drawn in it.
+          - name: settings
+            # The theme picker ran five times in a row in run 48966129544 (all five green) after it
+            # went red, green, red in three runs: it is back to one now, and five-in-a-row in one
+            # job is what it holds. That is the proof it has, not a claim about other devices.
+            methods: "WalkTest#voicePickerTreeDump WalkTest#settingsHasTheThreeGroups WalkTest#themePickerShowsTheWorkersThemes"
+          # 5. The network cut mid-send. The half that sends for real is in the room job: a queued
+          #    message that goes out when the network returns writes to the same room as everything
+          #    else, and an offline walk cannot, because nothing leaves the phone.
+          # 5. (retired) The offline queue test used to run here, in parallel with the room job, and
+          #    it writes to the same room: run 48825067707 failed threeDifferentPrompts with
+          #    "another writer put a row in this room after the prompt" naming its «فحص أوفلاين ١».
+          #    A test that sends belongs in the one job that serialises senders, so it moved there.
+          # 6. Rotation and reopen, which is where the crash lived. The markdown reply walk writes
+          #    to the room, so it lives there.
+          - name: rotation
+            methods: "WalkTest#rotationAndReopenKeepTheChatUsable"
+          # 7. Cold start with the network off, and the way back through the older rows.
+          - name: offline
+            methods: "WalkTest#offlineStillShowsTheConversation"
+          # 8. The composer: a long draft, the slash list, the emoji search.
+          - name: composer
+            methods: "WalkTest#tokenCounterShowsOnALongDraft WalkTest#emojiPickerOpensAndSearches"
+          # 9. The surfaces around the chat: sidebar and task composer, message menu, voice, the
+          #    notification explainer, the widget.
+          - name: surfaces
+            methods: "WalkTest#sidebarSectionsAndTaskComposer WalkTest#messageMenuOffersTheActions WalkTest#messageMenuActionsDoWhatTheySay WalkTest#theShareRowsBuildTheIntentTheyName WalkTest#aServerRefusalIsASentenceNotTheWorkersBody WalkTest#aSendNamesAThreadOnlyWhenTheLinkHasOne WalkTest#aLinkThatNamesItsThreadInTheQueryKeepsIt WalkTest#aMessageTheRoomAlreadyHasIsNotWrittenTwice WalkTest#aProviderWithNoKeyDoesNotSayItIsOn WalkTest#aRowThatWaitsForAnAnswerKeepsItsSignal WalkTest#voiceRowShowsItsStates WalkTest#notificationExplainerOpens WalkTest#widgetShowsTheLastAnswer"
+          # 10. Text and pixels: both languages, and the guard that refuses a frame with no ink.
+          - name: text
+            methods: "WalkTest#skillsListInBothLanguages WalkTest#pixelGuardRefusesWhatIsNotDrawn"
+          # 11. The smallest screen the app supports. «الحساب» is the third group of a scrolling
+          #     list, so this is the device that shows whether a deep row is still reachable.
+          - name: small
+            api: 30
+            # «nexusone» is not a device id this SDK knows any more: the job died in
+            # avdmanager with "No device found matching --device nexusone" before a single test
+            # ran, and had been red on every run for that reason. The profile's own name is what
+            # avdmanager lists, and it is still the 480 x 800 hdpi screen the comment above wants.
+            profile: Nexus One
+            # The sidebar is measured on this screen too, so its load time is a comparison
+            # between two devices instead of one orphan number on the pixel_5.
+            methods: "WalkTest#everyScreenOpens WalkTest#settingsHasTheThreeGroups WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks WalkTest#sidebarSectionsAndTaskComposer"
+    steps:
       - uses: actions/checkout@v4
         with:
           repository: devthomas077/instinct-plus-native
@@ -310,29 +309,28 @@ jobs:
       # the step that produced it, and the grids can be read side by side.
       - name: Keep what the ${{ matrix.name }} walk saw
         if: always()
-        # Artifacts are off in this public repository: GitHub serves them to anyone who
-        # can read the repo, which is everyone. The evidence has to travel another way.
-        # uses: actions/upload-artifact@v4
-        # with:
-          # name: walks-${{ matrix.name }}
-          # path: |
-            # screenshots/
-            # instrumentation.txt
-            # link.txt
-            # logcat.txt
-            # activities.txt
-          # if-no-files-found: warn
-          # retention-days: 2
+        if: false  # artifacts are off here: a public repo serves them to anyone
+        uses: actions/upload-artifact@v4
+        with:
+          name: walks-${{ matrix.name }}
+          path: |
+            screenshots/
+            instrumentation.txt
+            link.txt
+            logcat.txt
+            activities.txt
+          if-no-files-found: warn
+          retention-days: 2
 
-  # # One job, one question: does the app open on the look it ships with, on a device, right now.
-  # # This is what a push costs until it is green - no methods beyond that one, no notices, no
-  # # counters, and nothing optional a caller can forget to pass.
-  # smoke:
-    # runs-on: ubuntu-latest
-    # timeout-minutes: 45
-    # needs: build
-    # if: always() && needs.build.result == 'success'
-    # steps:
+  # One job, one question: does the app open on the look it ships with, on a device, right now.
+  # This is what a push costs until it is green - no methods beyond that one, no notices, no
+  # counters, and nothing optional a caller can forget to pass.
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: build
+    if: always() && needs.build.result == 'success'
+    steps:
       - uses: actions/checkout@v4
         with:
           repository: devthomas077/instinct-plus-native
@@ -388,85 +386,84 @@ jobs:
 
       - name: Keep what the smoke saw
         if: always()
-        # Artifacts are off in this public repository: GitHub serves them to anyone who
-        # can read the repo, which is everyone. The evidence has to travel another way.
-        # uses: actions/upload-artifact@v4
-        # with:
-          # name: smoke
-          # path: |
-            # screenshots/
-            # instrumentation.txt
-          # if-no-files-found: warn
+        if: false  # artifacts are off here: a public repo serves them to anyone
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke
+          path: |
+            screenshots/
+            instrumentation.txt
+          if-no-files-found: warn
 
-  # # The three things that have to be measured tonight, and nothing else: the look the app opens on,
-  # # the three looks in a conversation at his own 432dp, and the settings screen on the smallest
-  # # device. A push costs four jobs instead of thirty, which is what makes a run finish tonight.
-  # tonight:
-    # runs-on: ubuntu-latest
-    # timeout-minutes: 60
-    # needs: build
-    # # Back on every push: the smoke below proved it can fail (run 49009717949 was green over a red
-    # # assert), so the numbers are worth asking for again.
-    # if: always() && needs.build.result == 'success'
-    # strategy:
-      # fail-fast: false
-      # matrix:
-        # include:
-          # - name: tonight-skins
-            # profile: pixel_5
-            # methods: "WalkTest#aFreshInstallOpensOnTheMuseLook WalkTest#theModeRowFadesIntoTheEdgeInsteadOfBeingCut WalkTest#thePermissionSheetsComeBeforeAndroidAsks"
-          # - name: tonight-432
-            # profile: pixel_5
-            # wm: "1080x2408"
-            # dpi: 400
-            # # The room is measured on the screen he actually holds: 432dp, the same job that
-            # # photographs the three skins. 66-maqar-ink.txt keeps the number beside the frame.
-            # #
-            # # The page proof used to run here and it made this job 21m28s in run 49094102864 while
-            # # every other walk in the same run finished in about six minutes (skins 6m02s, small
-            # # 6m15s). A job that long is one measurement per quarter hour, which is too slow to
-            # # answer anything by counting. The page proof is its own job below: same device, same
-            # # geometry, its own result, so a red in one does not hide a green in the other.
-            # methods: "WalkTest#aSendReachesTheRoom WalkTest#theMiniSkinPromptGetsItsOwnAnswer WalkTest#eachSkinShowsItsChatOnThisScreen WalkTest#miniChatSkinDrawsTheSameChat WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks WalkTest#theLocalModelsPageListsAllSixInBothLanguages"
-          # # The three tests the four patches brought with them: the lock re-arming, the
-          # # conversation filter folding Arabic marks, and the voice splitter's 240-character bound.
-          # # They are pure logic - no screen, no gesture - so they get their own job: put them in a
-          # # job that already carries a new walk and a red there cannot say which one failed
-          # # (main, 14 Dec). No wm/dpi: nothing here is measured in dp.
-          # - name: tonight-logic
-            # profile: pixel_5
-            # methods: "WalkTest#theLockReArmsAndAWrongTryCostsMore WalkTest#theConversationFilterFindsThroughTheMarks WalkTest#theAnswerIsCutWhereAVoiceCanBreathe"
-          # # The attachment viewer, in its own job and on the room the walk opens by default: the
-          # # deployer put a 7858-byte viewer-test.png and a 605-byte viewer-test.pdf in it, checked
-          # # by downloading them (200, PNG magic, %PDF-1.4). Its own job because it needs a message
-          # # in the room that the other jobs do not.
-          # - name: tonight-viewer
-            # profile: pixel_5
-            # wm: "1080x2408"
-            # dpi: 400
-            # methods: "WalkTest#anAttachmentOpensInsideTheApp"
-          # - name: tonight-page
-            # profile: pixel_5
-            # wm: "1080x2408"
-            # dpi: 400
-            # # The slow scroll and the 40-second wait for the live document, alone. It is the same
-            # # screen as tonight-432 on purpose: the page proof is about what a row says on his own
-            # # screen, and a different device would measure a different question.
-            # methods: "WalkTest#aPageNameFromTheLiveDocumentOpensInsideTheApp WalkTest#theEmptyThreadShowsTheGreetingBeforeAnythingIsSent"
-          # - name: tonight-worklog
-            # profile: pixel_5
-            # wm: "1080x2408"
-            # dpi: 400
-            # # The work log page opens inside the app, in its own WebView, on the same screen the
-            # # page proof uses. Its own job for the reason the page proof has one: a long job is one
-            # # measurement per quarter hour, and a red in one job must not hide a green in another.
-            # # The frame is taken after the six documents are on screen, because a failed load
-            # # prints the full address, token included.
-            # methods: "WalkTest#workLogOpensInsideTheApp"
-          # - name: tonight-small
-            # profile: Nexus One
-            # methods: "WalkTest#everyScreenOpens"
-    # steps:
+  # The three things that have to be measured tonight, and nothing else: the look the app opens on,
+  # the three looks in a conversation at his own 432dp, and the settings screen on the smallest
+  # device. A push costs four jobs instead of thirty, which is what makes a run finish tonight.
+  tonight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: build
+    # Back on every push: the smoke below proved it can fail (run 49009717949 was green over a red
+    # assert), so the numbers are worth asking for again.
+    if: always() && needs.build.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: tonight-skins
+            profile: pixel_5
+            methods: "WalkTest#aFreshInstallOpensOnTheMuseLook WalkTest#theModeRowFadesIntoTheEdgeInsteadOfBeingCut WalkTest#thePermissionSheetsComeBeforeAndroidAsks"
+          - name: tonight-432
+            profile: pixel_5
+            wm: "1080x2408"
+            dpi: 400
+            # The room is measured on the screen he actually holds: 432dp, the same job that
+            # photographs the three skins. 66-maqar-ink.txt keeps the number beside the frame.
+            #
+            # The page proof used to run here and it made this job 21m28s in run 49094102864 while
+            # every other walk in the same run finished in about six minutes (skins 6m02s, small
+            # 6m15s). A job that long is one measurement per quarter hour, which is too slow to
+            # answer anything by counting. The page proof is its own job below: same device, same
+            # geometry, its own result, so a red in one does not hide a green in the other.
+            methods: "WalkTest#aSendReachesTheRoom WalkTest#theMiniSkinPromptGetsItsOwnAnswer WalkTest#eachSkinShowsItsChatOnThisScreen WalkTest#miniChatSkinDrawsTheSameChat WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks WalkTest#theLocalModelsPageListsAllSixInBothLanguages"
+          # The three tests the four patches brought with them: the lock re-arming, the
+          # conversation filter folding Arabic marks, and the voice splitter's 240-character bound.
+          # They are pure logic - no screen, no gesture - so they get their own job: put them in a
+          # job that already carries a new walk and a red there cannot say which one failed
+          # (main, 14 Dec). No wm/dpi: nothing here is measured in dp.
+          - name: tonight-logic
+            profile: pixel_5
+            methods: "WalkTest#theLockReArmsAndAWrongTryCostsMore WalkTest#theConversationFilterFindsThroughTheMarks WalkTest#theAnswerIsCutWhereAVoiceCanBreathe"
+          # The attachment viewer, in its own job and on the room the walk opens by default: the
+          # deployer put a 7858-byte viewer-test.png and a 605-byte viewer-test.pdf in it, checked
+          # by downloading them (200, PNG magic, %PDF-1.4). Its own job because it needs a message
+          # in the room that the other jobs do not.
+          - name: tonight-viewer
+            profile: pixel_5
+            wm: "1080x2408"
+            dpi: 400
+            methods: "WalkTest#anAttachmentOpensInsideTheApp"
+          - name: tonight-page
+            profile: pixel_5
+            wm: "1080x2408"
+            dpi: 400
+            # The slow scroll and the 40-second wait for the live document, alone. It is the same
+            # screen as tonight-432 on purpose: the page proof is about what a row says on his own
+            # screen, and a different device would measure a different question.
+            methods: "WalkTest#aPageNameFromTheLiveDocumentOpensInsideTheApp WalkTest#theEmptyThreadShowsTheGreetingBeforeAnythingIsSent"
+          - name: tonight-worklog
+            profile: pixel_5
+            wm: "1080x2408"
+            dpi: 400
+            # The work log page opens inside the app, in its own WebView, on the same screen the
+            # page proof uses. Its own job for the reason the page proof has one: a long job is one
+            # measurement per quarter hour, and a red in one job must not hide a green in another.
+            # The frame is taken after the six documents are on screen, because a failed load
+            # prints the full address, token included.
+            methods: "WalkTest#workLogOpensInsideTheApp"
+          - name: tonight-small
+            profile: Nexus One
+            methods: "WalkTest#everyScreenOpens"
+    steps:
       - uses: actions/checkout@v4
         with:
           repository: devthomas077/instinct-plus-native
@@ -548,59 +545,58 @@ jobs:
 
       - name: Keep what the ${{ matrix.name }} walk saw
         if: always()
-        # Artifacts are off in this public repository: GitHub serves them to anyone who
-        # can read the repo, which is everyone. The evidence has to travel another way.
-        # uses: actions/upload-artifact@v4
-        # with:
-          # name: walks-${{ matrix.name }}
-          # path: |
-            # screenshots/
-            # instrumentation.txt
-            # link.txt
-            # logcat.txt
-            # activities.txt
-          # if-no-files-found: warn
+        if: false  # artifacts are off here: a public repo serves them to anyone
+        uses: actions/upload-artifact@v4
+        with:
+          name: walks-${{ matrix.name }}
+          path: |
+            screenshots/
+            instrumentation.txt
+            link.txt
+            logcat.txt
+            activities.txt
+          if-no-files-found: warn
 
-  # # The screens he might actually hold, instead of the one emulator every walk above runs on.
-  # #
-  # # pixel_5 at 1080 x 2340 / 440 dpi is 392.7 dp across. A Galaxy A23 is 432 dp, the common
-  # # Android default is 411 dp, and a small phone is 360 dp. Three layouts, three pictures of the
-  # # same two chats, so he can see the app at the sizes other phones give it.
-  # #
-  # # dp is px / dpi * 160, and that is the whole arithmetic behind the three rows below:
-  # #   900 x 1800 at 400 dpi  = 360.0 x 720.0 dp
-  # #   1080 x 2400 at 420 dpi = 411.4 x 914.3 dp
-  # #   1080 x 2408 at 400 dpi = 432.0 x 963.2 dp
-  # #
-  # # These run after every walk because the two methods below write to the one room the walk token
-  # # owns, and two writers at once is what the room job's comment above is about. They run beside
-  # # each other: each job sends its own row from its own device and asserts only that the row went
-  # # out, so a sibling's rows in the same room cannot make one of them fail. No model is called by
-  # # this job - it is the same APK, the same two tests, and nothing but a different screen.
-  # screens:
-    # runs-on: ubuntu-latest
-    # timeout-minutes: 60
-    # # Beside the walks, not after them. Waiting for the whole walk matrix put these three at the
-    # # back of the queue: they started at 11:15:40 the moment the slowest walk (the room job) ended,
-    # # and the run took 24m44s against 14m27s without them. The reason they used to wait was the
-    # # room-write collision, and the binding test that made that dangerous is gone from this job.
-    # needs: [build]
-    # # By hand only: a push costs the four jobs in `tonight`, not these three as well.
-    # if: github.event_name == 'workflow_dispatch' && always() && needs.build.result == 'success'
-    # strategy:
-      # fail-fast: false
-      # matrix:
-        # include:
-          # - label: 360dp
-            # size: "900x1800"
-            # dpi: 400
-          # - label: 411dp
-            # size: "1080x2400"
-            # dpi: 420
-          # - label: 432dp
-            # size: "1080x2408"
-            # dpi: 400
-    # steps:
+  # The screens he might actually hold, instead of the one emulator every walk above runs on.
+  #
+  # pixel_5 at 1080 x 2340 / 440 dpi is 392.7 dp across. A Galaxy A23 is 432 dp, the common
+  # Android default is 411 dp, and a small phone is 360 dp. Three layouts, three pictures of the
+  # same two chats, so he can see the app at the sizes other phones give it.
+  #
+  # dp is px / dpi * 160, and that is the whole arithmetic behind the three rows below:
+  #   900 x 1800 at 400 dpi  = 360.0 x 720.0 dp
+  #   1080 x 2400 at 420 dpi = 411.4 x 914.3 dp
+  #   1080 x 2408 at 400 dpi = 432.0 x 963.2 dp
+  #
+  # These run after every walk because the two methods below write to the one room the walk token
+  # owns, and two writers at once is what the room job's comment above is about. They run beside
+  # each other: each job sends its own row from its own device and asserts only that the row went
+  # out, so a sibling's rows in the same room cannot make one of them fail. No model is called by
+  # this job - it is the same APK, the same two tests, and nothing but a different screen.
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Beside the walks, not after them. Waiting for the whole walk matrix put these three at the
+    # back of the queue: they started at 11:15:40 the moment the slowest walk (the room job) ended,
+    # and the run took 24m44s against 14m27s without them. The reason they used to wait was the
+    # room-write collision, and the binding test that made that dangerous is gone from this job.
+    needs: [build]
+    # By hand only: a push costs the four jobs in `tonight`, not these three as well.
+    if: github.event_name == 'workflow_dispatch' && always() && needs.build.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: 360dp
+            size: "900x1800"
+            dpi: 400
+          - label: 411dp
+            size: "1080x2400"
+            dpi: 420
+          - label: 432dp
+            size: "1080x2408"
+            dpi: 400
+    steps:
       - uses: actions/checkout@v4
         with:
           repository: devthomas077/instinct-plus-native
@@ -691,17 +687,16 @@ jobs:
 
       - name: Keep what the ${{ matrix.label }} screen saw
         if: always()
-        # Artifacts are off in this public repository: GitHub serves them to anyone who
-        # can read the repo, which is everyone. The evidence has to travel another way.
-        # uses: actions/upload-artifact@v4
-        # with:
-          # name: walks-screen-${{ matrix.label }}
-          # path: |
-            # screenshots/
-            # instrumentation.txt
-            # link.txt
-            # logcat.txt
-            # activities.txt
-          # if-no-files-found: warn
-          # retention-days: 2
+        if: false  # artifacts are off here: a public repo serves them to anyone
+        uses: actions/upload-artifact@v4
+        with:
+          name: walks-screen-${{ matrix.label }}
+          path: |
+            screenshots/
+            instrumentation.txt
+            link.txt
+            logcat.txt
+            activities.txt
+          if-no-files-found: warn
+          retention-days: 2
 
