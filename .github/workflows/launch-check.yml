@@ -61,6 +61,18 @@ jobs:
           fi
           printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
 
+      # The activity on the JVM, no emulator: does it construct and compose at all. It is the
+      # cheapest answer to the same question, and a disagreement with the emulator is a finding.
+      - name: Does the activity construct (Robolectric)
+        run: |
+          set +e
+          gradle -PbridgeToken=0000000000000000000000000000000000000000 \
+            testDebugUnitTest --tests 'com.thomas0maged.relay.LaunchTest' --console=plain > jvm.log 2>&1
+          code=$?
+          tail -40 jvm.log
+          echo "JVM_EXIT=$code"
+          exit 0
+
       # A key that is not his: forty zeros. The route answers 404 the same way a rotated key does.
       - name: Build a debug APK against a wrong bridge key
         run: |
@@ -101,6 +113,7 @@ jobs:
             mkdir -p out
             APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
             echo "APK=$APK"; sha256sum "$APK" | tee out/apk.sha256
+            cp "$APK" out/
             adb logcat -c
             adb install -r -t "$APK" 2>&1 | tee out/install.txt
             adb shell am start -W -n com.thomas0maged.relay/.MainActivity 2>&1 | tee out/start.txt
@@ -127,5 +140,6 @@ jobs:
           path: |
             out/
             build.log
+            jvm.log
           if-no-files-found: warn
           retention-days: 7
