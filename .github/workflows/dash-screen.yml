@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -103,69 +103,10 @@ jobs:
       # The APK is not kept here: a public repository serves its artifacts to everyone, and this
       # build carries the app's Firebase key. It travels to the walk job over the private repo,
       # on the same scratch branch the frames come back on.
-      - name: Send the two APKs to the private repo
-        env:
-          ARTIFACTS_KEY: ${{ secrets.CI_ARTIFACTS_KEY }}
-        run: |
-          if [ -z "$ARTIFACTS_KEY" ]; then
-            echo "::error title=No artifacts key::CI_ARTIFACTS_KEY is not set, so the APK cannot leave this runner."
-            exit 1
-          fi
-          mkdir -p ~/.ssh
-          printf '%s\n' "$ARTIFACTS_KEY" > ~/.ssh/artifacts_key
-          chmod 600 ~/.ssh/artifacts_key
-          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null || true
-          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/artifacts_key -o StrictHostKeyChecking=no"
-          rm -rf /tmp/art && mkdir -p /tmp/art && cd /tmp/art
-          git init -q
-          git config user.email ci@instinct.local
-          git config user.name "ci"
-          git remote add origin git@github.com:devthomas077/instinct-plus-native.git
-          if git fetch -q --depth=1 origin ci-artifacts 2>/dev/null; then
-            git checkout -q -b ci-artifacts FETCH_HEAD
-          else
-            git checkout -q --orphan ci-artifacts
-            git rm -rq --cached . 2>/dev/null || true
-          fi
-          D="run-$GITHUB_RUN_ID/apk"
-          mkdir -p "$D"
-          cp app/build/outputs/apk/release/app-release.apk "$D"/ 2>/dev/null || true
-          cp app/build/outputs/apk/androidTest/release/*.apk "$D"/ 2>/dev/null || true
-          git add -A
-          git commit -qm "dash-screen apks from run $GITHUB_RUN_ID" || echo "nothing new to commit"
-          git push origin HEAD:ci-artifacts
-          echo "apks pushed under run-$GITHUB_RUN_ID/apk"
-  emulator:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    needs: build
-    steps:
-      - uses: actions/checkout@v4
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           ref: ci/dash-screen
-
-      - name: Take the two APKs back from the private repo
-        env:
-          ARTIFACTS_KEY: ${{ secrets.CI_ARTIFACTS_KEY }}
-        run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$ARTIFACTS_KEY" > ~/.ssh/artifacts_key
-          chmod 600 ~/.ssh/artifacts_key
-          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null || true
-          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/artifacts_key -o StrictHostKeyChecking=no"
-          rm -rf /tmp/art && mkdir -p /tmp/art && cd /tmp/art
-          git init -q
-          git remote add origin git@github.com:devthomas077/instinct-plus-native.git
-          git fetch -q --depth=1 origin ci-artifacts
-          git checkout -q FETCH_HEAD
-          mkdir -p "$GITHUB_WORKSPACE/app/build/outputs/apk/release" \
-                   "$GITHUB_WORKSPACE/app/build/outputs/apk/androidTest/release"
-          cp "run-$GITHUB_RUN_ID/apk/"*.apk "$GITHUB_WORKSPACE/app/build/outputs/apk/release/" 2>/dev/null || true
-          cp "run-$GITHUB_RUN_ID/apk/"*androidTest*.apk \
-             "$GITHUB_WORKSPACE/app/build/outputs/apk/androidTest/release/" 2>/dev/null || true
-          ls -l "$GITHUB_WORKSPACE/app/build/outputs/apk/release/"
 
       - name: Give the emulator KVM
         run: |
@@ -254,10 +195,20 @@ jobs:
           fi
           D="$GITHUB_WORKSPACE/run-$GITHUB_RUN_ID"
           mkdir -p "$D"
-          cp -r "$GITHUB_WORKSPACE"/screenshots "$D"/ 2>/dev/null || true
+          cp -r "$GITHUB_WORKSPACE"/screenshots "$D"/
           for f in logcat.txt instrumentation.txt activities.txt dash-data.json; do
             [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" "$D"/
           done
+          # A half-copied set that passes silently is the same disease as a green step that drew
+          # nothing. Count what actually arrived, and refuse to push an empty run.
+          PNGS=$(find "$D" -name '*.png' | wc -l)
+          INSTR=0
+          [ -f "$D/instrumentation.txt" ] && INSTR=1
+          echo "evidence png=$PNGS instrumentation=$INSTR"
+          if [ "$PNGS" -lt 1 ] || [ "$INSTR" -lt 1 ]; then
+            echo "::error title=No evidence::the run produced $PNGS frames and instrumentation=$INSTR; nothing was pushed."
+            exit 1
+          fi
           git add -A
           git commit -qm "dash-screen evidence from run $GITHUB_RUN_ID" || echo "nothing new to commit"
           git push origin HEAD:ci-artifacts
