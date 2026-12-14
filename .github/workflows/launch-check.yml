@@ -234,3 +234,49 @@ jobs:
           path: out/
           if-no-files-found: warn
           retention-days: 7
+
+  # His phone reports 3588 MB total. A 119 MB APK that maps 22 MB of ONNX plus Filament plus sherpa
+  # at start-up can be killed by the low-memory killer before any frame, and that leaves no Java
+  # trace at all: the process is simply gone. Same APK, same API as his device, less memory.
+  lowmem:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+
+      - name: His exact APK, if this runner can read it
+        env:
+          GH_TOKEN: ${{ secrets.CI_ARTIFACTS_KEY }}
+        run: bash "$GITHUB_WORKSPACE/ci/fetch-exact.sh"
+
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: "API 34, 2048 MB: install, launch, record"
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
+          ram-size: 2048
+          cores: 2
+          script: bash "$GITHUB_WORKSPACE/ci/launch-one.sh" "" "lowmem-2048"
+
+      - name: "Keep what 2048 MB said"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lowmem-2048
+          path: out/
+          if-no-files-found: warn
+          retention-days: 7
