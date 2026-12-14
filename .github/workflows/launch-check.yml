@@ -1,12 +1,17 @@
 name: launch-check
 
-# One question, answered on a device: does the app reach a first frame, and if it does not, what
+# One question, answered on devices: does the app reach a first frame, and if it does not, what
 # killed it.
 #
-# This job builds with a WRONG bridge key on purpose. No credential that opens his conversation
-# ever enters this runner, and a dead bridge is exactly the condition the app has to survive: the
-# route answers 404 with a 9-byte "Not found", and a body that is not JSON must produce a visible
-# error, never a dead process. The same job therefore proves the crash and proves the guard.
+# `build` compiles ONCE with a WRONG bridge key on purpose. No credential that opens his
+# conversation ever enters this runner, and a dead bridge is exactly the condition the app has to
+# survive: the route answers 404 with a 9-byte "Not found", and a body that is not JSON must
+# produce a visible error, never a dead process.
+#
+# `launch` installs that same APK on one emulator and keeps the trace.
+# `matrix` installs the same APK on API 30, 31, 33, 34 and 35 in parallel. His phone is a Galaxy
+# A23 on Android 13, so API 33 is the one that stands in for it; the rest say whether the failure
+# belongs to the code or to the device. A red row is the answer, not a nuisance.
 on:
   push:
     branches: [ 'ci/launch-check' ]
@@ -21,9 +26,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  launch:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,11 +51,6 @@ jobs:
           gradle-version: '8.11.1'
           cache-read-only: false
 
-      - name: Make room for the emulator
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/lib/android/sdk/ndk /opt/ghc || true
-          df -h /home/runner | tail -1
-
       - name: The Firebase config comes from a secret
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -62,7 +62,7 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
 
       # The activity on the JVM, no emulator: does it construct and compose at all. It is the
-      # cheapest answer to the same question, and a disagreement with the emulator is a finding.
+      # cheapest answer to the same question, and a disagreement with the emulators is a finding.
       - name: Does the activity construct (Robolectric)
         run: |
           set +e
@@ -91,6 +91,27 @@ jobs:
           done
           ls -l app/build/outputs/apk/debug/
 
+      - name: Keep the one APK every job below installs
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            jvm.log
+            build.log
+          if-no-files-found: error
+          retention-days: 7
+
+  launch:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+
       - name: Give the emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -108,38 +129,57 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
           ram-size: 4096
           cores: 2
-          script: |
-            set +e
-            mkdir -p out
-            APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
-            echo "APK=$APK"; sha256sum "$APK" | tee out/apk.sha256
-            cp "$APK" out/
-            adb logcat -c
-            adb install -r -t "$APK" 2>&1 | tee out/install.txt
-            adb shell am start -W -n com.thomas0maged.relay/.MainActivity 2>&1 | tee out/start.txt
-            sleep 14
-            echo "== is it still alive =="
-            adb shell pidof com.thomas0maged.relay | tee out/pid.txt
-            echo "== crash buffer =="
-            adb logcat -b crash -d | tee out/crash.txt | tail -100
-            echo "== fatal in the main buffer =="
-            adb logcat -d > out/logcat.txt
-            grep -n -E 'FATAL EXCEPTION|AndroidRuntime|UnsatisfiedLinkError|JSONException|I\+ ' out/logcat.txt | tail -60
-            echo "== what is on top =="
-            adb shell dumpsys activity activities 2>/dev/null | grep -E 'mResumedActivity|topResumedActivity' | tee out/top.txt
-            echo "== the frame =="
-            adb exec-out screencap -p > out/first.png
-            ls -l out/first.png
-            exit 0
+          script: bash ci/launch-one.sh "$(ls apk/*.apk | head -1)" single
 
       - name: Keep the evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: launch-check
-          path: |
-            out/
-            build.log
-            jvm.log
+          name: launch-34
+          path: out/
+          if-no-files-found: warn
+          retention-days: 7
+
+  matrix:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [ 30, 31, 33, 34, 35 ]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # google_apis, not default: the app starts Firebase in Application.onCreate, and an image
+      # with no Play services is a different environment from his phone, not a smaller one.
+      - name: "API ${{ matrix.api }}: install, launch, record"
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
+          ram-size: 4096
+          cores: 2
+          script: bash ci/launch-one.sh "$(ls apk/*.apk | head -1)" "${{ matrix.api }}"
+
+      - name: "Keep what API ${{ matrix.api }} said"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: matrix-${{ matrix.api }}
+          path: out/
           if-no-files-found: warn
           retention-days: 7
