@@ -1,0 +1,71 @@
+name: matrix-only
+
+# The matrix, against an APK that is already built. Nothing is compiled here: it takes the `apk`
+# artifact of an earlier run in this repository and installs it on API 30, 31, 33, 34 and 35 in
+# parallel. That is what makes it possible to answer "does it open on Android N" while the release
+# build is still fighting Maven Central, and it is the rule main set: he does not test, we do.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run id whose `apk` artifact holds the APK'
+        required: true
+      apk:
+        description: 'File inside dist/ to install'
+        default: 'Iplus-diag-debug.apk'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: matrix-only-${{ inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [ 30, 31, 33, 34, 35 ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Take the APK from the run that built it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          mkdir -p apk
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n apk -D apk
+          ls -l apk/dist/ || ls -lR apk | head -20
+
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: "API ${{ matrix.api }}: install, launch, record"
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
+          ram-size: 4096
+          cores: 2
+          script: bash "$GITHUB_WORKSPACE/ci/launch-one.sh" "$GITHUB_WORKSPACE/apk/dist/${{ inputs.apk }}" "${{ matrix.api }}"
+
+      - name: "Keep what API ${{ matrix.api }} said"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: matrix-only-${{ matrix.api }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 7
