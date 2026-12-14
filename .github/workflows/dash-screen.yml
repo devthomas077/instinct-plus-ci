@@ -100,14 +100,6 @@ jobs:
           echo "::error title=Infrastructure, not code::Maven Central answered 429 on all four attempts."
           exit 1
 
-      # The APK is not kept here: a public repository serves its artifacts to everyone, and this
-      # build carries the app's Firebase key. It travels to the walk job over the private repo,
-      # on the same scratch branch the frames come back on.
-        with:
-          repository: devthomas077/instinct-plus-native
-          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ci/dash-screen
-
       - name: Give the emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
