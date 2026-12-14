@@ -78,11 +78,13 @@ jobs:
               r=ET.parse(x).getroot(); t+=int(r.get('tests')); f+=int(r.get('failures'))+int(r.get('errors'))
           print(f"TESTS {t} FAILED {f}")
           PY
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: build-check
-          path: |
-            app/build/test-results/testDebugUnitTest
-            app/build/outputs/apk/debug/*.apk
-          if-no-files-found: warn
+      # Artifacts are off in this public repository: GitHub serves them to anyone who
+      # can read the repo, which is everyone. The evidence has to travel another way.
+      # - uses: actions/upload-artifact@v4
+        # if: always()
+        # with:
+          # name: build-check
+          # path: |
+            # app/build/test-results/testDebugUnitTest
+            # app/build/outputs/apk/debug/*.apk
+          # if-no-files-found: warn

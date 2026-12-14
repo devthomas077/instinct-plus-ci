@@ -101,19 +101,21 @@ jobs:
           exit 1
 
       - name: Keep the two APKs
-        uses: actions/upload-artifact@v4
-        with:
-          name: dash-apks
-          path: |
-            app/build/outputs/apk/release/app-release.apk
-            app/build/outputs/apk/androidTest/release/*.apk
-          retention-days: 2
+        # Artifacts are off in this public repository: GitHub serves them to anyone who
+        # can read the repo, which is everyone. The evidence has to travel another way.
+        # uses: actions/upload-artifact@v4
+        # with:
+          # name: dash-apks
+          # path: |
+            # app/build/outputs/apk/release/app-release.apk
+            # app/build/outputs/apk/androidTest/release/*.apk
+          # retention-days: 2
 
-  emulator:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    needs: build
-    steps:
+  # emulator:
+    # runs-on: ubuntu-latest
+    # timeout-minutes: 45
+    # needs: build
+    # steps:
       - uses: actions/checkout@v4
         with:
           repository: devthomas077/instinct-plus-native
@@ -177,14 +179,16 @@ jobs:
 
       - name: Keep the frames, the endpoint's answer and the log
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dash-screen
-          path: |
-            screenshots/
-            dash-data.json
-            instrumentation.txt
-            logcat.txt
-            activities.txt
-          if-no-files-found: warn
-          retention-days: 3
+        # Artifacts are off in this public repository: GitHub serves them to anyone who
+        # can read the repo, which is everyone. The evidence has to travel another way.
+        # uses: actions/upload-artifact@v4
+        # with:
+          # name: dash-screen
+          # path: |
+            # screenshots/
+            # dash-data.json
+            # instrumentation.txt
+            # logcat.txt
+            # activities.txt
+          # if-no-files-found: warn
+          # retention-days: 3
