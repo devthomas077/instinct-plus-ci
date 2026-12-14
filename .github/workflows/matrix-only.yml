@@ -5,6 +5,8 @@ name: matrix-only
 # parallel. That is what makes it possible to answer "does it open on Android N" while the release
 # build is still fighting Maven Central, and it is the rule main set: he does not test, we do.
 on:
+  push:
+    branches: [ 'ci/matrix' ]
   workflow_dispatch:
     inputs:
       run_id:
@@ -19,7 +21,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: matrix-only-${{ inputs.run_id }}
+  group: matrix-only-${{ inputs.run_id || 'default' }}
   cancel-in-progress: false
 
 jobs:
@@ -36,7 +38,7 @@ jobs:
       - name: Take the APK from the run that built it
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ inputs.run_id }}
+          RUN_ID: ${{ inputs.run_id || '49415306664' }}
         run: |
           mkdir -p apk
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n apk -D apk
@@ -59,7 +61,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
           ram-size: 4096
           cores: 2
-          script: bash "$GITHUB_WORKSPACE/ci/launch-one.sh" "$GITHUB_WORKSPACE/apk/dist/${{ inputs.apk }}" "${{ matrix.api }}"
+          script: bash "$GITHUB_WORKSPACE/ci/launch-one.sh" "$GITHUB_WORKSPACE/apk/dist/${{ inputs.apk || 'Iplus-diag-debug.apk' }}" "${{ matrix.api }}"
 
       - name: "Keep what API ${{ matrix.api }} said"
         if: always()
