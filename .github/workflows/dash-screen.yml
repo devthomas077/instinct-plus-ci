@@ -23,6 +23,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+          ref: ci/dash-screen
 
       - uses: actions/setup-java@v4
         with:
@@ -117,6 +118,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+          ref: ci/dash-screen
 
       - uses: actions/download-artifact@v4
         with:
