@@ -90,9 +90,9 @@ jobs:
             fi
             try=$((try + 1))
             echo "build attempt $try"
-            gradle -PrelayStoreFile="$RUNNER_TEMP/relay.jks" -PrelayStorePassword="$KS_PASS" -PciTestBuild=release \
+            gradle -PrelayStoreFile="$RUNNER_TEMP/relay.jks" -PrelayStorePassword="$KS_PASS" -PciTestBuild=fixture \
               -PbridgeToken="${BRIDGE_TOKEN:-0000000000000000000000000000000000000000}" \
-              assembleRelease assembleReleaseAndroidTest --console=plain > build.log 2>&1
+              assembleFixture assembleFixtureAndroidTest --console=plain > build.log 2>&1
             code=$?
             tail -60 build.log
             if [ $code -eq 0 ]; then exit 0; fi
@@ -109,8 +109,8 @@ jobs:
         with:
           name: design-apks
           path: |
-            app/build/outputs/apk/release/app-release.apk
-            app/build/outputs/apk/androidTest/release/*.apk
+            app/build/outputs/apk/fixture/app-fixture.apk
+            app/build/outputs/apk/androidTest/fixture/*.apk
           retention-days: 2
 
   frames:
