@@ -1,0 +1,97 @@
+name: maqar-ink
+
+# One measurement, one emulator, one pinned size: what the native office screen actually draws.
+# roomInk is the share of the middle band that is not its most common colour, computed from the
+# frame the app itself captured. Two regions of that same frame are reported: the whole band
+# (MAQAR-SAMPLE ink_all) and its bottom half (ink_bottom), because one average cannot tell a room
+# drawn everywhere from a room drawn in a corner. The rule is applied to the two numbers, not to
+# how the picture looks.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch or commit of the private repo to measure'
+        default: 'ci/launch-check'
+  push:
+    branches: [ 'maqar/**' ]
+
+concurrency:
+  group: maqar-ink-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ink:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+          persist-credentials: false
+          fetch-depth: 1
+          ref: ${{ inputs.ref || 'ci/launch-check' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Accept the Android SDK licences
+        run: |
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+      - name: Build the app and the instrumented test APK
+        run: bash ci/shell-build.sh
+      - name: Enable emulator hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: One emulator, one pinned size, measure the room
+        env:
+          WALK_TOKEN: ${{ secrets.WALK_TOKEN }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
+          ram-size: 4096
+          cores: 2
+          script: |
+            set -x
+            mkdir -p out
+            adb install -r -t proof-apks/shell/app.apk
+            adb install -r -t proof-apks/shell/test.apk
+            # One size, stated in the log, so the number belongs to a known screen.
+            adb shell wm size 1080x2340
+            adb shell wm density 440
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
+            adb shell wm size > out/size.txt
+            adb shell wm density >> out/size.txt
+            adb logcat -c
+            timeout 900 adb shell am instrument -w -r \
+              -e class com.thomas0maged.relay.WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks \
+              -e relayLink "${WALK_TOKEN:?WALK_TOKEN must be set}" \
+              com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > out/instrument.txt 2>&1 || true
+            adb logcat -d > out/logcat.txt || true
+            adb shell cat /sdcard/Android/data/com.thomas0maged.relay/files/shots/66-maqar-ink.txt > out/66-maqar-ink.txt 2>/dev/null || true
+            adb exec-out screencap -p > out/screen.png || true
+            echo '===== MAQAR-INK'
+            cat out/size.txt
+            grep -h 'MAQAR-SAMPLE' out/logcat.txt | tail -1
+            echo -n 'ink_file: '; cat out/66-maqar-ink.txt; echo
+            grep -h 'FLIP-WAIT' out/logcat.txt | tail -1
+            grep -E 'OK \(|FAILURES|Tests run' out/instrument.txt | tail -3
+      - name: Keep the numbers and the frame
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maqar-ink
+          path: out/
