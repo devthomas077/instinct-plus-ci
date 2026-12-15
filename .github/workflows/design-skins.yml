@@ -177,20 +177,24 @@ jobs:
             # `am instrument` exits 0 on a failing test, and piping into tee hides even that, so
             # run 49591182446 reported success while both tests had failed. The verdict is read
             # from the runner's own output, not from the exit code of the pipeline.
+            # This block is run by /usr/bin/sh, not bash: the first version used `local`, which sh
+            # does not have, and the whole step died with exit code 2 before a single test ran
+            # (run 49594805034, both widths). Plain variables only.
             run_test() {
-              local name="$1" out="instrument-$1.txt"
+              test_name="$1"
+              test_out="instrument-$1.txt"
               adb shell am instrument -w -r -e link "$DEMO_LINK" \
-                -e class "com.thomas0maged.relay.DsSkinsTest#$name" \
-                com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > "$out" 2>&1 || true
-              cat "$out"
-              cat "$out" >> instrumentation.txt
-              if grep -q 'FAILURES!!!' "$out" || grep -q 'INSTRUMENTATION_CODE: -1' "$out"; then
-                grep -m1 -E 'AssertionError|java\.lang\.|junit\.framework' "$out" || true
-                echo "::error title=$name failed::the runner reported a failure, see the log above"
+                -e class "com.thomas0maged.relay.DsSkinsTest#$test_name" \
+                com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > "$test_out" 2>&1 || true
+              cat "$test_out"
+              cat "$test_out" >> instrumentation.txt
+              if grep -q 'FAILURES!!!' "$test_out" || grep -q 'INSTRUMENTATION_CODE: -1' "$test_out"; then
+                grep -m1 -E 'AssertionError|java\.lang\.|junit\.framework' "$test_out" || true
+                echo "::error title=$test_name failed::the runner reported a failure, see the log above"
                 return 1
               fi
-              if ! grep -q 'OK (1 test)' "$out"; then
-                echo "::error title=$name did not run::no OK line in $out"
+              if ! grep -q 'OK (1 test)' "$test_out"; then
+                echo "::error title=$test_name did not run::no OK line in $test_out"
                 return 1
               fi
               return 0
