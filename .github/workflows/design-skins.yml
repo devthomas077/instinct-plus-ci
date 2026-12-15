@@ -174,10 +174,51 @@ jobs:
             adb shell wm density ${{ matrix.dpi }}
             adb install -r -t app/build/outputs/apk/release/app-release.apk
             adb install -r -t app/build/outputs/apk/androidTest/release/*.apk
-            adb shell am instrument -w -r -e link "$DEMO_LINK" -e class com.thomas0maged.relay.DsSkinsTest#threeSkinsInBothLanguages com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
-            adb shell am instrument -w -r -e link "$DEMO_LINK" -e class com.thomas0maged.relay.DsSkinsTest#classicSidebarBothLanguages com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner | tee -a instrumentation.txt
+            # `am instrument` exits 0 on a failing test, and piping into tee hides even that, so
+            # run 49591182446 reported success while both tests had failed. The verdict is read
+            # from the runner's own output, not from the exit code of the pipeline.
+            run_test() {
+              local name="$1" out="instrument-$1.txt"
+              adb shell am instrument -w -r -e link "$DEMO_LINK" \
+                -e class "com.thomas0maged.relay.DsSkinsTest#$name" \
+                com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > "$out" 2>&1 || true
+              cat "$out"
+              cat "$out" >> instrumentation.txt
+              if grep -q 'FAILURES!!!' "$out" || grep -q 'INSTRUMENTATION_CODE: -1' "$out"; then
+                grep -m1 -E 'AssertionError|java\.lang\.|junit\.framework' "$out" || true
+                echo "::error title=$name failed::the runner reported a failure, see the log above"
+                return 1
+              fi
+              if ! grep -q 'OK (1 test)' "$out"; then
+                echo "::error title=$name did not run::no OK line in $out"
+                return 1
+              fi
+              return 0
+            }
+            run_test threeSkinsInBothLanguages
+            run_test classicSidebarBothLanguages
+
+            rm -rf shots
             adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots ./shots || true
             ls -la shots || true
+
+            # Every frame this job exists to produce, by name. A width that loses one fails here
+            # instead of publishing a partial set that reads green.
+            missing=0
+            for skin in expressive localsend document; do
+              for lang in en ar; do
+                for kind in chat settings appearance; do
+                  f="shots/ds-$skin-$lang-$kind.png"
+                  if [ ! -s "$f" ]; then echo "::error title=Missing frame::$f was not written"; missing=1; fi
+                done
+              done
+            done
+            for lang in en ar; do
+              f="shots/ds-classic-$lang-sidebar.png"
+              if [ ! -s "$f" ]; then echo "::error title=Missing frame::$f was not written"; missing=1; fi
+            done
+            if [ "$missing" != "0" ]; then exit 1; fi
+            echo "frames present: $(ls shots/*.png | wc -l)"
 
       - name: Keep the frames
         if: always()
