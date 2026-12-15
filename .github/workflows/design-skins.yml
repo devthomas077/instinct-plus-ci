@@ -7,6 +7,11 @@ on:
   push:
     branches: [ 'design/skins' ]
   workflow_dispatch:
+    inputs:
+      native_ref:
+        description: 'instinct-plus-native branch or tag to build'
+        required: false
+        default: 'ui/design-system-walks'
 
 # The frames are pushed to this repo's own `frames` branch, and the default token is read-only on
 # some settings: without this the publish step fails silently behind `|| true`.
@@ -26,7 +31,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ui/design-system-walks
+          ref: ${{ inputs.native_ref || 'ui/design-system-walks' }}
 
       - uses: actions/setup-java@v4
         with:
@@ -128,7 +133,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ui/design-system-walks
+          ref: ${{ inputs.native_ref || 'ui/design-system-walks' }}
 
       - name: Make room for the emulator
         run: |
