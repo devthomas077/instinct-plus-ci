@@ -18,7 +18,7 @@ jobs:
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           persist-credentials: false
           fetch-depth: 1
-          ref: c6f926c0426203a2c8e8f621108eee1206a83cb2
+          ref: 9a6d98799a00c77e64c494339d75fd3c34de46a9
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
