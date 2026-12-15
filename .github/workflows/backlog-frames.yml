@@ -1,0 +1,83 @@
+name: backlog-frames
+
+# Frames for backlog items 10 to 14, each from the current build, each from the walk's own shot of
+# the screen it proves. One emulator, one pinned size, the fixture link so no room token is needed.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch of the private repo to build'
+        default: 'feat/dash-native'
+  push:
+    branches: [ 'backlog/**' ]
+
+concurrency:
+  group: backlog-frames-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+          persist-credentials: false
+          fetch-depth: 1
+          ref: ${{ inputs.ref || 'feat/dash-native' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Accept the Android SDK licences
+        run: |
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+      - name: Build the app and the instrumented test APK
+        run: bash ci/shell-build.sh
+      - name: Enable emulator hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS="static_node=kvm"' | sed 's/OPTIONS=/OPTIONS+=/' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Five screens, one size
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
+          ram-size: 4096
+          cores: 2
+          script: |
+            set -x
+            mkdir -p out
+            adb install -r -t proof-apks/shell/app.apk
+            adb install -r -t proof-apks/shell/test.apk
+            adb shell wm size 1080x2340
+            adb shell wm density 440
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
+            adb shell settings put secure immersive_mode_confirmations confirmed
+            adb shell wm size > out/size.txt
+            adb shell wm density >> out/size.txt
+            adb reverse tcp:18971 tcp:18971
+            (setsid nohup python3 ci/chat-fixture.py > out/fixture.txt 2>&1 &) ; sleep 3 ; curl -sS --retry 6 --retry-connrefused --retry-delay 1 http://127.0.0.1:18971/empty/proof > out/fixture-ready.json || true
+            for t in settingsHasTheThreeGroups sidebarSectionsAndTaskComposer messageMenuOffersTheActions theEmptyThreadShowsTheGreetingBeforeAnythingIsSent thePermissionSheetsComeBeforeAndroidAsks; do echo "===== TEST $t"; timeout 420 adb shell am instrument -w -e class com.thomas0maged.relay.WalkTest#$t -e relayLink http://127.0.0.1:18971/empty/ com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > out/instr-$t.txt 2>&1 || true; grep -E 'OK \(|FAILURES|AssertionError' out/instr-$t.txt | head -3; done
+            adb shell ls /sdcard/Android/data/com.thomas0maged.relay/files/shots/ > out/shots-list.txt 2>&1 || true
+            adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots/ out/shots/ 2>&1 | tail -2 || true
+            ls -l out/shots | tail -30
+      - name: Keep the frames
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backlog-frames
+          path: out/
