@@ -30,7 +30,7 @@ jobs:
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           persist-credentials: false
           fetch-depth: 1
-          ref: ${{ inputs.ref || 'ci/launch-check' }}
+          ref: ${{ inputs.ref || 'harness/maqar-frame' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -73,11 +73,19 @@ jobs:
             adb shell settings put global window_animation_scale 0
             adb shell settings put global transition_animation_scale 0
             adb shell settings put global animator_duration_scale 0
+            # The immersive-mode notice ("Viewing full screen ... GOT IT") sits inside the measured
+            # band and counted as ink in run 49560223251: 25.5% of the band was the panel colour
+            # (0,102,139). This is the documented switch that stops the cling appearing at all.
+            adb shell settings put secure immersive_mode_confirmations confirmed
+            adb reverse tcp:18971 tcp:18971
+            (setsid nohup python3 ci/chat-fixture.py > out/fixture.txt 2>&1 &) ; sleep 3 ; curl -sS --retry 6 --retry-connrefused --retry-delay 1 http://127.0.0.1:18971/empty/proof > out/fixture-ready.json || true
             adb shell wm size > out/size.txt
             adb shell wm density >> out/size.txt
             adb logcat -c
             # One line on purpose: this runner executes the script line by line, so a backslash continuation arrives as a bare "-r" and am prints its usage instead of running the test (run 49554292143).
-            timeout 900 adb shell am instrument -w -r -e class com.thomas0maged.relay.WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks -e relayLink "${WALK_TOKEN:?WALK_TOKEN must be set}" com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > out/instrument.txt 2>&1 || true
+            # A fixture link, not a room token: the walk needs a document to flip the More screen,
+            # and a fixture serves one on the device's own loopback. No real token, no secret.
+            timeout 900 adb shell am instrument -w -r -e class com.thomas0maged.relay.WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks -e relayLink http://127.0.0.1:18971/empty/ com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > out/instrument.txt 2>&1 || true
             adb logcat -d > out/logcat.txt || true
             adb shell cat /sdcard/Android/data/com.thomas0maged.relay/files/shots/66-maqar-ink.txt > out/66-maqar-ink.txt 2>/dev/null || true
             # The frame the numbers came from, not a picture taken after the test ended: the app
@@ -92,6 +100,10 @@ jobs:
             echo -n 'ink_file: '; cat out/66-maqar-ink.txt; echo
             grep -h 'FLIP-WAIT' out/logcat.txt | tail -1
             grep -E 'OK \(|FAILURES|Tests run' out/instrument.txt | tail -3
+            # The notice is a colour, and it is checked in the frame that was measured: 25.5% of the
+            # band was (0,102,139) when the cling was up, so a clean frame is a share near zero.
+            python3 -m pip install --quiet --disable-pip-version-check pillow
+            python3 -c "from PIL import Image; im=Image.open('out/shots/66-maqar-native.png').convert('RGB'); px=im.load(); W,H=im.size; xs=range(int(W*0.05),int(W*0.95),3); ys=range(int(H*0.18),int(H*0.82),3); pts=[px[x,y] for y in ys for x in xs]; print('NOTICE-CHECK panel_share_in_band=%.4f' % (sum(1 for q in pts if q==(0,102,139))/max(1,len(pts))))"
       - name: Keep the numbers and the frame
         uses: actions/upload-artifact@v4
         if: always()
