@@ -76,19 +76,28 @@ jobs:
             adb shell run-as com.thomas0maged.relay mkdir -p shared_prefs
             adb shell run-as com.thomas0maged.relay cp /data/local/tmp/prefs.xml shared_prefs/relay.prefs.xml
             adb logcat -c
-            adb shell am start -n com.thomas0maged.relay/.MainActivity -e work true
+            adb shell am start -n com.thomas0maged.relay/.MainActivity --ez work true
             sleep 9
+            adb shell uiautomator dump /sdcard/dash.xml > /dev/null 2>&1 || true
+            adb shell cat /sdcard/dash.xml > out/tree-populated.xml 2>/dev/null || true
+            echo '--- populated tree says:'
+            grep -o 'text="[^"]*"' out/tree-populated.xml | head -20 || true
             adb exec-out screencap -p > out/dash-populated.png
             adb logcat -d | grep -E 'WORK |DASH' > out/logcat-populated.txt || true
             adb shell am force-stop com.thomas0maged.relay
-            adb shell pm clear com.thomas0maged.relay
+            adb shell pm clear com.thomas0maged.relay || true
             adb shell run-as com.thomas0maged.relay mkdir -p shared_prefs
             adb shell run-as com.thomas0maged.relay cp /data/local/tmp/prefs.xml shared_prefs/relay.prefs.xml
             pkill -f chat-fixture.py || true
+            adb shell settings put secure immersive_mode_confirmations confirmed || true
             sleep 1
             adb logcat -c
-            adb shell am start -n com.thomas0maged.relay/.MainActivity -e work true
+            adb shell am start -n com.thomas0maged.relay/.MainActivity --ez work true
             sleep 9
+            adb shell uiautomator dump /sdcard/dash2.xml > /dev/null 2>&1 || true
+            adb shell cat /sdcard/dash2.xml > out/tree-unavailable.xml 2>/dev/null || true
+            echo '--- unavailable tree says:'
+            grep -o 'text="[^"]*"' out/tree-unavailable.xml | head -20 || true
             adb exec-out screencap -p > out/dash-unavailable.png
             adb logcat -d | grep -E 'WORK |DASH' > out/logcat-unavailable.txt || true
             echo '===== DASH'
