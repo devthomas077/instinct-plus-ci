@@ -76,10 +76,8 @@ jobs:
             adb shell wm size > out/size.txt
             adb shell wm density >> out/size.txt
             adb logcat -c
-            timeout 900 adb shell am instrument -w -r \
-              -e class com.thomas0maged.relay.WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks \
-              -e relayLink "${WALK_TOKEN:?WALK_TOKEN must be set}" \
-              com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > out/instrument.txt 2>&1 || true
+            # One line on purpose: this runner executes the script line by line, so a backslash continuation arrives as a bare "-r" and am prints its usage instead of running the test (run 49554292143).
+            timeout 900 adb shell am instrument -w -r -e class com.thomas0maged.relay.WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks -e relayLink "${WALK_TOKEN:?WALK_TOKEN must be set}" com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > out/instrument.txt 2>&1 || true
             adb logcat -d > out/logcat.txt || true
             adb shell cat /sdcard/Android/data/com.thomas0maged.relay/files/shots/66-maqar-ink.txt > out/66-maqar-ink.txt 2>/dev/null || true
             adb exec-out screencap -p > out/screen.png || true
