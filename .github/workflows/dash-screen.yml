@@ -9,6 +9,11 @@ on:
   push:
     branches: [ 'ci/dash-screen' ]
   workflow_dispatch:
+    inputs:
+      native_ref:
+        description: 'instinct-plus-native branch or tag to build'
+        required: false
+        default: 'ci/dash-screen'
 
 concurrency:
   group: dash-screen-${{ github.ref }}
@@ -23,7 +28,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ci/dash-screen
+          ref: ${{ inputs.native_ref || 'ci/dash-screen' }}
 
       - uses: actions/setup-java@v4
         with:
