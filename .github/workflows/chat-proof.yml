@@ -21,8 +21,8 @@ jobs:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           persist-credentials: false
-          fetch-depth: 3
-          ref: 167b5912a583c1365654eba1c3a4c6bb56fb7500
+          fetch-depth: 4
+          ref: f18f10949591a7d1ff4ba3ba388bd0ef5a6cf08b
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
