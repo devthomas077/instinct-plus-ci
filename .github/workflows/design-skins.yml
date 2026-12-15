@@ -189,21 +189,49 @@ jobs:
             instrumentation.txt
           retention-days: 5
 
-      # The frames also land in this public repo so anyone can read them without an artifact
-      # download: raw.githubusercontent.com/<repo>/design-frames/<geo>/<name>.png
+      # The frames also land in this repo's `frames` branch so anyone can read them without an
+      # artifact download: raw.githubusercontent.com/devthomas077/instinct-plus-ci/frames/design/<w>/<name>.png
+      #
+      # Two widths publish at the same moment to the same branch, so a plain push loses one of them
+      # as a non-fast-forward - which is exactly what happened in run 49588326988: design/411dp
+      # landed and design/432dp vanished, behind a `|| true`. This fetches and re-applies on top of
+      # whatever the other job pushed, retries, and fails the run if the width cannot be published.
       - name: Publish the frames on the frames branch
         if: always()
-        env:
-          TOK: ${{ secrets.CI_DEPLOY_KEY }}
         run: |
-          if [ -d shots ]; then
-            git init -q repo && cd repo
+          set -u
+          if [ ! -d shots ]; then
+            echo "::error title=No frames::the shots directory does not exist, so nothing can be published for ${{ matrix.name }}"
+            exit 1
+          fi
+          n=$(ls shots/*.png 2>/dev/null | wc -l)
+          echo "frames to publish: $n"
+          if [ "$n" -lt 1 ]; then
+            echo "::error title=No frames::shots/ holds no PNG for ${{ matrix.name }}"
+            exit 1
+          fi
+          ok=0
+          for attempt in 1 2 3; do
+            rm -rf repo
+            git init -q repo
+            cd repo
             git remote add origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/devthomas077/instinct-plus-ci.git
             git fetch -q --depth 1 origin frames || true
-            git checkout -q -b frames 2>/dev/null || git checkout -q frames
+            if git rev-parse --verify -q FETCH_HEAD > /dev/null; then
+              git checkout -q -B frames FETCH_HEAD
+            else
+              git checkout -q -b frames
+            fi
             mkdir -p design/${{ matrix.name }}
-            cp ../shots/*.png design/${{ matrix.name }}/ 2>/dev/null || true
+            cp ../shots/*.png design/${{ matrix.name }}/
             git add -A
             git -c user.email=ci@local -c user.name=ci commit -q -m "frames: ${{ matrix.name }} $(date -u +%H:%M)" || true
-            git push -q origin frames || true
+            if git push -q origin frames; then ok=1; cd ..; break; fi
+            cd ..
+            echo "attempt $attempt lost the race with the other width; fetching again in $((attempt * 5))s"
+            sleep $((attempt * 5))
+          done
+          if [ "$ok" != "1" ]; then
+            echo "::error title=Frames not published::could not push design/${{ matrix.name }} to the frames branch after three attempts"
+            exit 1
           fi
