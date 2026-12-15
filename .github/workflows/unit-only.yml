@@ -1,0 +1,62 @@
+name: unit-only
+
+# The JVM unit tests, no emulator. Four minutes instead of twelve, and the count is the result:
+# a compiled test that never runs is decoration, so this job prints how many ran and fails when
+# any of them failed. It exists so a change can be proven red-then-green without waiting on a
+# device that cannot say anything about a pure function.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch or commit of the private repo to test'
+        default: 'ci/chat-proof'
+  push:
+    branches: [ 'unit/**' ]
+
+concurrency:
+  group: unit-only-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+          persist-credentials: false
+          fetch-depth: 1
+          ref: ${{ inputs.ref || github.ref_name }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Accept the Android SDK licences
+        run: |
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+      # The build plugin needs a Firebase config to configure the task graph. Synthetic only: no
+      # real project, no real key, and nothing here reaches a network.
+      - name: A synthetic Firebase config, so the plugin runs
+        run: |
+          python3 - <<'PY'
+          import json
+          with open('app/google-services.json', 'w') as f:
+              json.dump({'project_info': {'project_number': '123456789012', 'project_id': 'fixture-ci', 'storage_bucket': 'fixture-ci.invalid'},
+                         'client': [{'client_info': {'mobilesdk_app_id': '1:123456789012:android:1234567890123456',
+                                                     'android_client_info': {'package_name': 'com.thomas0maged.relay'}},
+                                     'api_key': [{'current_key': 'SYNTHETIC_FIXTURE_KEY'}]}], 'configuration_version': '1'}, f)
+          PY
+      - name: The JVM tests, counted
+        run: bash ci/unit-tests.sh
+      - name: Keep the count and the failing lines
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-only
+          path: proof-output/
