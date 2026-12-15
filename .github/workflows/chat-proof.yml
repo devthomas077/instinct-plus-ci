@@ -11,13 +11,18 @@ jobs:
   emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 31, 33, 34, 35]
     steps:
       - uses: actions/checkout@v4
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           persist-credentials: false
-          ref: 0b12d907f2160819073fd7db983767cccb81e329
+          fetch-depth: 3
+          ref: 167b5912a583c1365654eba1c3a4c6bb56fb7500
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -35,7 +40,7 @@ jobs:
       - name: Capture chat and greeting against loopback relay
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: default
           arch: x86_64
           profile: pixel_5
@@ -46,7 +51,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: chat-proof
+          name: chat-proof-api-${{ matrix.api }}
           path: proof-output/
           if-no-files-found: error
           retention-days: 5
