@@ -5,10 +5,19 @@ name: chat-pending
 # answer. Until this workflow existed that path had no fixture at all - every case either answered
 # inside the request or said nothing - so the one path the retry chip and sweepStale exist for was
 # never executed by anything.
+# Dispatched, never pushed: the app-side branch is an input, so the same workflow runs the fix and
+# its negative control (the old `RelayApi.parse`) without a second copy of anything.
 on:
-  push:
-    branches: [ 'chat/pending' ]
   workflow_dispatch:
+    inputs:
+      app_ref:
+        description: 'Branch of instinct-plus-native to build and test'
+        required: false
+        default: 'chat/pending-path'
+      cases:
+        description: 'Space-separated FixtureChatTest methods'
+        required: false
+        default: 'quotePending quoteAnswered quoteReplyTo'
 
 concurrency:
   group: chat-pending-${{ github.ref }}
@@ -23,7 +32,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: chat/pending-path
+          ref: ${{ inputs.app_ref || 'chat/pending-path' }}
 
       - uses: actions/setup-java@v4
         with:
@@ -103,7 +112,7 @@ jobs:
           ram-size: 4096
           cores: 2
           script: |
-            bash ci/chat-cases.sh
+            bash ci/chat-cases.sh ${{ inputs.cases }}
 
       - name: Keep the frames and the runner output
         if: always()
