@@ -21,7 +21,7 @@ jobs:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           persist-credentials: false
-          fetch-depth: 4
+          fetch-depth: 0
           ref: 39bfa62141cdd240dd834cc9458b7843df48583e
       - uses: actions/setup-java@v4
         with:
@@ -41,6 +41,8 @@ jobs:
               sleep $((attempt * 45))
               continue
             fi
+            echo "build failed for a reason that is not a rate limit:" >&2
+            tail -40 build.log >&2
             exit 1
           done
           exit 1
