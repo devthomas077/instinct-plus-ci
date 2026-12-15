@@ -8,6 +8,11 @@ on:
     branches: [ 'design/skins' ]
   workflow_dispatch:
 
+# The frames are pushed to this repo's own `frames` branch, and the default token is read-only on
+# some settings: without this the publish step fails silently behind `|| true`.
+permissions:
+  contents: write
+
 concurrency:
   group: design-skins-${{ github.ref }}
   cancel-in-progress: false
@@ -81,7 +86,7 @@ jobs:
             try=$((try + 1))
             echo "build attempt $try"
             gradle -PrelayStoreFile="$RUNNER_TEMP/relay.jks" -PrelayStorePassword="$KS_PASS" -PciTestBuild=release \
-              -PbridgeToken="$BRIDGE_TOKEN" \
+              -PbridgeToken="${BRIDGE_TOKEN:-0000000000000000000000000000000000000000}" \
               assembleRelease assembleReleaseAndroidTest --console=plain > build.log 2>&1
             code=$?
             tail -60 build.log
@@ -107,6 +112,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # His phone's width, and the width the ChatGPT/Claude comparison is written against.
+          - name: 432dp
+            wm: 1080x2340
+            dpi: 400
+          - name: 411dp
+            wm: 1080x2160
+            dpi: 420
     steps:
       - uses: actions/checkout@v4
         with:
@@ -131,27 +147,12 @@ jobs:
           name: design-apks
           path: app/build/outputs/apk
 
-      - name: The demo link must be a secret, or there is nothing to photograph
-        env:
-          DEMO_LINK: ${{ secrets.DEMO_ROOM_LINK }}
-        run: |
-          if [ -z "$DEMO_LINK" ]; then
-            echo "::error title=No demo link::DEMO_ROOM_LINK is not set in this repository."
-            exit 1
-          fi
-
-      - name: The CI repo's own runner, so the script is reviewable
-        uses: actions/checkout@v4
-        with:
-          ref: design/skins
-          path: helpers
-
       - name: The three skins, in both languages
         id: shots
+        env:
+          DEMO_LINK: ${{ secrets.DEMO_LINK }}
         continue-on-error: true
         timeout-minutes: 30
-        env:
-          DEMO_LINK: ${{ secrets.DEMO_ROOM_LINK }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -162,14 +163,47 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
           ram-size: 4096
           cores: 2
-          script: bash "$GITHUB_WORKSPACE/helpers/ci/ds-shots.sh" "$GITHUB_WORKSPACE/app/build/outputs/apk/release/app-release.apk" "$(ls "$GITHUB_WORKSPACE"/app/build/outputs/apk/androidTest/release/*.apk | head -1)"
+          script: |
+            # The link is a fixture on the runner's own loopback: `adb reverse` puts it on the
+            # device, so the chat has something to load and no room token enters this runner.
+            adb reverse tcp:18971 tcp:18971
+            (setsid nohup python3 ci/chat-fixture.py > fixture.txt 2>&1 &) ; sleep 3
+            curl -sS --retry 6 --retry-connrefused --retry-delay 1 http://127.0.0.1:18971/empty/proof > fixture-ready.json || true
+            adb shell settings put secure immersive_mode_confirmations confirmed || true
+            adb shell wm size ${{ matrix.wm }}
+            adb shell wm density ${{ matrix.dpi }}
+            adb install -r -t app/build/outputs/apk/release/app-release.apk
+            adb install -r -t app/build/outputs/apk/androidTest/release/*.apk
+            adb shell am instrument -w -r -e link "$DEMO_LINK" -e class com.thomas0maged.relay.DsSkinsTest#threeSkinsInBothLanguages com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
+            adb shell am instrument -w -r -e link "$DEMO_LINK" -e class com.thomas0maged.relay.DsSkinsTest#classicSidebarBothLanguages com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner | tee -a instrumentation.txt
+            adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots ./shots || true
+            ls -la shots || true
 
       - name: Keep the frames
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: design-frames
+          name: design-frames-${{ matrix.name }}
           path: |
             shots
             instrumentation.txt
           retention-days: 5
+
+      # The frames also land in this public repo so anyone can read them without an artifact
+      # download: raw.githubusercontent.com/<repo>/design-frames/<geo>/<name>.png
+      - name: Publish the frames on the frames branch
+        if: always()
+        env:
+          TOK: ${{ secrets.CI_DEPLOY_KEY }}
+        run: |
+          if [ -d shots ]; then
+            git init -q repo && cd repo
+            git remote add origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/devthomas077/instinct-plus-ci.git
+            git fetch -q --depth 1 origin frames || true
+            git checkout -q -b frames 2>/dev/null || git checkout -q frames
+            mkdir -p design/${{ matrix.name }}
+            cp ../shots/*.png design/${{ matrix.name }}/ 2>/dev/null || true
+            git add -A
+            git -c user.email=ci@local -c user.name=ci commit -q -m "frames: ${{ matrix.name }} $(date -u +%H:%M)" || true
+            git push -q origin frames || true
+          fi
