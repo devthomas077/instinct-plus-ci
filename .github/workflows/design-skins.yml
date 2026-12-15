@@ -151,7 +151,8 @@ jobs:
         id: shots
         env:
           DEMO_LINK: ${{ secrets.DEMO_LINK }}
-        continue-on-error: true
+        # No continue-on-error: the step that measures must be the step that fails, or the red
+        # lands on whichever step runs after it and the log points at the wrong thing.
         timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
         with:
