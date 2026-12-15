@@ -131,10 +131,27 @@ jobs:
           name: design-apks
           path: app/build/outputs/apk
 
+      - name: The demo link must be a secret, or there is nothing to photograph
+        env:
+          DEMO_LINK: ${{ secrets.DEMO_ROOM_LINK }}
+        run: |
+          if [ -z "$DEMO_LINK" ]; then
+            echo "::error title=No demo link::DEMO_ROOM_LINK is not set in this repository."
+            exit 1
+          fi
+
+      - name: The CI repo's own runner, so the script is reviewable
+        uses: actions/checkout@v4
+        with:
+          ref: design/skins
+          path: helpers
+
       - name: The three skins, in both languages
         id: shots
         continue-on-error: true
         timeout-minutes: 30
+        env:
+          DEMO_LINK: ${{ secrets.DEMO_ROOM_LINK }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -145,14 +162,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
           ram-size: 4096
           cores: 2
-          script: |
-            adb shell wm size 1080x2340
-            adb shell wm density 400
-            adb install -r -t app/build/outputs/apk/release/app-release.apk
-            adb install -r -t app/build/outputs/apk/androidTest/release/*.apk
-            adb shell am instrument -w -r -e class com.thomas0maged.relay.DsSkinsTest#threeSkinsInBothLanguages com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
-            adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots ./shots || true
-            ls -la shots || true
+          script: bash "$GITHUB_WORKSPACE/helpers/ci/ds-shots.sh" "$GITHUB_WORKSPACE/app/build/outputs/apk/release/app-release.apk" "$(ls "$GITHUB_WORKSPACE"/app/build/outputs/apk/androidTest/release/*.apk | head -1)"
 
       - name: Keep the frames
         if: always()
