@@ -47,15 +47,18 @@ jobs:
 
       - name: A synthetic Firebase config, so a debug build needs no secret
         run: |
+          # Byte for byte the shape ci/fixture-chat-build.sh uses. The first version added a
+          # `services` block and the plugin threw "JsonObject cannot be cast to JsonArray" before
+          # compiling anything (run 49598791376).
           python3 - <<'PY'
           import json
-          json.dump({'project_info': {'project_number': '123456789012', 'project_id': 'fixture-ci',
-                                      'storage_bucket': 'fixture-ci.invalid'},
-                     'client': [{'client_info': {'mobilesdk_app_id': '1:123456789012:android:1234567890123456',
-                                                 'android_client_info': {'package_name': 'com.thomas0maged.relay'}},
-                                 'api_key': {'current_key': 'SYNTHETIC_FIXTURE_KEY'},
-                                 'services': {'appinvite_service': {'other_platform_oauth_client': []}}}],
-                     'configuration_version': '1'}, open('app/google-services.json', 'w'))
+          with open('app/google-services.json', 'w') as f:
+              json.dump({'project_info': {'project_number': '123456789012', 'project_id': 'fixture-ci', 'storage_bucket': 'fixture-ci.invalid'},
+                         'client': [{'client_info': {'mobilesdk_app_id': '1:123456789012:android:1234567890123456',
+                                                     'android_client_info': {'package_name': 'com.thomas0maged.relay'}},
+                                     'api_key': {'current_key': 'SYNTHETIC_FIXTURE_KEY'},
+                                     'services': {'appinvite_service': {'other_platform_oauth_client': []}}}],
+                         'configuration_version': '1'}, f)
           PY
           test -s app/google-services.json
 
