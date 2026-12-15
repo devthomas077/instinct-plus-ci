@@ -80,6 +80,11 @@ jobs:
             timeout 900 adb shell am instrument -w -r -e class com.thomas0maged.relay.WalkTest#theMaqarDrawsItselfAndTheBrowserDoorStillWorks -e relayLink "${WALK_TOKEN:?WALK_TOKEN must be set}" com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > out/instrument.txt 2>&1 || true
             adb logcat -d > out/logcat.txt || true
             adb shell cat /sdcard/Android/data/com.thomas0maged.relay/files/shots/66-maqar-ink.txt > out/66-maqar-ink.txt 2>/dev/null || true
+            # The frame the numbers came from, not a picture taken after the test ended: the app
+            # writes its own capture to its files dir, and that is the bitmap roomInk measured.
+            adb shell ls /sdcard/Android/data/com.thomas0maged.relay/files/shots/ > out/shots-list.txt 2>&1 || true
+            adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots/ out/shots/ 2>&1 | tail -3 || true
+            ls -l out/shots 2>/dev/null || true
             adb exec-out screencap -p > out/screen.png || true
             echo '===== MAQAR-INK'
             cat out/size.txt
