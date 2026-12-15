@@ -56,20 +56,29 @@ jobs:
 
       - name: A synthetic Firebase config, so a debug build needs no secret
         run: |
-          # Byte for byte the shape ci/fixture-chat-build.sh uses. The first version added a
-          # `services` block and the plugin threw "JsonObject cannot be cast to JsonArray" before
-          # compiling anything (run 49598791376).
+          # The canonical shape, `api_key` as an ARRAY. The earlier version used an object there,
+          # copied from ci/fixture-chat-build.sh, and the plugin threw "JsonObject cannot be cast to
+          # JsonArray" before compiling anything (runs 49598791376 and 49601216603). That script's
+          # config is wrong in the same way; it is not the shape a real file has.
           python3 - <<'PY'
           import json
           with open('app/google-services.json', 'w') as f:
-              json.dump({'project_info': {'project_number': '123456789012', 'project_id': 'fixture-ci', 'storage_bucket': 'fixture-ci.invalid'},
-                         'client': [{'client_info': {'mobilesdk_app_id': '1:123456789012:android:1234567890123456',
-                                                     'android_client_info': {'package_name': 'com.thomas0maged.relay'}},
-                                     'api_key': {'current_key': 'SYNTHETIC_FIXTURE_KEY'},
-                                     'services': {'appinvite_service': {'other_platform_oauth_client': []}}}],
-                         'configuration_version': '1'}, f)
+              json.dump({
+                  'project_info': {'project_number': '123456789012', 'project_id': 'fixture-ci',
+                                   'storage_bucket': 'fixture-ci.invalid'},
+                  'client': [{
+                      'client_info': {
+                          'mobilesdk_app_id': '1:123456789012:android:1234567890123456',
+                          'android_client_info': {'package_name': 'com.thomas0maged.relay'},
+                      },
+                      'oauth_client': [],
+                      'api_key': [{'current_key': 'SYNTHETIC_FIXTURE_KEY'}],
+                      'services': {'appinvite_service': {'other_platform_oauth_client': []}},
+                  }],
+                  'configuration_version': '1',
+              }, f)
           PY
-          test -s app/google-services.json
+          python3 -c "import json;d=json.load(open('app/google-services.json'));assert isinstance(d['client'][0]['api_key'],list);print('config ok')"
 
       - name: Build the debug APK and its test APK
         env:
