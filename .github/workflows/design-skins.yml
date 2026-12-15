@@ -150,7 +150,11 @@ jobs:
       - name: The three skins, in both languages
         id: shots
         env:
-          DEMO_LINK: ${{ secrets.DEMO_LINK }}
+          # The fixture on the runner's own loopback, with a conversation in it, instead of the
+          # DEMO_LINK secret: the app could not reach whatever that pointed at, so every chat frame
+          # read "Offline - reading from this phone" and drew the empty state. A delivery whose
+          # first line is "Offline" undoes the thing the frame is meant to prove.
+          DEMO_LINK: http://127.0.0.1:18971/thread/
         # No continue-on-error: the step that measures must be the step that fails, or the red
         # lands on whichever step runs after it and the log points at the wrong thing.
         timeout-minutes: 30
