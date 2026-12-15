@@ -22,7 +22,7 @@ jobs:
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           persist-credentials: false
           fetch-depth: 4
-          ref: f18f10949591a7d1ff4ba3ba388bd0ef5a6cf08b
+          ref: 39bfa62141cdd240dd834cc9458b7843df48583e
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -31,7 +31,19 @@ jobs:
         with:
           gradle-version: '8.11.1'
       - name: Build debug app and unchanged test for both renderers
-        run: bash ci/fixture-chat-build.sh
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if bash ci/fixture-chat-build.sh 2>&1 | tee build.log; then exit 0; fi
+            # A rate-limited dependency download is the mirror's problem, not the code's.
+            if grep -qE 'status code 429|Could not (GET|download)' build.log && [ "$attempt" -lt 3 ]; then
+              echo "dependency download was rate limited; retrying" >&2
+              sleep $((attempt * 45))
+              continue
+            fi
+            exit 1
+          done
+          exit 1
       - name: Enable emulator hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
