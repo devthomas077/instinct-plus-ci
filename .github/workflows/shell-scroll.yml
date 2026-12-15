@@ -18,7 +18,7 @@ jobs:
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           persist-credentials: false
           fetch-depth: 1
-          ref: 9a6d98799a00c77e64c494339d75fd3c34de46a9
+          ref: ab01885badea2d21057f07b2b61a89189bce7799
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -43,6 +43,9 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096 -dns-server 127.0.0.1
           script: bash "$GITHUB_WORKSPACE/ci/shell-run.sh"
+      - name: Run the JVM unit tests and count them
+        if: always()
+        run: bash ci/unit-tests.sh
       - name: Keep the frames and the printed measurement
         uses: actions/upload-artifact@v4
         if: always()
