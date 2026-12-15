@@ -1,0 +1,53 @@
+name: shell-scroll
+on:
+  push:
+    branches: [ 'ci/shell-scroll' ]
+permissions:
+  contents: read
+concurrency:
+  group: shell-scroll
+  cancel-in-progress: false
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+          persist-credentials: false
+          fetch-depth: 1
+          ref: 1d67be9b8b01d1f4f15ca56b68db17eec54bd6e5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build debug app and test
+        run: bash ci/shell-build.sh
+      - name: Enable emulator hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Drag inside the shell and photograph it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096 -dns-server 127.0.0.1
+          script: bash "$GITHUB_WORKSPACE/ci/shell-run.sh"
+      - name: Keep the frames and the printed measurement
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shell-scroll
+          path: proof-output/
+          if-no-files-found: error
+          retention-days: 5
