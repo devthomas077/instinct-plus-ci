@@ -9,6 +9,14 @@ name: launch-check
 # produce a visible error, never a dead process.
 #
 # `launch` installs that same APK on one emulator and keeps the trace.
+#
+# What the devices get is the APK this run built, not a copy of a published release: the credential
+# that used to fetch one was a copy of the agent's own account-wide token sitting in a public repo's
+# secret list, and it was deleted on 16 Dec rather than narrowed. The build job therefore asserts
+# the built APK's versionCode and versionName against app/build.gradle.kts and its dex against the
+# rule in docs/BUILD-AND-VERIFY.md, so "the file the devices installed is the file this commit
+# builds" is checked in the run instead of assumed. What that gives up: it no longer proves the
+# published release asset is byte-identical to a build - see docs/BUILD-AND-VERIFY.md.
 # `matrix` installs the same APK on API 30, 31, 33, 34 and 35 in parallel. His phone is a Galaxy
 # A23 on Android 13, so API 33 is the one that stands in for it; the rest say whether the failure
 # belongs to the code or to the device. A red row is the answer, not a nuisance.
@@ -150,6 +158,26 @@ jobs:
           done
           sha256sum dist/*.apk | tee dist/apks.sha256
 
+      - name: What this run installs, and what that proves
+        run: |
+          set -e
+          APK=$(ls dist/*release*.apk | head -1)
+          echo "APK=$APK size=$(stat -c%s "$APK")"
+          WANT_CODE=$(grep -oE 'versionCode = [0-9]+' app/build.gradle.kts | head -1 | grep -oE '[0-9]+')
+          WANT_NAME=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -1 | sed 's/.*"\(.*\)"/\1/')
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+          BADGING=$("$AAPT" dump badging "$APK" 2>/dev/null || true)
+          GOT_CODE=$(printf '%s' "$BADGING" | grep -oE "versionCode='[0-9]+'" | head -1 | grep -oE '[0-9]+')
+          GOT_NAME=$(printf '%s' "$BADGING" | grep -oE "versionName='[^']+'" | head -1 | sed "s/.*'\(.*\)'/\1/")
+          echo "VERSION want=$WANT_CODE/$WANT_NAME got=$GOT_CODE/$GOT_NAME"
+          [ "$GOT_CODE" = "$WANT_CODE" ] || { echo "::error title=versionCode::the APK says $GOT_CODE, the source says $WANT_CODE"; exit 1; }
+          [ "$GOT_NAME" = "$WANT_NAME" ] || { echo "::error title=versionName::the APK says $GOT_NAME, the source says $WANT_NAME"; exit 1; }
+          TOKENS=$(unzip -p "$APK" 'classes*.dex' | strings -n 8 | grep -oE 'https://relay\.thomas0maged\.workers\.dev/(r|b)/[A-Za-z0-9_-]{6,}' | sort -u)
+          echo "DEX=$TOKENS"
+          COUNT=$(printf '%s\n' "$TOKENS" | grep -c . || true)
+          [ "$COUNT" = "1" ] || { echo "::error title=dex::expected exactly one relay route, found $COUNT"; exit 1; }
+          printf '%s' "$TOKENS" | grep -qE '/b/0{40}$' || { echo "::error title=dex::the bridge token is not the 40-zero placeholder"; exit 1; }
+
       - name: Keep the APKs every job below installs
         uses: actions/upload-artifact@v4
         with:
@@ -174,11 +202,6 @@ jobs:
         with:
           name: apk
           path: apk
-
-      - name: His exact APK, if this runner can read it
-        env:
-          GH_TOKEN: ${{ secrets.CI_ARTIFACTS_KEY }}
-        run: bash "$GITHUB_WORKSPACE/ci/fetch-exact.sh"
 
       - name: Give the emulator KVM
         run: |
@@ -224,11 +247,6 @@ jobs:
           name: apk
           path: apk
 
-      - name: His exact APK, if this runner can read it
-        env:
-          GH_TOKEN: ${{ secrets.CI_ARTIFACTS_KEY }}
-        run: bash "$GITHUB_WORKSPACE/ci/fetch-exact.sh"
-
       - name: Give the emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -273,11 +291,6 @@ jobs:
         with:
           name: apk
           path: apk
-
-      - name: His exact APK, if this runner can read it
-        env:
-          GH_TOKEN: ${{ secrets.CI_ARTIFACTS_KEY }}
-        run: bash "$GITHUB_WORKSPACE/ci/fetch-exact.sh"
 
       - name: Give the emulator KVM
         run: |
