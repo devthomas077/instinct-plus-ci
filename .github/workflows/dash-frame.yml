@@ -188,7 +188,9 @@ jobs:
             git checkout -q --orphan ci-artifacts
             git rm -rq --cached . 2>/dev/null || true
           fi
-          D="$GITHUB_WORKSPACE/run-$GITHUB_RUN_ID"
+          # Inside the scratch repo, not the workspace: the copy used to land outside the git
+          # tree at /tmp/art, so `git add -A` found nothing and the push died on an empty HEAD.
+          D="/tmp/art/run-$GITHUB_RUN_ID"
           mkdir -p "$D"
           cp -r "$GITHUB_WORKSPACE"/screenshots "$D"/
           for f in logcat.txt instrumentation.txt activities.txt dash-data.json; do
