@@ -77,12 +77,12 @@ jobs:
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am instrument -w -r \
-              -e class com.thomas0maged.relay.CallScreenTest \
-              com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt
+            adb shell am instrument -w -r -e class com.thomas0maged.relay.CallScreenTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
+            cat instrument.txt
             mkdir -p frames
             adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots frames/ || true
             ls -l frames
+            grep -q "OK (1 test)" instrument.txt
 
       - name: Keep the frames and the instrumentation output
         if: always()
