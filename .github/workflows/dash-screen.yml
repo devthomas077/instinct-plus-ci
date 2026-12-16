@@ -163,10 +163,13 @@ jobs:
       - name: Send the frames to the private repo
         if: always()
         env:
-          ARTIFACTS_KEY: ${{ secrets.CI_ARTIFACTS_KEY }}
+          # The same write deploy key that clones the private source pushes the frames back to it.
+          # This used to read a second secret, which was a copy of the agent's account-wide token
+          # and could not work as an ssh key anyway; it was deleted on 16 Dec.
+          ARTIFACTS_KEY: ${{ secrets.CI_DEPLOY_KEY }}
         run: |
           if [ -z "$ARTIFACTS_KEY" ]; then
-            echo "::error title=No artifacts key::CI_ARTIFACTS_KEY is not set, so the frames cannot leave this runner."
+            echo "::error title=No artifacts key::CI_DEPLOY_KEY is not set, so the frames cannot leave this runner."
             exit 1
           fi
           mkdir -p ~/.ssh
