@@ -42,7 +42,19 @@ else
   head -3 out/install.txt | tee -a out/summary.txt
 fi
 
-adb shell am start -W -n com.thomas0maged.relay/.MainActivity > out/start.txt 2>&1
+# Three cold starts, not one. A single `am start -W` on a shared runner is one sample of a number
+# that moves with the machine: two builds compared on one sample each read as a 400 ms regression
+# once, and there was no way to tell it from the runner (main, 16 Dec). The first start stays the
+# file the rest of this script reads; all three go to starts.txt so a comparison has a spread.
+for i in 1 2 3; do
+  adb shell am force-stop com.thomas0maged.relay > /dev/null 2>&1
+  sleep 2
+  adb shell am start -W -n com.thomas0maged.relay/.MainActivity > "out/start-$i.txt" 2>&1
+  printf 'start-%s ' "$i" >> out/starts.txt
+  grep -E 'LaunchState|TotalTime|WaitTime' "out/start-$i.txt" | tr '\n' ' ' >> out/starts.txt
+  echo >> out/starts.txt
+done
+cp out/start-1.txt out/start.txt
 sleep 15
 
 PID=$(adb shell pidof com.thomas0maged.relay 2>/dev/null | tr -d '\r')
