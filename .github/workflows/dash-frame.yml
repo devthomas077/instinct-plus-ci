@@ -73,8 +73,8 @@ jobs:
 
       # The parser first, on the JVM: the three rules the contract states are cheap to prove there
       # and expensive to discover on an emulator.
-      - name: The reading of /dash/data, tested against the contract
-        run: gradle testReleaseUnitTest --tests 'com.thomas0maged.relay.DashParseTest' --console=plain
+      - name: The reading of /dash/data and the command's marker, tested against the contract
+        run: gradle testReleaseUnitTest --tests 'com.thomas0maged.relay.Dash*' --console=plain
 
       - name: Build the release APK and its test APK
         env:
@@ -151,7 +151,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 4096
           ram-size: 4096
           cores: 2
-          script: bash ci/dash-walk.sh
+          script: bash ci/door-walk.sh
 
       # Artifacts on a public repository are served to anyone who can read the repo, which is
       # everyone, and this job photographs a screen built from the private source. The evidence
