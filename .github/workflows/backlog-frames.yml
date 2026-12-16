@@ -71,7 +71,7 @@ jobs:
             adb shell wm density >> out/size.txt
             adb reverse tcp:18971 tcp:18971
             (setsid nohup python3 ci/chat-fixture.py > out/fixture.txt 2>&1 &) ; sleep 3 ; curl -sS --retry 6 --retry-connrefused --retry-delay 1 http://127.0.0.1:18971/empty/proof > out/fixture-ready.json || true
-            for t in settingsHasTheThreeGroups sidebarSectionsAndTaskComposer messageMenuOffersTheActions theEmptyThreadShowsTheGreetingBeforeAnythingIsSent thePermissionSheetsComeBeforeAndroidAsks; do echo "===== TEST $t"; timeout 420 adb shell am instrument -w -e class com.thomas0maged.relay.WalkTest#$t -e relayLink http://127.0.0.1:18971/empty/ com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > out/instr-$t.txt 2>&1 || true; grep -E 'OK \(|FAILURES|AssertionError' out/instr-$t.txt | head -3; done
+            for t in quoteAnswered; do echo "===== TEST $t"; timeout 420 adb shell am instrument -w -e class com.thomas0maged.relay.FixtureChatTest#$t -e relayLink http://127.0.0.1:18971/empty/ com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > out/instr-$t.txt 2>&1 || true; grep -E 'OK \(|FAILURES|AssertionError' out/instr-$t.txt | head -3; done
             adb shell ls /sdcard/Android/data/com.thomas0maged.relay/files/shots/ > out/shots-list.txt 2>&1 || true
             adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots/ out/shots/ 2>&1 | tail -2 || true
             ls -l out/shots | tail -30
