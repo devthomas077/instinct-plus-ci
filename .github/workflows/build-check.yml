@@ -3,9 +3,17 @@ name: build-check
 # Unit tests and a debug assembly on a branch, because the sandbox that runs the
 # agent cannot hold a cold Kotlin compile for long enough.
 on:
-  push:
-    branches: [ 'bc/**', 'mem/**', 'net/**' ]
+  # A push trigger here could never fire: the code lives in devthomas077/instinct-plus-native,
+  # and a push there does not start a workflow that lives in this repo. It read like coverage and
+  # was not, so it is replaced with a dispatch the app repo can actually send.
+  repository_dispatch:
+    types: [ build-check ]
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch of devthomas077/instinct-plus-native to test'
+        required: false
+        default: 'main'
 
 jobs:
   build:
@@ -16,6 +24,9 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+          # The branch under test. Without this the workflow could only ever test the default
+          # branch, so a branch like bump117 had no way to be checked before it merged.
+          ref: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
