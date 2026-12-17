@@ -1,8 +1,9 @@
 name: mic-probe-qemu
 
-# One attempt at giving the guest a microphone through QEMU's own PulseAudio backend, with a hard
-# boot deadline: an emulator started without -noaudio hung for seventeen minutes before, so this
-# one gives up at six minutes and says so instead of waiting.
+# One attempt at giving the guest a microphone through QEMU's own PulseAudio backend.
+# The AVD is left to the action: avdmanager in this container never answers its prompt, so it
+# created no config.ini in either of runs 50058091126 and 50060309089, while the action's own AVD
+# does declare hw.audioInput=yes (measured in run 50057003075).
 on:
   workflow_dispatch:
     inputs:
@@ -51,7 +52,7 @@ jobs:
             assembleDebug assembleDebugAndroidTest --console=plain > build.log 2>&1 || { tail -40 build.log; exit 1; }
           tail -3 build.log
 
-      - name: A tone on the host, and an AVD that declares an input
+      - name: A tone on the host
         run: |
           set -x
           sudo apt-get update -qq
@@ -64,60 +65,37 @@ jobs:
           setsid nohup bash -c 'while true; do paplay --device=virtmic /tmp/feed.wav; done' > /tmp/paplay.log 2>&1 &
           sleep 2
           pactl list short sources
-          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
-          "$SDKMANAGER" --install 'system-images;android-33;default;x86_64' > /dev/null 2>&1
-          AVDMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/avdmanager | head -1)
-          echo no | "$AVDMANAGER" create avd -n test -k 'system-images;android-33;default;x86_64' --force || true
-          # The manager answers its prompt at the end of the pipe, so the config file is not there
-          # the instant the command returns: run 50058091126 died on exactly that race.
-          for i in $(seq 1 30); do [ -f "$HOME/.android/avd/test.avd/config.ini" ] && break; sleep 1; done
-          if [ ! -f "$HOME/.android/avd/test.avd/config.ini" ]; then
-            echo "::error title=No AVD::avdmanager created no config.ini in thirty seconds"
-            exit 1
-          fi
-          printf 'hw.audioInput=yes\nhw.audioOutput=yes\nhw.cpu.ncore=2\n' >> "$HOME/.android/avd/test.avd/config.ini"
-          grep -i audio ~/.android/avd/test.avd/config.ini
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Boot with the QEMU audio backend, six minutes and no more
-        run: |
-          set +e
-          EMU=/usr/local/lib/android/sdk/emulator/emulator
-          nohup "$EMU" -avd test -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim \
-            -allow-host-audio -qemu -audiodev pa,id=mic > emu.log 2>&1 &
-          EMUPID=$!
-          adb start-server
-          BOOTED=0
-          for i in $(seq 1 36); do
-            sleep 10
-            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then BOOTED=1; break; fi
-            if ! kill -0 $EMUPID 2>/dev/null; then echo "THE EMULATOR EXITED"; break; fi
-          done
-          echo "== emulator log"; tail -30 emu.log
-          if [ "$BOOTED" != "1" ]; then
-            echo "::error title=No boot::the emulator did not boot in six minutes with -qemu -audiodev pa,id=mic"
-            kill $EMUPID 2>/dev/null
-            exit 1
-          fi
-          echo "== booted with the qemu backend"
-          adb shell wm size 720x1600
-          adb shell wm density 320
-          echo "== input thread"
-          adb shell dumpsys media.audio_flinger 2>/dev/null | grep -i -A3 "Input thread" | head -8
-          adb install -r app/build/outputs/apk/debug/app-debug.apk
-          adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          adb shell am instrument -w -r -e class com.thomas0maged.relay.MicCaptureProbeTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > mic.txt 2>&1
-          cat mic.txt
-          grep -q "MICPROBE samples=" mic.txt
+      - name: Boot with the QEMU audio backend and read the microphone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-boot-timeout: 360
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -allow-host-audio -qemu -audiodev pa,id=mic
+          script: |
+            echo "== the AVD the action made"
+            for f in ~/.android/avd/*.avd/config.ini; do echo "-- $f"; grep -i audio "$f" || echo "NO AUDIO KEYS"; done
+            adb shell wm size 720x1600
+            adb shell wm density 320
+            echo "== input thread"
+            adb shell dumpsys media.audio_flinger 2>/dev/null | grep -i -A3 "Input thread" | head -8
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -r -e class com.thomas0maged.relay.MicCaptureProbeTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > mic.txt 2>&1
+            cat mic.txt
+            grep -q "MICPROBE samples=" mic.txt
 
-      - name: Keep the numbers and the emulator log
+      - name: Keep the numbers
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mic-probe-qemu
           path: |
             mic.txt
-            emu.log
             build.log
