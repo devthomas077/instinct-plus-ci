@@ -88,6 +88,11 @@ jobs:
             cat instrument.txt
             mkdir -p frames
             adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots frames/ || true
+            # The window hierarchy said nothing at all when a walk failed, so the logcat is kept:
+            # a blank window with no text is either a crash or a screen that never composed, and
+            # only the log says which.
+            adb logcat -d > logcat.txt || true
+            grep -i -m 20 "FATAL\|AndroidRuntime\|thomas0maged" logcat.txt || true
             ls -l frames
             grep -q "OK (7 tests)" instrument.txt
             # A checkout that resolved an older head runs fewer tests and still exits 0, which is
@@ -107,4 +112,5 @@ jobs:
           path: |
             frames/**
             instrument.txt
+            logcat.txt
             build.log
