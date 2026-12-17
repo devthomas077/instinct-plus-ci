@@ -75,6 +75,10 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
+            # His phone is 720x1600 at density 2 -> 360x800dp. A frame from any other size is not
+            # evidence about his screen, and the AVD's default profile is not that size.
+            adb shell wm size 720x1600
+            adb shell wm density 320
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             setsid nohup python3 ci/chat-fixture.py > fixture.txt 2>&1 &
