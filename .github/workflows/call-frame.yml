@@ -93,6 +93,8 @@ jobs:
             # only the log says which.
             adb logcat -d > logcat.txt || true
             grep -i -m 20 "FATAL\|AndroidRuntime\|thomas0maged" logcat.txt || true
+            echo "== did the settings blocks compose"
+            grep -i "SB_SETTINGS" logcat.txt || echo "NO SB_SETTINGS LINES AT ALL"
             ls -l frames
             grep -q "OK (8 tests)" instrument.txt
             # A checkout that resolved an older head runs fewer tests and still exits 0, which is
