@@ -13,7 +13,89 @@ on:
         default: 'bump117'
 
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Refuse a short SHA before it reaches the checkout
+        env:
+          REF: ${{ inputs.ref || 'bump117' }}
+        run: |
+          case "$REF" in
+            *[!0-9a-f]*) echo "ref '$REF' is a branch name or a tag" ;;
+            *)
+              N=$(printf %s "$REF" | wc -c | tr -d ' ')
+              if [ "$N" -lt 40 ]; then
+                echo "::error::ref '$REF' looks like a short SHA ($N characters). Pass the full 40-character SHA or a branch name."
+                exit 1
+              fi ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+          ref: ${{ inputs.ref || 'bump117' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Accept the Android SDK licences
+        run: |
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+      - name: The Firebase config comes from a secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; fi
+      - name: Build the debug and instrumentation APKs
+        run: |
+          set +e
+          for try in 1 2 3; do
+            gradle -PbridgeToken=0000000000000000000000000000000000000000 \
+              assembleDebug assembleDebugAndroidTest --console=plain > build.log 2>&1 && break
+            if [ $try -lt 3 ] && grep -q "Too Many Requests\|status code 429" build.log; then
+              echo "Maven Central rate-limited the resolve; waiting $((try * 45))s and asking again"
+              sleep $((try * 45)); continue
+            fi
+            tail -40 build.log; exit 1
+          done
+          tail -5 build.log
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the call screen tests on API 33 - the phone's own version
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            setsid nohup python3 ci/chat-fixture.py > fixture.txt 2>&1 &
+            sleep 2
+            adb reverse tcp:18971 tcp:18971
+            adb shell am instrument -w -r -e class com.thomas0maged.relay.CallScreenTest,com.thomas0maged.relay.ChatAnchorTest,com.thomas0maged.relay.SettingsFrameTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
+            cat instrument.txt
+            grep -q "OK (4 tests)" instrument.txt
+            grep -q "test=oneMessageSitsAtTheBottom" instrument.txt
+            grep -q "test=aShortConversationIsPhotographedWhereItSits" instrument.txt
+            grep -q "test=theSettingsScreenIsPhotographed" instrument.txt
+            grep -q "test=theCallScreenDrawsAndSaysWhenTheOfflineVoiceSpeaks" instrument.txt
+
   apk:
+    # The gate. No APK is produced unless the instrumentation suite passed on this exact ref, on
+    # API 33 - his phone's version. Three builds reached him in forty minutes on 17 Dec and the
+    # call screen had never run on a device; that is what this job makes impossible.
+    needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -76,6 +158,7 @@ jobs:
           cp "$APK" "InstinctPlus-$( "$BT/aapt2" dump badging "$APK" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" )-$( "$BT/aapt2" dump badging "$APK" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" ).apk"
           ls -l InstinctPlus-*.apk
       - name: Keep the APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: apk-release
