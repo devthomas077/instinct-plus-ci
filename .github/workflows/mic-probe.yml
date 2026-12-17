@@ -57,20 +57,26 @@ jobs:
 
       - name: A virtual microphone on the host, fed a tone
         run: |
+          set -x
           sudo apt-get update -qq
           sudo apt-get install -y -qq pulseaudio pulseaudio-utils
           python3 -c "import wave,struct,math;w=wave.open('/tmp/feed.wav','wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(16000);w.writeframes(b''.join(struct.pack('<h',int(12000*math.sin(2*math.pi*440*i/16000))) for i in range(32000)));w.close()"
           ls -l /tmp/feed.wav
-          rm -f /tmp/micfifo
-          mkfifo /tmp/micfifo
-          pulseaudio --start --exit-idle-time=-1 2>&1 | head -5 || true
-          sleep 2
-          pactl load-module module-pipe-source source_name=virtmic file=/tmp/micfifo format=s16le rate=16000 channels=1
-          pactl set-default-source virtmic
-          setsid nohup bash -c 'while true; do cat /tmp/feed.wav; done > /tmp/micfifo' > /dev/null 2>&1 &
+          pulseaudio --start --exit-idle-time=-1 || true
+          sleep 3
+          echo "== is the daemon there"
+          pactl info || true
+          # A null sink, and its monitor used as the microphone. module-pipe-source failed to
+          # initialise on this runner (run 50049793005), so the tone is played into a sink and the
+          # guest records the sink's monitor, which is a normal capture source.
+          pactl load-module module-null-sink sink_name=virtmic || true
+          pactl set-default-source virtmic.monitor || true
+          setsid nohup bash -c 'while true; do paplay --device=virtmic /tmp/feed.wav; done' > /tmp/paplay.log 2>&1 &
           sleep 3
           echo "== sources"
-          pactl list short sources
+          pactl list short sources || true
+          echo "== is the tone playing"
+          tail -5 /tmp/paplay.log || true
 
       - name: Give the emulator KVM
         run: |
