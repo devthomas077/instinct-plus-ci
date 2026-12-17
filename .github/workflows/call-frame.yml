@@ -30,6 +30,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Record the commit under test
+        run: git rev-parse HEAD | tee commit.txt
+
       - name: Accept the Android SDK licences
         run: |
           SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
@@ -125,4 +128,5 @@ jobs:
             frames/**
             instrument.txt
             logcat.txt
+            commit.txt
             build.log
