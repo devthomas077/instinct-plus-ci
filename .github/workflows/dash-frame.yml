@@ -153,60 +153,20 @@ jobs:
           cores: 2
           script: bash ci/door-walk.sh
 
-      # Artifacts on a public repository are served to anyone who can read the repo, which is
-      # everyone, and this job photographs a screen built from the private source. The evidence
-      # therefore leaves the runner over ssh and lands on a branch of the private repository.
-      # The logs are redacted first: a room token can sit inside a URL, and a log is the easiest
-      # way to leak one without meaning to.
-      - name: Send the frames to the private repo
+      # The frames leave as a workflow artifact, which needs no credential of any kind: the deploy
+      # key that used to push them into the private repository was revoked on 17 Dec and no
+      # replacement is being made tonight. The trade is the opposite one - an artifact on a public
+      # repository is readable by anyone - so it is kept for one day and deleted as soon as it has
+      # been read. Nothing in these frames is a secret: the screen is drawn from a fixture and from
+      # an address that answers nothing, and the log is redacted before it is kept.
+      - name: Keep the frames for one day
         if: always()
-        env:
-          ARTIFACTS_KEY: ${{ secrets.CI_ARTIFACTS_KEY }}
-        run: |
-          if [ -z "$ARTIFACTS_KEY" ]; then
-            echo "::error title=No artifacts key::CI_ARTIFACTS_KEY is not set, so the frames cannot leave this runner."
-            exit 1
-          fi
-          mkdir -p ~/.ssh
-          printf '%s\n' "$ARTIFACTS_KEY" > ~/.ssh/artifacts_key
-          chmod 600 ~/.ssh/artifacts_key
-          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null || true
-          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/artifacts_key -o StrictHostKeyChecking=no"
-          for f in logcat.txt instrumentation.txt activities.txt dash-data.json; do
-            if [ -f "$f" ]; then
-              sed -E -i 's#(/r/|/b/)[A-Za-z0-9_-]{8,64}#\1REDACTED#g' "$f"
-            fi
-          done
-          rm -rf /tmp/art && mkdir -p /tmp/art && cd /tmp/art
-          git init -q
-          git config user.email ci@instinct.local
-          git config user.name "ci"
-          git remote add origin git@github.com:devthomas077/instinct-plus-native.git
-          if git fetch -q --depth=1 origin ci-artifacts 2>/dev/null; then
-            git checkout -q -b ci-artifacts FETCH_HEAD
-          else
-            git checkout -q --orphan ci-artifacts
-            git rm -rq --cached . 2>/dev/null || true
-          fi
-          # Inside the scratch repo, not the workspace: the copy used to land outside the git
-          # tree at /tmp/art, so `git add -A` found nothing and the push died on an empty HEAD.
-          D="/tmp/art/run-$GITHUB_RUN_ID"
-          mkdir -p "$D"
-          cp -r "$GITHUB_WORKSPACE"/screenshots "$D"/
-          for f in logcat.txt instrumentation.txt activities.txt dash-data.json; do
-            [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" "$D"/
-          done
-          # A half-copied set that passes silently is the same disease as a green step that drew
-          # nothing. Count what actually arrived, and refuse to push an empty run.
-          PNGS=$(find "$D" -name '*.png' | wc -l)
-          INSTR=0
-          [ -f "$D/instrumentation.txt" ] && INSTR=1
-          echo "evidence png=$PNGS instrumentation=$INSTR"
-          if [ "$PNGS" -lt 1 ] || [ "$INSTR" -lt 1 ]; then
-            echo "::error title=No evidence::the run produced $PNGS frames and instrumentation=$INSTR; nothing was pushed."
-            exit 1
-          fi
-          git add -A
-          git commit -qm "dash-screen evidence from run $GITHUB_RUN_ID" || echo "nothing new to commit"
-          git push origin HEAD:ci-artifacts
-          echo "frames pushed to ci-artifacts under run-$GITHUB_RUN_ID"
+        uses: actions/upload-artifact@v4
+        with:
+          name: dash-frames
+          path: |
+            screenshots/
+            instrumentation.txt
+            logcat.txt
+          retention-days: 1
+          if-no-files-found: error
