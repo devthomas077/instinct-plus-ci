@@ -1,23 +1,33 @@
 name: emulator-audio-probe
 
-# Can the CI emulator be fed audio on the microphone input? If it can, the mic joins the gate and
-# the whole call loop is measured on API 33; if it cannot, that is a one-line answer and the mic
-# stays a phone item. This asks the emulator binary itself instead of guessing from a blog post.
+# Can the CI emulator be fed audio on the microphone input? The emulator binary only exists once
+# the runner action installs it, so this asks it from inside that step rather than from the image.
 on:
   workflow_dispatch:
 
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - name: What the emulator says about audio input
+      - name: Give the emulator KVM
         run: |
-          EMU=$(ls /usr/local/lib/android/sdk/emulator/emulator 2>/dev/null || true)
-          echo "emulator=$EMU"
-          if [ -z "$EMU" ]; then echo "no emulator binary in the SDK image"; exit 0; fi
-          "$EMU" -help 2>&1 | grep -i -E 'audio|mic' | head -20 || true
-          echo "---- -help-audio"
-          "$EMU" -help-audio 2>&1 | head -30 || true
-          echo "---- version"
-          "$EMU" -version 2>&1 | head -3
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Ask the emulator what it accepts for audio input
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          disable-animations: true
+          script: |
+            echo "== which emulator"; command -v emulator; emulator -version 2>&1 | head -2
+            echo "== audio flags in -help"
+            emulator -help 2>&1 | grep -i -E 'audio|mic|sound' | head -20
+            echo "== -help-audio"
+            emulator -help-audio 2>&1 | head -40
+            echo "== recording devices the guest sees"
+            adb shell dumpsys media.audio_flinger 2>/dev/null | grep -i -E 'input|mic' | head -10
