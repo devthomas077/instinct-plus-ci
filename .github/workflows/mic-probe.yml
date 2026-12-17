@@ -1,0 +1,107 @@
+name: mic-probe
+
+# Can the CI emulator be given a microphone at all? A virtual PulseAudio source is fed a tone, the
+# emulator is started with -allow-host-audio, and a probe test reads AudioRecord and prints samples
+# and peak. Nothing here claims the app listens; it answers whether this machine can carry audio.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch of the app repo to build'
+        default: 'bump117'
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+          ref: ${{ inputs.ref || 'bump117' }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept the Android SDK licences
+        run: |
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: The Firebase config comes from a secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error title=No Firebase config::GOOGLE_SERVICES_JSON is not set."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+
+      - name: Build the debug APK and its test APK
+        run: |
+          for wait in 0 60 180 600; do
+            if [ "$wait" != "0" ]; then sleep "$wait"; fi
+            gradle -PbridgeToken=0000000000000000000000000000000000000000 \
+              assembleDebug assembleDebugAndroidTest --console=plain > build.log 2>&1 && break
+            if ! grep -q "Too Many Requests\|status code 429" build.log; then tail -40 build.log; exit 1; fi
+          done
+          tail -5 build.log
+
+      - name: A virtual microphone on the host, fed a tone
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pulseaudio pulseaudio-utils
+          python3 -c "import wave,struct,math;w=wave.open('/tmp/feed.wav','wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(16000);w.writeframes(b''.join(struct.pack('<h',int(12000*math.sin(2*math.pi*440*i/16000))) for i in range(32000)));w.close()"
+          ls -l /tmp/feed.wav
+          rm -f /tmp/micfifo
+          mkfifo /tmp/micfifo
+          pulseaudio --start --exit-idle-time=-1 2>&1 | head -5 || true
+          sleep 2
+          pactl load-module module-pipe-source source_name=virtmic file=/tmp/micfifo format=s16le rate=16000 channels=1
+          pactl set-default-source virtmic
+          setsid nohup bash -c 'while true; do cat /tmp/feed.wav; done > /tmp/micfifo' > /dev/null 2>&1 &
+          sleep 3
+          echo "== sources"
+          pactl list short sources
+
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot with host audio and read the microphone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -allow-host-audio
+          script: |
+            adb shell wm size 720x1600
+            adb shell wm density 320
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -r -e class com.thomas0maged.relay.MicCaptureProbeTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > mic.txt 2>&1 || true
+            cat mic.txt
+            grep -q "MICPROBE samples=" mic.txt
+            grep -q "OK (1 test)" mic.txt
+
+      - name: Keep the numbers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mic-probe
+          path: |
+            mic.txt
+            build.log
