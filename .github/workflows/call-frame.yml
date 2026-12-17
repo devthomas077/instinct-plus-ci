@@ -9,6 +9,9 @@ on:
       ref:
         description: 'Branch of the app repo to build'
         default: 'bump117'
+      sha:
+        description: 'The exact commit the run must build; the run fails if the checkout is another one'
+        required: true
 
 concurrency:
   group: call-frame-${{ github.ref }}
@@ -30,8 +33,27 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Record the commit under test
-        run: git rev-parse HEAD | tee commit.txt
+      - name: Check the commit under test
+        env:
+          EXPECTED_SHA: ${{ inputs.sha }}
+          REF: ${{ inputs.ref || 'bump117' }}
+        run: |
+          # Printing the sha documents the mistake; this refuses it. Two runs were spent building a
+          # commit that did not contain the tests they were dispatched for, and both reported green
+          # machinery around a missing test class. The expected sha comes from the dispatch, never
+          # from the checkout that is being checked.
+          HEAD_SHA=$(git rev-parse HEAD)
+          REMOTE_SHA=$(git ls-remote origin "refs/heads/$REF" | cut -f1)
+          if [ -n "$EXPECTED_SHA" ] && [ "$REMOTE_SHA" = "$EXPECTED_SHA" ] && [ "$HEAD_SHA" = "$EXPECTED_SHA" ]; then
+            echo "MIRROR: alive ($HEAD_SHA)"
+          else
+            echo "MIRROR: dead (head=$HEAD_SHA remote=$REMOTE_SHA expected=$EXPECTED_SHA)"
+          fi
+          echo "$HEAD_SHA" > commit.txt
+          if [ -n "$EXPECTED_SHA" ] && [ "$HEAD_SHA" != "$EXPECTED_SHA" ]; then
+            echo "::error::this run built $HEAD_SHA, not the expected $EXPECTED_SHA"
+            exit 1
+          fi
 
       - name: Accept the Android SDK licences
         run: |
