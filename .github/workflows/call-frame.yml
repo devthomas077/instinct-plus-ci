@@ -89,7 +89,7 @@ jobs:
             mkdir -p frames
             adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots frames/ || true
             ls -l frames
-            grep -q "OK (6 tests)" instrument.txt
+            grep -q "OK (7 tests)" instrument.txt
             # A checkout that resolved an older head runs fewer tests and still exits 0, which is
             # how run 49963322534 reported two tests as a pass. Name the tests the frame is for.
             grep -q "test=oneMessageSitsAtTheBottom" instrument.txt
@@ -97,6 +97,7 @@ jobs:
             grep -q "test=theSettingsScreenIsPhotographed" instrument.txt
             grep -q "test=theTwoSidesAreOppositeInArabic" instrument.txt
             grep -q "test=theTwoSidesAreOppositeInEnglish" instrument.txt
+            grep -q "test=theReplyFollowsItsOwnTextDirection" instrument.txt
 
       - name: Keep the frames and the instrumentation output
         if: always()
