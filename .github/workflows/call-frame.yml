@@ -85,7 +85,7 @@ jobs:
             mkdir -p frames
             adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots frames/ || true
             ls -l frames
-            grep -q "OK (2 tests)" instrument.txt
+            grep -q "OK (3 tests)" instrument.txt
 
       - name: Keep the frames and the instrumentation output
         if: always()
