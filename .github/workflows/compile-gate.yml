@@ -1,0 +1,95 @@
+name: compile-gate
+
+# The gate that fails like the build does, before a frame run is spent.
+#
+# A test file with a duplicated function was pushed twice and both frame runs died at
+# `compileDebugAndroidTestKotlin` after being dispatched - two full emulator runs spent on a
+# compile error. This does the same task the frame run does first, without an emulator, and
+# refuses a checkout that is not the dispatched commit.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch of the app repo to build'
+        default: 'bump117'
+      sha:
+        description: 'The exact commit this gate must build'
+        required: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+          ref: ${{ inputs.ref || 'bump117' }}
+
+      - name: Check the commit under test
+        env:
+          EXPECTED_SHA: ${{ inputs.sha }}
+          REF: ${{ inputs.ref || 'bump117' }}
+        run: |
+          HEAD_SHA=$(git rev-parse HEAD)
+          REMOTE_SHA=$(git ls-remote origin "refs/heads/$REF" | cut -f1)
+          same() { [ -n "$2" ] && [ "${#2}" -ge 7 ] && [ "${1:0:${#2}}" = "$2" ]; }
+          if same "$HEAD_SHA" "$EXPECTED_SHA" && same "$REMOTE_SHA" "$EXPECTED_SHA"; then
+            echo "MIRROR: alive ($HEAD_SHA)"
+          else
+            echo "MIRROR: dead (head=$HEAD_SHA remote=$REMOTE_SHA expected=$EXPECTED_SHA)"
+          fi
+          echo "$HEAD_SHA" > commit.txt
+          if ! same "$HEAD_SHA" "$EXPECTED_SHA"; then
+            echo "::error::this gate built $HEAD_SHA, not the expected $EXPECTED_SHA"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept the Android SDK licences
+        run: |
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Put the Firebase config in place
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error title=No Firebase config::GOOGLE_SERVICES_JSON is not set."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+
+      - name: Compile the app and its tests
+        env:
+          RELAY_LOG_ROOM: ${{ secrets.DEMO_LINK }}
+        run: |
+          for wait in 0 60 180 600; do
+            if [ "$wait" != "0" ]; then sleep "$wait"; fi
+            gradle -PbridgeToken=0000000000000000000000000000000000000000 \
+              assembleDebug assembleDebugAndroidTest --console=plain > build.log 2>&1 && break
+            if ! grep -q "Too Many Requests\|status code 429" build.log; then break; fi
+          done
+          echo "== compile errors, if any"
+          grep -E "^e: |error:" build.log || echo "NO COMPILE ERRORS"
+          tail -5 build.log
+          grep -q "BUILD SUCCESSFUL" build.log
+
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compile-log
+          path: |
+            build.log
+            commit.txt
