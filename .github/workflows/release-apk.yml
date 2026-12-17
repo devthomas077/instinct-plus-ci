@@ -83,13 +83,15 @@ jobs:
             setsid nohup python3 ci/chat-fixture.py > fixture.txt 2>&1 &
             sleep 2
             adb reverse tcp:18971 tcp:18971
-            adb shell am instrument -w -r -e class com.thomas0maged.relay.CallScreenTest,com.thomas0maged.relay.ChatAnchorTest,com.thomas0maged.relay.SettingsFrameTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
+            adb shell am instrument -w -r -e class com.thomas0maged.relay.CallScreenTest,com.thomas0maged.relay.ChatAnchorTest,com.thomas0maged.relay.SettingsFrameTest,com.thomas0maged.relay.AudioPlaybackTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
             cat instrument.txt
-            grep -q "OK (4 tests)" instrument.txt
+            grep -q "OK (5 tests)" instrument.txt
             grep -q "test=oneMessageSitsAtTheBottom" instrument.txt
             grep -q "test=aShortConversationIsPhotographedWhereItSits" instrument.txt
             grep -q "test=theSettingsScreenIsPhotographed" instrument.txt
             grep -q "test=theCallScreenDrawsAndSaysWhenTheOfflineVoiceSpeaks" instrument.txt
+            # The playback path: a clip built from the room link is fetched and plays without error.
+            grep -q "test=aClipFromTheRoomLinkIsFetchedAndPlaysWithoutError" instrument.txt
 
   apk:
     # The gate. No APK is produced unless the instrumentation suite passed on this exact ref, on
