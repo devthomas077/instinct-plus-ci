@@ -1,0 +1,44 @@
+name: avd-audio-config
+
+# Two facts before any more tone-feeding: what the AVD declares for audio input by default, and
+# whether this runner has a PulseAudio at all. Both are cheap and both decide whether the next
+# attempt can work.
+on:
+  workflow_dispatch:
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Does the runner have PulseAudio
+        run: |
+          set +e
+          which pulseaudio pactl paplay
+          echo "pulseaudio exit=$?"
+          sudo apt-get update -qq > /dev/null 2>&1
+          sudo apt-get install -y -qq pulseaudio pulseaudio-utils > /dev/null 2>&1
+          which pulseaudio pactl paplay
+          pulseaudio --start --exit-idle-time=-1 2>&1 | head -3
+          sleep 2
+          pactl info 2>&1 | head -8
+
+      - name: What the default AVD declares for audio
+        run: |
+          set +e
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1
+          "$SDKMANAGER" --install 'system-images;android-33;default;x86_64' > /dev/null 2>&1
+          AVDMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/avdmanager | head -1)
+          echo no | "$AVDMANAGER" create avd -n probe -k 'system-images;android-33;default;x86_64' -d pixel --force
+          echo "== audio keys in the generated config.ini"
+          grep -i audio ~/.android/avd/probe.avd/config.ini
+          echo "== the whole file, for the record"
+          cat ~/.android/avd/probe.avd/config.ini
+
+      - name: Can the emulator even see an audio input device in the guest
+        run: |
+          set +e
+          emulator -version 2>&1 | head -2
+          echo "== the emulator's own audio flags"
+          emulator -help 2>&1 | grep -i -A2 "audio" | head -20
