@@ -21,7 +21,10 @@ jobs:
           which pulseaudio pactl paplay
           pulseaudio --start --exit-idle-time=-1 2>&1 | head -3
           sleep 2
-          pactl info 2>&1 | head -8
+          pactl info 2>&1 | head -12
+          echo "== can it play a wav"
+          which paplay || echo "NO paplay"
+          pactl list short sources 2>&1 | head -5
 
       - name: What the default AVD declares for audio
         run: |
@@ -32,7 +35,7 @@ jobs:
           AVDMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/avdmanager | head -1)
           echo no | "$AVDMANAGER" create avd -n probe -k 'system-images;android-33;default;x86_64' -d pixel --force
           echo "== audio keys in the generated config.ini"
-          grep -i audio ~/.android/avd/probe.avd/config.ini
+          grep -i audio ~/.android/avd/probe.avd/config.ini || echo "NO AUDIO KEYS AT ALL"
           echo "== the whole file, for the record"
           cat ~/.android/avd/probe.avd/config.ini
 
