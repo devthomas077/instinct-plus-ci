@@ -57,34 +57,43 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; fi
-      - name: Build one APK with the placeholder token and one with a random one
+      - name: Build the three files the gate has to judge
         run: |
           set -e
-          gradle assembleRelease --console=plain -PabiFilter=arm64-v8a -PallowPlaceholderBridgeToken=1 > build-placeholder.log 2>&1
-          cp app/build/outputs/apk/release/app-release-unsigned.apk placeholder.apk
+          # What he downloads: a release, which carries no token at all.
+          gradle assembleRelease --console=plain -PabiFilter=arm64-v8a > build-release.log 2>&1
+          cp app/build/outputs/apk/release/app-release-unsigned.apk release-no-token.apk
+          # The two failures the gate exists for: forty zeros, and a real token baked in.
+          gradle assembleDebug --console=plain -PabiFilter=arm64-v8a -PbridgeToken=0000000000000000000000000000000000000000 > build-zeros.log 2>&1
+          cp app/build/outputs/apk/debug/app-debug.apk zeros-token.apk
           RANDOM_TOKEN=$(python3 -c "import secrets;print(secrets.token_hex(16))")
-          gradle assembleRelease --console=plain -PabiFilter=arm64-v8a -PbridgeToken="$RANDOM_TOKEN" > build-real.log 2>&1
-          cp app/build/outputs/apk/release/app-release-unsigned.apk real-token.apk
-          ls -l placeholder.apk real-token.apk
-      - name: The gate must fail the placeholder and pass the real one
+          gradle assembleDebug --console=plain -PabiFilter=arm64-v8a -PbridgeToken="$RANDOM_TOKEN" > build-token.log 2>&1
+          cp app/build/outputs/apk/debug/app-debug.apk real-token.apk
+          ls -l release-no-token.apk zeros-token.apk real-token.apk
+      - name: The gate must pass the release and fail both token files
         run: |
           set +e
-          sh ci/apk-token-gate.sh placeholder.apk > placeholder.verdict 2>&1; P=$?
-          sh ci/apk-token-gate.sh real-token.apk > real.verdict 2>&1; R=$?
+          sh ci/apk-token-gate.sh release-no-token.apk > release.verdict 2>&1; A=$?
+          sh ci/apk-token-gate.sh zeros-token.apk > zeros.verdict 2>&1; B=$?
+          sh ci/apk-token-gate.sh real-token.apk > real.verdict 2>&1; C=$?
           set -e
-          echo "placeholder exit=$P"; cat placeholder.verdict
-          echo "real-token exit=$R"; cat real.verdict
-          if [ "$P" -eq 0 ]; then echo "::error::the gate passed an APK whose token is all zeros; the gate is broken"; exit 1; fi
-          if [ "$R" -ne 0 ]; then echo "::error::the gate failed an APK that carries a real token; it would block every good upload"; exit 1; fi
-          echo "GATE SELF-TEST OK: zeros refused, real token accepted."
+          echo "release exit=$A"; cat release.verdict
+          echo "zeros exit=$B"; cat zeros.verdict
+          echo "real exit=$C"; cat real.verdict
+          if [ "$A" -ne 0 ]; then echo "::error::the gate failed a release that carries no token; it would block every good upload"; exit 1; fi
+          if [ "$B" -eq 0 ]; then echo "::error::the gate passed forty zeros; this is the vc119 failure"; exit 1; fi
+          if [ "$C" -eq 0 ]; then echo "::error::the gate passed a real token in a distributable APK"; exit 1; fi
+          echo "GATE SELF-TEST OK: release passed, zeros refused, real token refused."
       - name: Keep the verdicts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: apk-gate
           path: |
-            placeholder.verdict
+            release.verdict
+            zeros.verdict
             real.verdict
-            build-placeholder.log
-            build-real.log
+            build-release.log
+            build-zeros.log
+            build-token.log
           if-no-files-found: warn
