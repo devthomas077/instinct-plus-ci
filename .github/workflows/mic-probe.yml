@@ -95,6 +95,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -allow-host-audio
           script: |
             adb shell wm size 720x1600
+            # Does the guest see an input device at all? If there is no capture card inside the
+            # emulator, no tone on the host can reach AudioRecord and the fault is the emulator
+            # rather than the app (main, 17 Dec).
+            echo "== asound cards in the guest"
+            adb shell cat /proc/asound/cards 2>&1 | head -20
+            echo "== audio inputs the framework knows"
+            adb shell dumpsys media.audio_flinger 2>/dev/null | grep -i -E 'input|source|mic' | head -20
+            echo "== audio devices"
+            adb shell dumpsys audio 2>/dev/null | grep -i -E 'input|source|device' | head -25
             adb shell wm density 320
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
