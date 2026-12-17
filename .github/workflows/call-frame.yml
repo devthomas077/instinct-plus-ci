@@ -139,10 +139,18 @@ jobs:
         env:
           RELAY_LOG_ROOM: ${{ secrets.DEMO_LINK }}
         run: |
+          # A failing build used to end the step before anything was printed, so a compile error
+          # reached us as one line: "Process completed with exit code 1". Print the errors first,
+          # then fail: the log is the evidence, and a run costs twelve minutes.
+          set +e
           gradle -PbridgeToken=0000000000000000000000000000000000000000 \
             assembleDebug assembleDebugAndroidTest --console=plain > build.log 2>&1
+          rc=$?
+          set -e
+          echo "compile errors: $(grep -cE '^e: |error:' build.log)"
           grep -E "^e: |error:" build.log || echo "NO COMPILE ERRORS"
-          tail -5 build.log
+          tail -20 build.log
+          if [ "$rc" != "0" ]; then echo "::error::build failed ($rc)"; exit "$rc"; fi
 
       - name: Give the emulator KVM
         run: |
