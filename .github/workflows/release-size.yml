@@ -1,0 +1,67 @@
+name: release-size
+
+# How big the file he downloads actually is, measured on a release build.
+# The agent's sandbox kills the Gradle daemon during packaging, so the number could not be taken
+# there. This builds the same variant the phone installs (release, arm64-v8a only) with the
+# build's own diagnostic allowance for a placeholder token, so no real token is needed and no APK
+# leaves this run: only its size, its sha256 and the manifest's version are printed.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch of devthomas077/instinct-plus-native to build'
+        required: false
+        default: 'bump117'
+
+jobs:
+  size:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Accept the Android SDK licences
+        run: |
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+      - name: The Firebase config comes from a secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; fi
+      - name: Assemble release, arm64 only, placeholder token
+        run: |
+          set +e
+          for try in 1 2 3; do
+            gradle assembleRelease --console=plain -PabiFilter=arm64-v8a -PallowPlaceholderBridgeToken=1 > release.log 2>&1
+            code=$?
+            if [ $code -eq 0 ]; then break; fi
+            if [ $try -lt 3 ] && grep -q "Too Many Requests\|status code 429" release.log; then
+              echo "Maven Central rate-limited the resolve; waiting $((try * 45))s and asking again"
+              sleep $((try * 45))
+              continue
+            fi
+            tail -40 release.log
+            exit $code
+          done
+      - name: Report the size, the hash and the version
+        run: |
+          ls -l app/build/outputs/apk/release/
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          echo "apk=$APK"
+          echo "bytes=$(stat -c%s "$APK")"
+          echo "mib=$(( $(stat -c%s "$APK") / 1048576 ))"
+          sha256sum "$APK"
+          AAPT=$(ls /usr/local/lib/android/sdk/build-tools/*/aapt2 | head -1)
+          "$AAPT" dump badging "$APK" 2>/dev/null | grep -E "^package|native-code" || true
+          unzip -l "$APK" | grep -E 'lib/|classes.*dex' | head -20
