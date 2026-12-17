@@ -80,16 +80,17 @@ jobs:
             setsid nohup python3 ci/chat-fixture.py > fixture.txt 2>&1 &
             sleep 2
             adb reverse tcp:18971 tcp:18971
-            adb shell am instrument -w -r -e class com.thomas0maged.relay.CallScreenTest,com.thomas0maged.relay.ChatAnchorTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
+            adb shell am instrument -w -r -e class com.thomas0maged.relay.CallScreenTest,com.thomas0maged.relay.ChatAnchorTest,com.thomas0maged.relay.SettingsFrameTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
             cat instrument.txt
             mkdir -p frames
             adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots frames/ || true
             ls -l frames
-            grep -q "OK (3 tests)" instrument.txt
+            grep -q "OK (4 tests)" instrument.txt
             # A checkout that resolved an older head runs fewer tests and still exits 0, which is
             # how run 49963322534 reported two tests as a pass. Name the tests the frame is for.
             grep -q "test=oneMessageSitsAtTheBottom" instrument.txt
             grep -q "test=aShortConversationIsPhotographedWhereItSits" instrument.txt
+            grep -q "test=theSettingsScreenIsPhotographed" instrument.txt
 
       - name: Keep the frames and the instrumentation output
         if: always()
