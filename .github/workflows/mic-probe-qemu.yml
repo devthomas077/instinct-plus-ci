@@ -67,8 +67,15 @@ jobs:
           SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
           "$SDKMANAGER" --install 'system-images;android-33;default;x86_64' > /dev/null 2>&1
           AVDMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/avdmanager | head -1)
-          echo no | "$AVDMANAGER" create avd -n test -k 'system-images;android-33;default;x86_64' --force
-          printf 'hw.audioInput=yes\nhw.audioOutput=yes\nhw.cpu.ncore=2\n' >> ~/.android/avd/test.avd/config.ini
+          echo no | "$AVDMANAGER" create avd -n test -k 'system-images;android-33;default;x86_64' --force || true
+          # The manager answers its prompt at the end of the pipe, so the config file is not there
+          # the instant the command returns: run 50058091126 died on exactly that race.
+          for i in $(seq 1 30); do [ -f "$HOME/.android/avd/test.avd/config.ini" ] && break; sleep 1; done
+          if [ ! -f "$HOME/.android/avd/test.avd/config.ini" ]; then
+            echo "::error title=No AVD::avdmanager created no config.ini in thirty seconds"
+            exit 1
+          fi
+          printf 'hw.audioInput=yes\nhw.audioOutput=yes\nhw.cpu.ncore=2\n' >> "$HOME/.android/avd/test.avd/config.ini"
           grep -i audio ~/.android/avd/test.avd/config.ini
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
