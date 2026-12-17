@@ -44,13 +44,16 @@ jobs:
           # from the checkout that is being checked.
           HEAD_SHA=$(git rev-parse HEAD)
           REMOTE_SHA=$(git ls-remote origin "refs/heads/$REF" | cut -f1)
-          if [ -n "$EXPECTED_SHA" ] && [ "$REMOTE_SHA" = "$EXPECTED_SHA" ] && [ "$HEAD_SHA" = "$EXPECTED_SHA" ]; then
+          # A short sha and the full sha name the same commit: compare on the prefix the dispatch
+          # gave, and require at least seven characters so a typo cannot pass as a match.
+          same() { [ -n "$2" ] && [ "${#2}" -ge 7 ] && [ "${1:0:${#2}}" = "$2" ]; }
+          if same "$HEAD_SHA" "$EXPECTED_SHA" && same "$REMOTE_SHA" "$EXPECTED_SHA"; then
             echo "MIRROR: alive ($HEAD_SHA)"
           else
             echo "MIRROR: dead (head=$HEAD_SHA remote=$REMOTE_SHA expected=$EXPECTED_SHA)"
           fi
           echo "$HEAD_SHA" > commit.txt
-          if [ -n "$EXPECTED_SHA" ] && [ "$HEAD_SHA" != "$EXPECTED_SHA" ]; then
+          if ! same "$HEAD_SHA" "$EXPECTED_SHA"; then
             echo "::error::this run built $HEAD_SHA, not the expected $EXPECTED_SHA"
             exit 1
           fi
