@@ -33,11 +33,17 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1
           "$SDKMANAGER" --install 'system-images;android-33;default;x86_64' > /dev/null 2>&1
           AVDMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/avdmanager | head -1)
-          echo no | "$AVDMANAGER" create avd -n probe -k 'system-images;android-33;default;x86_64' -d pixel --force
+          echo "== devices the manager knows"
+          "$AVDMANAGER" list device -c 2>/dev/null | head -10
+          echo no | "$AVDMANAGER" create avd -n probe -k 'system-images;android-33;default;x86_64' --force 2>&1 | tail -5
+          echo "== what got created"
+          ls -la ~/.android/avd/ 2>&1 | head -10
+          CFG=$(ls ~/.android/avd/probe.avd/config.ini 2>/dev/null)
+          if [ -z "$CFG" ]; then echo "NO config.ini WAS CREATED - this probe measured nothing"; exit 0; fi
           echo "== audio keys in the generated config.ini"
-          grep -i audio ~/.android/avd/probe.avd/config.ini || echo "NO AUDIO KEYS AT ALL"
+          grep -i audio "$CFG" || echo "NO AUDIO KEYS AT ALL"
           echo "== the whole file, for the record"
-          cat ~/.android/avd/probe.avd/config.ini
+          cat "$CFG"
 
       - name: Can the emulator even see an audio input device in the guest
         run: |
