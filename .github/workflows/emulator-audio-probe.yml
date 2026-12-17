@@ -1,0 +1,23 @@
+name: emulator-audio-probe
+
+# Can the CI emulator be fed audio on the microphone input? If it can, the mic joins the gate and
+# the whole call loop is measured on API 33; if it cannot, that is a one-line answer and the mic
+# stays a phone item. This asks the emulator binary itself instead of guessing from a blog post.
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: What the emulator says about audio input
+        run: |
+          EMU=$(ls /usr/local/lib/android/sdk/emulator/emulator 2>/dev/null || true)
+          echo "emulator=$EMU"
+          if [ -z "$EMU" ]; then echo "no emulator binary in the SDK image"; exit 0; fi
+          "$EMU" -help 2>&1 | grep -i -E 'audio|mic' | head -20 || true
+          echo "---- -help-audio"
+          "$EMU" -help-audio 2>&1 | head -30 || true
+          echo "---- version"
+          "$EMU" -version 2>&1 | head -3
