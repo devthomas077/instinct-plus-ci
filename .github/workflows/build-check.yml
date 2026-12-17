@@ -20,6 +20,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Refuse a short SHA before it reaches the checkout
+        # A short SHA fails inside actions/checkout, and the step after it still prints
+        # "TESTS 0 FAILED 0", which reads like a pass with no tests in it. Run 49972891090 was
+        # exactly that: my own dispatch with fe0fb1f instead of the full 40 characters.
+        env:
+          REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+        run: |
+          case "$REF" in
+            *[!0-9a-f]*)
+              echo "ref '$REF' is a branch name or a tag; letting the checkout resolve it" ;;
+            *)
+              N=$(printf %s "$REF" | wc -c | tr -d ' ')
+              if [ "$N" -lt 40 ]; then
+                echo "::error::ref '$REF' looks like a short SHA ($N characters). Pass the full 40-character SHA or a branch name."
+                echo "A short SHA fails at checkout and then reports TESTS 0 FAILED 0, which looks like a green run that tested nothing."
+                exit 1
+              fi
+              echo "ref is a full 40-character SHA" ;;
+          esac
       - uses: actions/checkout@v4
         with:
           repository: devthomas077/instinct-plus-native
@@ -88,6 +107,9 @@ jobs:
           for x in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
               r=ET.parse(x).getroot(); t+=int(r.get('tests')); f+=int(r.get('failures'))+int(r.get('errors'))
           print(f"TESTS {t} FAILED {f}")
+          if t == 0:
+              print("::error::no unit test results were produced; a run that executed no tests is not a pass")
+              raise SystemExit(1)
           PY
       - uses: actions/upload-artifact@v4
         if: always()

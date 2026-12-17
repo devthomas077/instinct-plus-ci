@@ -1,0 +1,75 @@
+name: apk-gate
+
+# Proves the gate and then runs it. Two release builds: one with the diagnostic placeholder
+# allowance (must FAIL the gate) and one with a random 32-character token (must PASS). A gate that
+# has never been seen to fail is not a gate, and vc119 is what an ungated upload looks like: forty
+# zeros in the /b/ base, every room route answering 401, and a build that looked finished.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch of devthomas077/instinct-plus-native to build'
+        required: false
+        default: 'bump117'
+      apk:
+        description: 'Optional: path to an APK already in the workspace to gate instead of building'
+        required: false
+        default: ''
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+          ref: ${{ inputs.ref || 'bump117' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Accept the Android SDK licences
+        run: |
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+      - name: The Firebase config comes from a secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; fi
+      - name: Build one APK with the placeholder token and one with a random one
+        run: |
+          set -e
+          gradle assembleRelease --console=plain -PabiFilter=arm64-v8a -PallowPlaceholderBridgeToken=1 > build-placeholder.log 2>&1
+          cp app/build/outputs/apk/release/app-release-unsigned.apk placeholder.apk
+          RANDOM_TOKEN=$(python3 -c "import secrets;print(secrets.token_hex(16))")
+          gradle assembleRelease --console=plain -PabiFilter=arm64-v8a -PbridgeToken="$RANDOM_TOKEN" > build-real.log 2>&1
+          cp app/build/outputs/apk/release/app-release-unsigned.apk real-token.apk
+          ls -l placeholder.apk real-token.apk
+      - name: The gate must fail the placeholder and pass the real one
+        run: |
+          set +e
+          sh ci/apk-token-gate.sh placeholder.apk > placeholder.verdict 2>&1; P=$?
+          sh ci/apk-token-gate.sh real-token.apk > real.verdict 2>&1; R=$?
+          set -e
+          echo "placeholder exit=$P"; cat placeholder.verdict
+          echo "real-token exit=$R"; cat real.verdict
+          if [ "$P" -eq 0 ]; then echo "::error::the gate passed an APK whose token is all zeros; the gate is broken"; exit 1; fi
+          if [ "$R" -ne 0 ]; then echo "::error::the gate failed an APK that carries a real token; it would block every good upload"; exit 1; fi
+          echo "GATE SELF-TEST OK: zeros refused, real token accepted."
+      - name: Keep the verdicts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-gate
+          path: |
+            placeholder.verdict
+            real.verdict
+            build-placeholder.log
+            build-real.log
+          if-no-files-found: warn
