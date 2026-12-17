@@ -98,6 +98,11 @@ jobs:
             # Does the guest see an input device at all? If there is no capture card inside the
             # emulator, no tone on the host can reach AudioRecord and the fault is the emulator
             # rather than the app (main, 17 Dec).
+            # The AVD the action created, read from the host before anything else: if it does not
+            # declare hw.audioInput=yes, no backend can give the guest an input device.
+            echo "== the AVD config the action made"
+            ls ~/.android/avd/ 2>&1 | head -5
+            for f in ~/.android/avd/*.avd/config.ini; do echo "-- $f"; grep -i audio "$f" || echo "NO AUDIO KEYS"; done
             echo "== asound cards in the guest"
             adb shell cat /proc/asound/cards 2>&1 | head -20
             echo "== audio inputs the framework knows"
