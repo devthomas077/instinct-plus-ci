@@ -1,7 +1,8 @@
 name: emulator-audio-probe
 
-# Can the CI emulator be fed audio on the microphone input? The emulator binary only exists once
-# the runner action installs it, so this asks it from inside that step rather than from the image.
+# Can the CI emulator be fed audio on the microphone input? Two things are needed: the emulator has
+# to have audio enabled (the runner passes -noaudio by default, measured in run 50023209955), and
+# the host has to have a capture device a file can be written into. This asks both.
 on:
   workflow_dispatch:
 
@@ -10,24 +11,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Does the host have a loopback capture device
+        run: |
+          set +e
+          echo "== can a loopback module be loaded"
+          sudo modprobe snd-aloop 2>&1 | head -5; echo "modprobe exit=$?"
+          echo "== capture devices"
+          arecord -l 2>&1 | head -10
+          ls /dev/snd 2>&1 | head -5
       - name: Give the emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Ask the emulator what it accepts for audio input
+      - name: Emulator with audio on, and what the guest sees as a mic
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
           target: default
           arch: x86_64
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: |
-            echo "== which emulator"; command -v emulator; emulator -version 2>&1 | head -2
-            echo "== audio flags in -help"
-            emulator -help 2>&1 | grep -i -E 'audio|mic|sound' | head -20
-            echo "== -help-audio"
-            emulator -help-audio 2>&1 | head -40
-            echo "== recording devices the guest sees"
-            adb shell dumpsys media.audio_flinger 2>/dev/null | grep -i -E 'input|mic' | head -10
+            echo "== guest input devices"
+            adb shell dumpsys media.audio_flinger 2>/dev/null | grep -i -E 'input|mic|source' | head -15
+            echo "== can the guest record at all"
+            adb shell "timeout 3 sh -c 'cat /dev/zero > /dev/null'" 2>&1 | head -2
