@@ -251,10 +251,14 @@ jobs:
           # Four instrumentation runs now (the main one plus one per skin state), so every
           # `Tests run` line counts. Reading only the last one would report the last state's
           # single test and call the run clean.
+          # A green `am instrument` prints `OK (N tests)`, not `Tests run: N, Failures: 0` - the
+          # `Tests run` line only appears inside a FAILURES block. Reading only that line made run
+          # 50310772516 red while the log said `OK (11 tests)` and `OK (1 test)` four times.
           runs=$(grep -E "^Tests run:" instrument.txt || true)
-          echo "TESTS: $(echo "$runs" | tr '\n' '|')"
-          if [ -z "$runs" ]; then
-            echo "::error::no 'Tests run' line at all - the run reported nothing"
+          oks=$(grep -cE "^OK \([0-9]+ test" instrument.txt || true)
+          echo "TESTS: ok-lines=$oks $(echo "$runs" | tr '\n' '|')"
+          if [ -z "$runs" ] && [ "$oks" = "0" ]; then
+            echo "::error::neither an 'OK (N tests)' line nor a 'Tests run' line - the run reported nothing"
             exit 1
           fi
           fails=$(echo "$runs" | sed -E 's/.*Failures: *([0-9]+).*/\1/' | awk '{s+=$1} END {print s+0}')
