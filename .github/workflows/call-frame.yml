@@ -235,6 +235,26 @@ jobs:
             grep -q "test=$n" instrument.txt || { echo "::error::$n never ran"; exit 1; }
           done
 
+      - name: The tests must actually pass
+        run: |
+          set -e
+          # `am instrument` runs with `|| true` on purpose: the frames and the log must be uploaded
+          # before the job goes red, or a failing run teaches nothing. This step is what makes the
+          # failure count - run 50270019076 was green with `Tests run: 12, Failures: 2`.
+          line=$(grep -E "^Tests run:" instrument.txt | tail -1 || true)
+          echo "TESTS: $line"
+          if [ -z "$line" ]; then
+            echo "::error::no 'Tests run' line at all - the run reported nothing"
+            exit 1
+          fi
+          fails=$(echo "$line" | sed -E 's/.*Failures: *([0-9]+).*/\1/')
+          if [ "$fails" != "0" ]; then
+            echo "::error::$fails test(s) failed"
+            grep -A3 -E "^[0-9]+\) " instrument.txt || true
+            exit 1
+          fi
+          echo "TESTS-PASS fails=0"
+
       - name: Keep the frames and the instrumentation output
         if: always()
         uses: actions/upload-artifact@v4
