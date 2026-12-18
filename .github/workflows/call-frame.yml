@@ -111,6 +111,9 @@ jobs:
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           ref: ${{ inputs.ref || 'bump117' }}
 
+      - name: Record the commit this run built
+        run: git rev-parse HEAD > commit.txt
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -188,20 +191,49 @@ jobs:
             echo "== did the settings blocks compose"
             grep -i "SB_SETTINGS" logcat.txt || echo "NO SB_SETTINGS LINES AT ALL"
             ls -l frames
-            # The count is not a guard: it goes red on every new test and teaches everyone to
-            # ignore it. The names below are the guard.
-            # A checkout that resolved an older head runs fewer tests and still exits 0, which is
-            # how run 49963322534 reported two tests as a pass. Name the tests the frame is for.
-            grep -q "test=oneMessageSitsAtTheBottom" instrument.txt
-            grep -q "test=aShortConversationIsPhotographedWhereItSits" instrument.txt
-            grep -q "test=theSettingsScreenIsPhotographed" instrument.txt
-            grep -q "test=theTwoSidesAreOppositeInArabic" instrument.txt
-            grep -q "test=theTwoSidesAreOppositeInEnglish" instrument.txt
-            grep -q "test=theReplyFollowsItsOwnTextDirection" instrument.txt
-            grep -q "test=theVoiceGroupIsPhotographed" instrument.txt
-            grep -q "test=theVerifiedLineIsPhotographed" instrument.txt
-            grep -q "test=aPageThatOnlyMovesByHandSaysGesture" instrument.txt
-            grep -q "test=aPageThatPagesByScriptSaysScript" instrument.txt
+            # The test names are checked by the step below, against the tree itself: a list
+            # written here went stale and failed a run over a name the commit never had.
+
+      - name: The gate and the tree agree on the test names
+        run: |
+          set -e
+          grep -rhA1 "@Test" app/src/androidTest/java/com/thomas0maged/relay/*.kt \
+            | grep -oE "fun [A-Za-z0-9_]+\(" | sed -E 's/^fun //; s/\($//' | sort -u > /tmp/found.txt
+          printf '%s\n' \
+            oneMessageSitsAtTheBottom \
+            aShortConversationIsPhotographedWhereItSits \
+            theCallScreenDrawsAndSaysWhenTheOfflineVoiceSpeaks \
+            theSettingsScreenIsPhotographed \
+            theVoiceGroupIsPhotographed \
+            theTwoSidesAreOppositeInArabic \
+            theTwoSidesAreOppositeInEnglish \
+            theReplyFollowsItsOwnTextDirection \
+            theModelLineOpensThePicker \
+            theSidebarIsPhotographed \
+            theProbeTellsTheThreeCasesApart \
+            everyLookHoldsTheFourStates > /tmp/want.txt
+          sort -u -o /tmp/want.txt /tmp/want.txt
+          # A name in the tree and not in the gate is a test that runs and nobody checks: worth
+          # printing, not worth stopping a run for. A name in the gate and not in the tree is the
+          # gate failing a good build - that is the one that went red on 18 Dec - so that one fails.
+          echo "== in the tree, not in the gate (unprotected):"
+          comm -23 /tmp/found.txt /tmp/want.txt
+          echo "unprotected=$(comm -23 /tmp/found.txt /tmp/want.txt | wc -l) (printed, not fatal)"
+          # Only the ones this run actually executed: the rest are test classes the frame job never
+          # starts, and counting them would inflate the number with tests that do not run here.
+          # `|| true`: the loop must not end the step when a name did not run - set -e is on.
+          for n in $(comm -23 /tmp/found.txt /tmp/want.txt); do
+            grep -q "test=$n" instrument.txt && echo "RAN-UNPROTECTED $n" || true
+          done
+          echo "== in the gate, not in the tree (stale):"
+          comm -13 /tmp/found.txt /tmp/want.txt
+          if [ -n "$(comm -13 /tmp/found.txt /tmp/want.txt)" ]; then
+            echo "::error::the gate names a test that is not in the tree"; exit 1
+          fi
+          echo "GATE-NAMES want=$(wc -l < /tmp/want.txt) found=$(wc -l < /tmp/found.txt)"
+          for n in $(cat /tmp/want.txt); do
+            grep -q "test=$n" instrument.txt || { echo "::error::$n never ran"; exit 1; }
+          done
 
       - name: Keep the frames and the instrumentation output
         if: always()
