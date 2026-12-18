@@ -86,9 +86,16 @@ jobs:
             setsid nohup python3 ci/chat-fixture.py > fixture.txt 2>&1 &
             sleep 2
             adb reverse tcp:18971 tcp:18971
-            adb shell am instrument -w -r -e class com.thomas0maged.relay.CallScreenTest,com.thomas0maged.relay.ChatAnchorTest,com.thomas0maged.relay.SettingsFrameTest,com.thomas0maged.relay.AudioPlaybackTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
-            cat instrument.txt
-            grep -q "OK (5 tests)" instrument.txt
+            # One `am instrument` per class, not four in one call. In one process the four share state:
+            # CallScreenTest saves .../none/ and opens the call screen, and the chat test that runs after
+            # it waited 25 seconds for a fixture conversation that never arrived (runs 50359423453 and
+            # 50361623428, both `INFRA: the fixture conversation never arrived`, while the same class
+            # passed in call-frame on the same commit). One process per class makes that leftover state
+            # impossible. The gate is not weakened: the same five tests have to pass, and the same five
+            # names are still required below. One line, because this `script:` runs each line as its own
+            # sh -c: a multi-line for loop, or a variable set on one line and read on the next, dies.
+            for C in CallScreenTest ChatAnchorTest SettingsFrameTest AudioPlaybackTest; do echo "== $C"; adb shell am instrument -w -r -e class com.thomas0maged.relay.$C com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > "instrument-$C.txt" 2>&1 || true; cat "instrument-$C.txt"; cat "instrument-$C.txt" >> instrument.txt; done; oks=$(grep -c "^OK (" instrument.txt); tests=$(grep -oE "^OK \([0-9]+" instrument.txt | grep -oE "[0-9]+" | awk '{s+=$1} END{print s+0}'); echo "classes ok=$oks tests=$tests"; [ "$oks" -eq 4 ] || { echo "::error::only $oks of the 4 classes reported OK"; exit 1; }; [ "$tests" -eq 5 ] || { echo "::error::expected 5 tests across the classes, got $tests"; exit 1; }
+            grep -q "OK (" instrument.txt
             grep -q "test=oneMessageSitsAtTheBottom" instrument.txt
             grep -q "test=aShortConversationIsPhotographedWhereItSits" instrument.txt
             grep -q "test=theSettingsScreenIsPhotographed" instrument.txt
