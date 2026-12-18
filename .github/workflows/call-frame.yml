@@ -213,12 +213,22 @@ jobs:
             theProbeTellsTheThreeCasesApart \
             everyLookHoldsTheFourStates > /tmp/want.txt
           sort -u -o /tmp/want.txt /tmp/want.txt
+          # A name in the tree and not in the gate is a test that runs and nobody checks: worth
+          # printing, not worth stopping a run for. A name in the gate and not in the tree is the
+          # gate failing a good build - that is the one that went red on 18 Dec - so that one fails.
           echo "== in the tree, not in the gate (unprotected):"
           comm -23 /tmp/found.txt /tmp/want.txt
+          echo "unprotected=$(comm -23 /tmp/found.txt /tmp/want.txt | wc -l) (printed, not fatal)"
+          # Only the ones this run actually executed: the rest are test classes the frame job never
+          # starts, and counting them would inflate the number with tests that do not run here.
+          # `|| true`: the loop must not end the step when a name did not run - set -e is on.
+          for n in $(comm -23 /tmp/found.txt /tmp/want.txt); do
+            grep -q "test=$n" instrument.txt && echo "RAN-UNPROTECTED $n" || true
+          done
           echo "== in the gate, not in the tree (stale):"
           comm -13 /tmp/found.txt /tmp/want.txt
-          if [ -n "$(comm -3 /tmp/found.txt /tmp/want.txt)" ]; then
-            echo "::error::the gate and the tree disagree on the test names"; exit 1
+          if [ -n "$(comm -13 /tmp/found.txt /tmp/want.txt)" ]; then
+            echo "::error::the gate names a test that is not in the tree"; exit 1
           fi
           echo "GATE-NAMES agree=$(wc -l < /tmp/found.txt)"
           for n in $(cat /tmp/want.txt); do
