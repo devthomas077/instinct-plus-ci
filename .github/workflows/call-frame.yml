@@ -230,7 +230,7 @@ jobs:
           if [ -n "$(comm -13 /tmp/found.txt /tmp/want.txt)" ]; then
             echo "::error::the gate names a test that is not in the tree"; exit 1
           fi
-          echo "GATE-NAMES agree=$(wc -l < /tmp/found.txt)"
+          echo "GATE-NAMES want=$(wc -l < /tmp/want.txt) found=$(wc -l < /tmp/found.txt)"
           for n in $(cat /tmp/want.txt); do
             grep -q "test=$n" instrument.txt || { echo "::error::$n never ran"; exit 1; }
           done
