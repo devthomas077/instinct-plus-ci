@@ -179,7 +179,7 @@ jobs:
             setsid nohup python3 ci/chat-fixture.py > fixture.txt 2>&1 &
             sleep 2
             adb reverse tcp:18971 tcp:18971
-            adb shell am instrument -w -r -e class com.thomas0maged.relay.CallScreenTest,com.thomas0maged.relay.ChatAnchorTest,com.thomas0maged.relay.SettingsFrameTest,com.thomas0maged.relay.MuseSidesTest,com.thomas0maged.relay.ModelsLineTest,com.thomas0maged.relay.ScrollProbeTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
+            adb shell am instrument -w -r -e class com.thomas0maged.relay.CallScreenTest,com.thomas0maged.relay.ChatAnchorTest,com.thomas0maged.relay.SettingsFrameTest,com.thomas0maged.relay.MuseSidesTest,com.thomas0maged.relay.ModelsLineTest,com.thomas0maged.relay.ScrollProbeTest,com.thomas0maged.relay.SkinStatesTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
             cat instrument.txt
             mkdir -p frames
             adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots frames/ || true
