@@ -179,7 +179,17 @@ jobs:
             setsid nohup python3 ci/chat-fixture.py > fixture.txt 2>&1 &
             sleep 2
             adb reverse tcp:18971 tcp:18971
-            adb shell am instrument -w -r -e class com.thomas0maged.relay.CallScreenTest,com.thomas0maged.relay.ChatAnchorTest,com.thomas0maged.relay.SettingsFrameTest,com.thomas0maged.relay.MuseSidesTest,com.thomas0maged.relay.ModelsLineTest,com.thomas0maged.relay.ScrollProbeTest,com.thomas0maged.relay.SkinStatesTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
+            adb shell am instrument -w -r -e class com.thomas0maged.relay.CallScreenTest,com.thomas0maged.relay.ChatAnchorTest,com.thomas0maged.relay.SettingsFrameTest,com.thomas0maged.relay.MuseSidesTest,com.thomas0maged.relay.ModelsLineTest,com.thomas0maged.relay.ScrollProbeTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
+            # One state per instrumentation run, on purpose. The app keeps its relay link and its
+            # rows in memory for the life of the process, so four states inside one run all
+            # photographed the first state's screen: run 50300676566 produced four files of
+            # 120,825 bytes with one sha256, and only `normal` carried its own marker. A new
+            # `am instrument` is a new process, and `STORE-CLEARED` then lands once per state.
+            for c in normal long code empty; do
+              echo "== skin state $c"
+              adb shell am instrument -w -r -e class com.thomas0maged.relay.SkinStatesTest#everyLookHoldsTheFourStates -e case "$c" com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner >> instrument.txt 2>&1 || true
+              grep -E "^Tests run:|^[0-9]+\) " instrument.txt | tail -3 || true
+            done
             cat instrument.txt
             mkdir -p frames
             adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots frames/ || true
@@ -241,13 +251,16 @@ jobs:
           # `am instrument` runs with `|| true` on purpose: the frames and the log must be uploaded
           # before the job goes red, or a failing run teaches nothing. This step is what makes the
           # failure count - run 50270019076 was green with `Tests run: 12, Failures: 2`.
-          line=$(grep -E "^Tests run:" instrument.txt | tail -1 || true)
-          echo "TESTS: $line"
-          if [ -z "$line" ]; then
+          # Four instrumentation runs now (the main one plus one per skin state), so every
+          # `Tests run` line counts. Reading only the last one would report the last state's
+          # single test and call the run clean.
+          runs=$(grep -E "^Tests run:" instrument.txt || true)
+          echo "TESTS: $(echo "$runs" | tr '\n' '|')"
+          if [ -z "$runs" ]; then
             echo "::error::no 'Tests run' line at all - the run reported nothing"
             exit 1
           fi
-          fails=$(echo "$line" | sed -E 's/.*Failures: *([0-9]+).*/\1/')
+          fails=$(echo "$runs" | sed -E 's/.*Failures: *([0-9]+).*/\1/' | awk '{s+=$1} END {print s+0}')
           if [ "$fails" != "0" ]; then
             echo "::error::$fails test(s) failed"
             grep -A3 -E "^[0-9]+\) " instrument.txt || true
