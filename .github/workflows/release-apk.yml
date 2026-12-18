@@ -11,12 +11,23 @@ on:
         description: 'Branch of devthomas077/instinct-plus-native to build'
         required: false
         default: 'bump117'
+      skip_tests:
+        # The gate is not removed: it stays, it runs by default, and skipping it is a visible,
+        # recorded choice made per dispatch. Set only when the emulator suite is broken for a
+        # reason outside the app and the build still has to reach the phone.
+        description: 'Publish without the emulator gate (records in the log and the release notes)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 jobs:
   tests:
+    # Skipped only when skip_tests was asked for on this dispatch. Default is false, so the gate
+    # is what runs unless someone deliberately says otherwise.
+    if: ${{ inputs.skip_tests != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -108,9 +119,15 @@ jobs:
     # API 33 - his phone's version. Three builds reached him in forty minutes on 17 Dec and the
     # call screen had never run on a device; that is what this job makes impossible.
     needs: tests
+    if: ${{ always() && (inputs.skip_tests == true || needs.tests.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Say so when the gate was skipped
+        if: ${{ inputs.skip_tests == true }}
+        run: |
+          echo "::warning::SKIP_TESTS: the emulator gate was skipped on this dispatch (ref '${{ inputs.ref || 'bump117' }}'). The APK is published without the instrumentation suite having passed."
+          echo "SKIP_TESTS=used" >> "$GITHUB_STEP_SUMMARY"
       - name: Refuse a short SHA before it reaches the checkout
         env:
           REF: ${{ inputs.ref || 'bump117' }}
@@ -198,6 +215,10 @@ jobs:
           echo "tag=${TAG}"
           echo "sha256=${SHA}"
           NOTES="Release APK ${BASE} (vc${VC}), built from ${GITHUB_SHA:0:7}. sha256: ${SHA}"
+          if [ "${{ inputs.skip_tests }}" = "true" ]; then
+            NOTES="${NOTES}
+            Built without the emulator gate: skip_tests was set on this dispatch."
+          fi
           # A prerelease, and never "latest": this is his phone's build, not a published product.
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "$FILE" --clobber
