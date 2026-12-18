@@ -92,6 +92,14 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
+            # His phone is 720x1600 at density 2 -> 360x800dp, and call-frame sets it before installing.
+            # This job never did, so the emulator drew at the AVD's own 411x731dp. ChatAnchorTest waits
+            # for the row "Fixture answer from the assistant", and in a LazyColumn a row that is not
+            # composed is a row UiAutomator cannot find - the test reports that as "the fixture
+            # conversation never arrived" whether or not the network answered. Same commit, same
+            # fixture, same class: it passes in call-frame at 360x800 and failed here at 411x731.
+            adb shell wm size 720x1600
+            adb shell wm density 320
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             setsid nohup python3 ci/chat-fixture.py > fixture.txt 2>&1 &
@@ -113,6 +121,11 @@ jobs:
             grep -q "test=theCallScreenDrawsAndSaysWhenTheOfflineVoiceSpeaks" instrument.txt
             # The playback path: a clip built from the room link is fetched and plays without error.
             grep -q "test=aClipFromTheRoomLinkIsFetchedAndPlaysWithoutError" instrument.txt
+            # A failure has to leave evidence behind. The fixture server writes every request it
+            # answers to stderr, and the app names the step its refresh died on, so a red run says
+            # whether the conversation never arrived or only never reached the screen.
+            echo "== fixture requests"; cat fixture.txt || echo "NO FIXTURE LOG"
+            echo "== relay lines"; adb logcat -d | grep -E "refresh FAILED|I\+|AndroidRuntime|FATAL" | tail -40 || echo "NO RELAY LINES"
 
   apk:
     # The gate. No APK is produced unless the instrumentation suite passed on this exact ref, on
