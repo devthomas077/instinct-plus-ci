@@ -118,6 +118,12 @@ jobs:
             # before any assertion, because the assertion exits and would take the evidence with it.
             echo "== fixture requests"; cat fixture.txt || echo "NO FIXTURE LOG"
             echo "== relay lines"; adb logcat -d | grep -E "refresh FAILED|I\+|AndroidRuntime|FATAL" | tail -40 || echo "NO RELAY LINES"
+            # What the device itself wrote. The settings test dumps the whole window hierarchy when it
+            # cannot find its row, and a frame is not the same evidence: the tree says what was built,
+            # the frame says what was drawn. Pulled before the assertions, and kept as an artifact.
+            mkdir -p gate-shots
+            adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots gate-shots/ || echo "NO SHOTS PULLED"
+            cat gate-shots/settings-voice-fail.xml || echo "NO settings-voice-fail.xml"
             # The four classes hold six tests (CallScreenTest 1, ChatAnchorTest 2, SettingsFrameTest 2,
             # AudioPlaybackTest 1). The old gate asked for five, so a green run could never have passed
             # it. A green raw run prints exactly one `OK (6 tests)`; a failure prints FAILURES instead.
@@ -130,6 +136,14 @@ jobs:
             grep -q "test=theCallScreenDrawsAndSaysWhenTheOfflineVoiceSpeaks" instrument.txt
             grep -q "test=theVoiceGroupIsPhotographed" instrument.txt
             grep -q "test=aClipFromTheRoomLinkIsFetchedAndPlaysWithoutError" instrument.txt
+
+      - name: Keep what the device wrote
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-shots
+          path: gate-shots
+          if-no-files-found: ignore
 
   apk:
     # The gate. No APK is produced unless the instrumentation suite passed on this exact ref, on
