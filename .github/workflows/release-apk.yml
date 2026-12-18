@@ -202,8 +202,14 @@ jobs:
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
+          # The checkout in this job is instinct-plus-native, so `gh` would aim at that repo and
+          # get 404 from a token scoped to this one. Run 50366493911 printed
+          # `HTTP 404: Not Found (https://api.github.com/repos/devthomas077/instinct-plus-native/releases)`.
+          GH_REPO: devthomas077/instinct-plus-ci
         run: |
           set -e
+          # The commit the APK was built from, not the ci repo's commit.
+          APP_SHA=$(git rev-parse --short HEAD)
           FILE=$(ls InstinctPlus-*.apk | head -1)
           VER=${FILE#InstinctPlus-}
           VER=${VER%.apk}
@@ -214,7 +220,7 @@ jobs:
           SHA=$(sha256sum "$FILE" | cut -d' ' -f1)
           echo "tag=${TAG}"
           echo "sha256=${SHA}"
-          NOTES="Release APK ${BASE} (vc${VC}), built from ${GITHUB_SHA:0:7}. sha256: ${SHA}"
+          NOTES="Release APK ${BASE} (vc${VC}), built from instinct-plus-native ${APP_SHA}. sha256: ${SHA}"
           if [ "${{ inputs.skip_tests }}" = "true" ]; then
             NOTES="${NOTES}
             Built without the emulator gate: skip_tests was set on this dispatch."
