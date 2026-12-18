@@ -1,0 +1,52 @@
+name: publish-frames
+
+# One run's frames and logs, made readable by anyone with no token: they are copied onto the
+# public "frames" branch of this repository, where a raw URL opens them in a browser.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run id whose call-frames artifact to publish'
+        required: true
+      folder:
+        description: 'Folder to publish into on the frames branch'
+        required: true
+        default: 'call-latest'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Take the artifact off the run
+        uses: actions/download-artifact@v4
+        with:
+          name: call-frames
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: artifact
+
+      - name: Check out the public frames branch
+        uses: actions/checkout@v4
+        with:
+          ref: frames
+          path: repo
+
+      - name: Copy it in and push
+        run: |
+          cd repo
+          mkdir -p "${{ inputs.folder }}"
+          cp -r ../artifact/. "${{ inputs.folder }}/"
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -m "frames: run ${{ inputs.run_id }}" || echo "nothing new to commit"
+          git push origin HEAD:frames
+
+      - name: What is public now
+        run: find "repo/${{ inputs.folder }}" -type f | sort
