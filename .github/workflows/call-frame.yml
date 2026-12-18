@@ -111,6 +111,9 @@ jobs:
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           ref: ${{ inputs.ref || 'bump117' }}
 
+      - name: Record the commit this run built
+        run: git rev-parse HEAD > commit.txt
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
