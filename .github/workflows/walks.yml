@@ -33,7 +33,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ci/walks
+          ref: bump117
 
       - uses: actions/setup-java@v4
         with:
@@ -236,7 +236,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ci/walks
+          ref: bump117
 
       - name: Make room for the emulator
         run: |
@@ -333,7 +333,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ci/walks
+          ref: bump117
 
       - name: Make room for the emulator
         run: |
@@ -465,7 +465,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ci/walks
+          ref: bump117
 
       - name: Make room for the emulator
         run: |
@@ -597,7 +597,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ci/walks
+          ref: bump117
 
       - name: Make room for the emulator
         run: |
@@ -694,4 +694,3 @@ jobs:
             activities.txt
           if-no-files-found: warn
           retention-days: 2
-
