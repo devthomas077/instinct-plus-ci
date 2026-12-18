@@ -12,6 +12,9 @@ on:
         required: false
         default: 'bump117'
 
+permissions:
+  contents: write
+
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -167,3 +170,32 @@ jobs:
           path: |
             InstinctPlus-*.apk
             build-release.log
+
+      # The workflow used to stop at an artifact: a file in a run that expires, moved to the relay
+      # store by hand. This publishes it as a release asset instead, so the link names the version it
+      # carries and the sha256 in the notes is the one the build printed.
+      - name: Publish the APK as a prerelease asset
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          FILE=$(ls InstinctPlus-*.apk | head -1)
+          VER=${FILE#InstinctPlus-}
+          VER=${VER%.apk}
+          # InstinctPlus-<versionName>-<versionCode>.apk -> apk-v<versionName>-vc<versionCode>
+          BASE=${VER%-*}
+          VC=${VER##*-}
+          TAG="apk-v${BASE}-vc${VC}"
+          SHA=$(sha256sum "$FILE" | cut -d' ' -f1)
+          echo "tag=${TAG}"
+          echo "sha256=${SHA}"
+          NOTES="Release APK ${BASE} (vc${VC}), built from ${GITHUB_SHA:0:7}. sha256: ${SHA}"
+          # A prerelease, and never "latest": this is his phone's build, not a published product.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$FILE" --title "$FILE" --notes "$NOTES" --prerelease --latest=false
+          fi
+          echo "ASSET: https://github.com/devthomas077/instinct-plus-ci/releases/download/${TAG}/${FILE}"
