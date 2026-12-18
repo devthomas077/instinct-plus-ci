@@ -11,6 +11,14 @@ on:
         description: 'Branch of devthomas077/instinct-plus-native to build'
         required: false
         default: 'bump117'
+      publish:
+        # The gate and the build run on every dispatch; publishing is the delivery step and it is
+        # the only one that puts a file behind a link somebody else may already hold. Off for a
+        # branch run that is only proving the gate.
+        description: 'Publish the APK as a release asset (false = gate and build only)'
+        required: false
+        type: boolean
+        default: true
       skip_tests:
         # The gate is not removed: it stays, it runs by default, and skipping it is a visible,
         # recorded choice made per dispatch. Set only when the emulator suite is broken for a
@@ -230,7 +238,7 @@ jobs:
       # store by hand. This publishes it as a release asset instead, so the link names the version it
       # carries and the sha256 in the notes is the one the build printed.
       - name: Publish the APK as a prerelease asset
-        if: success()
+        if: ${{ success() && inputs.publish != false }}
         env:
           GH_TOKEN: ${{ github.token }}
           # The checkout in this job is instinct-plus-native, so `gh` would aim at that repo and
@@ -257,10 +265,13 @@ jobs:
             Built without the emulator gate: skip_tests was set on this dispatch."
           fi
           # A prerelease, and never "latest": this is his phone's build, not a published product.
+          # A tag that is already published is never replaced. `gh release upload --clobber` used to
+          # swap the file behind a link somebody already held: run 50378992729 replaced the asset of
+          # apk-v1.67.11-vc123, the tag the phone's link points at, without anything saying so. A new
+          # build means a new versionCode and a new tag; anything else is an error.
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "$FILE" --clobber
-            gh release edit "$TAG" --notes "$NOTES"
-          else
-            gh release create "$TAG" "$FILE" --title "$FILE" --notes "$NOTES" --prerelease --latest=false
+            echo "::error::release ${TAG} already exists and is never replaced; bump versionCode and publish under a new tag"
+            exit 1
           fi
+          gh release create "$TAG" "$FILE" --title "$FILE" --notes "$NOTES" --prerelease --latest=false
           echo "ASSET: https://github.com/devthomas077/instinct-plus-ci/releases/download/${TAG}/${FILE}"
