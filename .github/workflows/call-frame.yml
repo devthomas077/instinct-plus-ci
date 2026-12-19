@@ -187,6 +187,13 @@ jobs:
             # action runs every line as its own `sh -c`: a multi-line `for` dies with
             # "Syntax error: end of file unexpected" (run 50304325173).
             for c in normal long code empty; do echo "== skin state $c"; adb shell am instrument -w -r -e class com.thomas0maged.relay.SkinStatesTest#everyLookHoldsTheFourStates -e case "$c" com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner >> instrument.txt 2>&1 || true; done
+            # The design-system frames: every skin in both languages, the appearance picker, and the
+            # classic sidebar. They run last, in their own process and their own log, because they
+            # relaunch the app and change skin and language: appending them to instrument.txt would
+            # put their failures into the pass/fail gate the existing classes own, and running them
+            # earlier would leave a different skin loaded for the state runs above.
+            adb shell am instrument -w -r -e class com.thomas0maged.relay.DsSkinsTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > ds-instrument.txt 2>&1 || true
+            echo "== design-system frames"; tail -5 ds-instrument.txt
             cat instrument.txt
             mkdir -p frames
             adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots frames/ || true
@@ -277,6 +284,7 @@ jobs:
           path: |
             frames/**
             instrument.txt
+            ds-instrument.txt
             logcat.txt
             commit.txt
             build.log
