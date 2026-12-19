@@ -37,7 +37,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Gate: commit under test
+      - name: "Gate: commit under test"
         env:
           EXPECTED_SHA: ${{ inputs.sha }}
           REF: ${{ inputs.ref || 'bump117' }}
