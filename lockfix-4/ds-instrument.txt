@@ -1,0 +1,149 @@
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+com.thomas0maged.relay.DsSkinsTest:
+INSTRUMENTATION_STATUS: test=classicSidebarBothLanguages
+INSTRUMENTATION_STATUS_CODE: 1
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: no drawer control on the classic chat (ar)
+	at com.thomas0maged.relay.DsSkinsTest.classicSidebarBothLanguages(DsSkinsTest.kt:391)
+
+INSTRUMENTATION_STATUS: stream=
+Error in classicSidebarBothLanguages(com.thomas0maged.relay.DsSkinsTest):
+java.lang.AssertionError: no drawer control on the classic chat (ar)
+	at com.thomas0maged.relay.DsSkinsTest.classicSidebarBothLanguages(DsSkinsTest.kt:391)
+
+INSTRUMENTATION_STATUS: test=classicSidebarBothLanguages
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=threeSkinsInBothLanguages
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=threeSkinsInBothLanguages
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=theLockPathItselfShowsTheGate
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=theLockPathItselfShowsTheGate
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=lockingKeepsThePin
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=lockingKeepsThePin
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=lockRowHitArea
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: could not bring «Lock the app» into view while on the settings screen
+	at com.thomas0maged.relay.DsSkinsTest.scrollIntoView(DsSkinsTest.kt:139)
+	at com.thomas0maged.relay.DsSkinsTest.lockRowHitArea(DsSkinsTest.kt:484)
+
+INSTRUMENTATION_STATUS: stream=
+Error in lockRowHitArea(com.thomas0maged.relay.DsSkinsTest):
+java.lang.AssertionError: could not bring «Lock the app» into view while on the settings screen
+	at com.thomas0maged.relay.DsSkinsTest.scrollIntoView(DsSkinsTest.kt:139)
+	at com.thomas0maged.relay.DsSkinsTest.lockRowHitArea(DsSkinsTest.kt:484)
+
+INSTRUMENTATION_STATUS: test=lockRowHitArea
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=defaultSkinConversation
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=defaultSkinConversation
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=forgettingThePinClearsItAndAsksForANewOne
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=forgettingThePinClearsItAndAsksForANewOne
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=settingsScrolledToTheLookGroup
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=settingsScrolledToTheLookGroup
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 294.504
+There were 2 failures:
+1) classicSidebarBothLanguages(com.thomas0maged.relay.DsSkinsTest)
+java.lang.AssertionError: no drawer control on the classic chat (ar)
+	at com.thomas0maged.relay.DsSkinsTest.classicSidebarBothLanguages(DsSkinsTest.kt:391)
+2) lockRowHitArea(com.thomas0maged.relay.DsSkinsTest)
+java.lang.AssertionError: could not bring «Lock the app» into view while on the settings screen
+	at com.thomas0maged.relay.DsSkinsTest.scrollIntoView(DsSkinsTest.kt:139)
+	at com.thomas0maged.relay.DsSkinsTest.lockRowHitArea(DsSkinsTest.kt:484)
+
+FAILURES!!!
+Tests run: 8,  Failures: 2
+
+
+INSTRUMENTATION_CODE: -1
