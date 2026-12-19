@@ -37,7 +37,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Check the commit under test
+      - name: Gate: commit under test
         env:
           EXPECTED_SHA: ${{ inputs.sha }}
           REF: ${{ inputs.ref || 'bump117' }}
@@ -58,7 +58,10 @@ jobs:
           fi
           echo "$HEAD_SHA" > commit.txt
           if ! same "$HEAD_SHA" "$EXPECTED_SHA"; then
-            echo "::error::this run built $HEAD_SHA, not the expected $EXPECTED_SHA"
+            # A red run has to name its own cause. This gate refuses the run before the build
+            # starts, and for an hour it was read as "the code does not compile": nothing was
+            # built at all, so nothing was learned about the code (main, 19 Dec).
+            echo "::error::rejected by gate - nothing was built: the checkout is $HEAD_SHA, the dispatch asked for $EXPECTED_SHA. This says nothing about whether the code compiles."
             exit 1
           fi
 
@@ -302,3 +305,4 @@ jobs:
             logcat.txt
             commit.txt
             build.log
+
