@@ -196,7 +196,7 @@ jobs:
             # Five lines printed the FAILURES header and the count and nothing else, so a run could
             # report "2 failures" with no name attached to either (run 50434276508). Print the names
             # and their assertion messages, and the count, every time.
-            echo "== design-system frames"; tail -60 ds-instrument.txt; grep -E "FAILURES|AssertionError|^[0-9]+\) " ds-instrument.txt || true
+            echo "== design-system frames"; tail -60 ds-instrument.txt; grep -E "FAILURES|AssertionError|^[0-9]+\) " ds-instrument.txt || true; grep -A 30 "^SCREEN " ds-instrument.txt | head -140 || true
             cat instrument.txt
             mkdir -p frames
             adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots frames/ || true
