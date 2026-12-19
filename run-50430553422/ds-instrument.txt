@@ -1,0 +1,106 @@
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=
+com.thomas0maged.relay.DsSkinsTest:
+INSTRUMENTATION_STATUS: test=classicSidebarBothLanguages
+INSTRUMENTATION_STATUS_CODE: 1
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: the drawer did not open (en): no «Sections»
+	at com.thomas0maged.relay.DsSkinsTest.classicSidebarBothLanguages(DsSkinsTest.kt:385)
+
+INSTRUMENTATION_STATUS: stream=
+Error in classicSidebarBothLanguages(com.thomas0maged.relay.DsSkinsTest):
+java.lang.AssertionError: the drawer did not open (en): no «Sections»
+	at com.thomas0maged.relay.DsSkinsTest.classicSidebarBothLanguages(DsSkinsTest.kt:385)
+
+INSTRUMENTATION_STATUS: test=classicSidebarBothLanguages
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=threeSkinsInBothLanguages
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=threeSkinsInBothLanguages
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=defaultSkinConversation
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: nothing on screen to tap: «Settings» while on the Muse chat
+	at com.thomas0maged.relay.DsSkinsTest.tapOrFail(DsSkinsTest.kt:140)
+	at com.thomas0maged.relay.DsSkinsTest.defaultSkinConversation(DsSkinsTest.kt:329)
+
+INSTRUMENTATION_STATUS: stream=
+Error in defaultSkinConversation(com.thomas0maged.relay.DsSkinsTest):
+java.lang.AssertionError: nothing on screen to tap: «Settings» while on the Muse chat
+	at com.thomas0maged.relay.DsSkinsTest.tapOrFail(DsSkinsTest.kt:140)
+	at com.thomas0maged.relay.DsSkinsTest.defaultSkinConversation(DsSkinsTest.kt:329)
+
+INSTRUMENTATION_STATUS: test=defaultSkinConversation
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=settingsScrolledToTheLookGroup
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: nothing on screen to tap: «Settings» while on the Muse chat
+	at com.thomas0maged.relay.DsSkinsTest.tapOrFail(DsSkinsTest.kt:140)
+	at com.thomas0maged.relay.DsSkinsTest.settingsScrolledToTheLookGroup(DsSkinsTest.kt:349)
+
+INSTRUMENTATION_STATUS: stream=
+Error in settingsScrolledToTheLookGroup(com.thomas0maged.relay.DsSkinsTest):
+java.lang.AssertionError: nothing on screen to tap: «Settings» while on the Muse chat
+	at com.thomas0maged.relay.DsSkinsTest.tapOrFail(DsSkinsTest.kt:140)
+	at com.thomas0maged.relay.DsSkinsTest.settingsScrolledToTheLookGroup(DsSkinsTest.kt:349)
+
+INSTRUMENTATION_STATUS: test=settingsScrolledToTheLookGroup
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 180.699
+There were 3 failures:
+1) classicSidebarBothLanguages(com.thomas0maged.relay.DsSkinsTest)
+java.lang.AssertionError: the drawer did not open (en): no «Sections»
+	at com.thomas0maged.relay.DsSkinsTest.classicSidebarBothLanguages(DsSkinsTest.kt:385)
+2) defaultSkinConversation(com.thomas0maged.relay.DsSkinsTest)
+java.lang.AssertionError: nothing on screen to tap: «Settings» while on the Muse chat
+	at com.thomas0maged.relay.DsSkinsTest.tapOrFail(DsSkinsTest.kt:140)
+	at com.thomas0maged.relay.DsSkinsTest.defaultSkinConversation(DsSkinsTest.kt:329)
+3) settingsScrolledToTheLookGroup(com.thomas0maged.relay.DsSkinsTest)
+java.lang.AssertionError: nothing on screen to tap: «Settings» while on the Muse chat
+	at com.thomas0maged.relay.DsSkinsTest.tapOrFail(DsSkinsTest.kt:140)
+	at com.thomas0maged.relay.DsSkinsTest.settingsScrolledToTheLookGroup(DsSkinsTest.kt:349)
+
+FAILURES!!!
+Tests run: 4,  Failures: 3
+
+
+INSTRUMENTATION_CODE: -1
