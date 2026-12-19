@@ -1,0 +1,104 @@
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=
+com.thomas0maged.relay.DsSkinsTest:
+INSTRUMENTATION_STATUS: test=classicSidebarBothLanguages
+INSTRUMENTATION_STATUS_CODE: 1
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: no drawer control on the classic chat (ar)
+	at com.thomas0maged.relay.DsSkinsTest.classicSidebarBothLanguages(DsSkinsTest.kt:391)
+
+INSTRUMENTATION_STATUS: stream=
+Error in classicSidebarBothLanguages(com.thomas0maged.relay.DsSkinsTest):
+java.lang.AssertionError: no drawer control on the classic chat (ar)
+	at com.thomas0maged.relay.DsSkinsTest.classicSidebarBothLanguages(DsSkinsTest.kt:391)
+
+INSTRUMENTATION_STATUS: test=classicSidebarBothLanguages
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=threeSkinsInBothLanguages
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=threeSkinsInBothLanguages
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=lockingKeepsThePin
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: after «Lock the app» the gate never asked for the PIN (pin_before=true pin_after=true create_shown=false row_bounds=Rect(64, 1112 - 656, 1260))
+	at com.thomas0maged.relay.DsSkinsTest.lockingKeepsThePin(DsSkinsTest.kt:504)
+
+INSTRUMENTATION_STATUS: stream=
+Error in lockingKeepsThePin(com.thomas0maged.relay.DsSkinsTest):
+java.lang.AssertionError: after «Lock the app» the gate never asked for the PIN (pin_before=true pin_after=true create_shown=false row_bounds=Rect(64, 1112 - 656, 1260))
+	at com.thomas0maged.relay.DsSkinsTest.lockingKeepsThePin(DsSkinsTest.kt:504)
+
+INSTRUMENTATION_STATUS: test=lockingKeepsThePin
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=defaultSkinConversation
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=defaultSkinConversation
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=settingsScrolledToTheLookGroup
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.DsSkinsTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=settingsScrolledToTheLookGroup
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 288.206
+There were 2 failures:
+1) classicSidebarBothLanguages(com.thomas0maged.relay.DsSkinsTest)
+java.lang.AssertionError: no drawer control on the classic chat (ar)
+	at com.thomas0maged.relay.DsSkinsTest.classicSidebarBothLanguages(DsSkinsTest.kt:391)
+2) lockingKeepsThePin(com.thomas0maged.relay.DsSkinsTest)
+java.lang.AssertionError: after «Lock the app» the gate never asked for the PIN (pin_before=true pin_after=true create_shown=false row_bounds=Rect(64, 1112 - 656, 1260))
+	at com.thomas0maged.relay.DsSkinsTest.lockingKeepsThePin(DsSkinsTest.kt:504)
+
+FAILURES!!!
+Tests run: 5,  Failures: 2
+
+
+INSTRUMENTATION_CODE: -1
