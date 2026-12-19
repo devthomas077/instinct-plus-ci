@@ -171,6 +171,7 @@ jobs:
           # The room link the agents page needs. It is a secret, handed to this step only: it never
           # reaches the tree and never reaches a published APK.
           RELAY_LOG_ROOM: ${{ secrets.DEMO_LINK }}
+          DEMO_LINK: ${{ secrets.DEMO_LINK }}
         with:
           api-level: 33
           target: default
@@ -199,6 +200,7 @@ jobs:
             # relaunch the app and change skin and language: appending them to instrument.txt would
             # put their failures into the pass/fail gate the existing classes own, and running them
             # earlier would leave a different skin loaded for the state runs above.
+            for n in DEMO_LINK RELAY_LOG_ROOM; do v=$(eval echo \$$n); s=empty; if [ -n "$v" ]; then if printf '%s' "$v" | grep -Eq '^https?://[^/]+/r/[A-Za-z0-9_-]{8,64}/?$'; then s=r; elif printf '%s' "$v" | grep -Eq '^https?://[^/]+/b/[A-Za-z0-9_-]{8,64}/?$'; then s=b; else s=other; fi; fi; echo "SECRET-SHAPE $n: shape=$s"; done
             adb shell am instrument -w -r -e class com.thomas0maged.relay.DsSkinsTest $( [ -n "$RELAY_LOG_ROOM" ] && printf -- "-e maqar_link %s" "$RELAY_LOG_ROOM" ) com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > ds-instrument.txt 2>&1 || true
             # Five lines printed the FAILURES header and the count and nothing else, so a run could
             # report "2 failures" with no name attached to either (run 50434276508). Print the names
