@@ -193,7 +193,10 @@ jobs:
             # put their failures into the pass/fail gate the existing classes own, and running them
             # earlier would leave a different skin loaded for the state runs above.
             adb shell am instrument -w -r -e class com.thomas0maged.relay.DsSkinsTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > ds-instrument.txt 2>&1 || true
-            echo "== design-system frames"; tail -5 ds-instrument.txt
+            # Five lines printed the FAILURES header and the count and nothing else, so a run could
+            # report "2 failures" with no name attached to either (run 50434276508). Print the names
+            # and their assertion messages, and the count, every time.
+            echo "== design-system frames"; tail -60 ds-instrument.txt; grep -E "FAILURES|AssertionError|^[0-9]+\) " ds-instrument.txt || true
             cat instrument.txt
             mkdir -p frames
             adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots frames/ || true
