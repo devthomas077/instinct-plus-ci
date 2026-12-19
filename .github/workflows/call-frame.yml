@@ -167,6 +167,10 @@ jobs:
 
       - name: Open the call screen and photograph it
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # The room link the agents page needs. It is a secret, handed to this step only: it never
+          # reaches the tree and never reaches a published APK.
+          RELAY_LOG_ROOM: ${{ secrets.DEMO_LINK }}
         with:
           api-level: 33
           target: default
@@ -195,7 +199,7 @@ jobs:
             # relaunch the app and change skin and language: appending them to instrument.txt would
             # put their failures into the pass/fail gate the existing classes own, and running them
             # earlier would leave a different skin loaded for the state runs above.
-            adb shell am instrument -w -r -e class com.thomas0maged.relay.DsSkinsTest -e maqar_link "$RELAY_LOG_ROOM" com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > ds-instrument.txt 2>&1 || true
+            adb shell am instrument -w -r -e class com.thomas0maged.relay.DsSkinsTest $( [ -n "$RELAY_LOG_ROOM" ] && printf -- "-e maqar_link %s" "$RELAY_LOG_ROOM" ) com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > ds-instrument.txt 2>&1 || true
             # Five lines printed the FAILURES header and the count and nothing else, so a run could
             # report "2 failures" with no name attached to either (run 50434276508). Print the names
             # and their assertion messages, and the count, every time.
