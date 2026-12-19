@@ -255,29 +255,40 @@ jobs:
       - name: The tests must actually pass
         run: |
           set -e
-          # `am instrument` runs with `|| true` on purpose: the frames and the log must be uploaded
-          # before the job goes red, or a failing run teaches nothing. This step is what makes the
-          # failure count - run 50270019076 was green with `Tests run: 12, Failures: 2`.
-          # Four instrumentation runs now (the main one plus one per skin state), so every
-          # `Tests run` line counts. Reading only the last one would report the last state's
-          # single test and call the run clean.
-          # A green `am instrument` prints `OK (N tests)`, not `Tests run: N, Failures: 0` - the
-          # `Tests run` line only appears inside a FAILURES block. Reading only that line made run
-          # 50310772516 red while the log said `OK (11 tests)` and `OK (1 test)` four times.
-          runs=$(grep -E "^Tests run:" instrument.txt || true)
-          oks=$(grep -cE "^OK \([0-9]+ test" instrument.txt || true)
-          echo "TESTS: ok-lines=$oks $(echo "$runs" | tr '\n' '|')"
-          if [ -z "$runs" ] && [ "$oks" = "0" ]; then
-            echo "::error::neither an 'OK (N tests)' line nor a 'Tests run' line - the run reported nothing"
+          # Every `am instrument` call in this job writes its own file: instrument.txt for the call
+          # and chat classes, ds-instrument.txt for the design-system walk. This step used to read
+          # instrument.txt alone, so a run with three failures in DsSkinsTest reported success -
+          # 50470143465: run success, ds-instrument "Tests run: 8, Failures: 3", and the step named
+          # "The tests must actually pass" passed. Every file is read now, and any FAILURES block
+          # fails the job. A green `am instrument` prints `OK (N tests)`, so a file with neither an
+          # OK line nor a Tests-run line is a file that reported nothing, which also fails.
+          files=$(ls *instrument.txt 2>/dev/null || true)
+          echo "TESTS: files=$(echo $files | tr '\n' ' ')"
+          if [ -z "$files" ]; then
+            echo "::error::no *instrument.txt was written, so nothing was checked"
             exit 1
           fi
-          fails=$(echo "$runs" | sed -E 's/.*Failures: *([0-9]+).*/\1/' | awk '{s+=$1} END {print s+0}')
-          if [ "$fails" != "0" ]; then
-            echo "::error::$fails test(s) failed"
-            grep -A3 -E "^[0-9]+\) " instrument.txt || true
+          bad=0
+          for f in $files; do
+            runs=$(grep -E "^Tests run:" "$f" || true)
+            oks=$(grep -cE "^OK \([0-9]+ test" "$f" || true)
+            echo "TESTS $f ok-lines=$oks $(echo "$runs" | tr '\n' '|')"
+            if [ -z "$runs" ] && [ "$oks" = "0" ]; then
+              echo "::error::$f reported neither an 'OK (N tests)' line nor a 'Tests run' line"
+              bad=$((bad + 1))
+              continue
+            fi
+            if grep -q "FAILURES!!!" "$f"; then
+              echo "::error::$f reports FAILURES"
+              grep -A3 -E "^[0-9]+\) " "$f" || true
+              bad=$((bad + 1))
+            fi
+          done
+          if [ "$bad" != "0" ]; then
+            echo "::error::$bad instrumentation file(s) failed"
             exit 1
           fi
-          echo "TESTS-PASS fails=0"
+          echo "TESTS-PASS files=$(echo $files | wc -w) fails=0"
 
       - name: Keep the frames and the instrumentation output
         if: always()
