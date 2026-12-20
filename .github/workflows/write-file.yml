@@ -1,0 +1,54 @@
+name: write-file
+# Writes one file into a repo and pushes it; base64 in, sha256 checked.
+on:
+  workflow_dispatch:
+    inputs:
+      repo:   {description: 'owner/name', required: true, default: 'devthomas077/instinct-plus-native'}
+      branch: {description: 'branch to push to', required: true, default: 'fix/vc126'}
+      path:   {description: 'path inside the repo', required: true, default: ''}
+      b64:    {description: 'file bytes, base64', required: true, default: ''}
+      sha256: {description: 'sha256 of the decoded bytes', required: true, default: ''}
+      msg:    {description: 'commit message', required: true, default: 'ci: write file'}
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Check out ${{ inputs.branch }}"
+        env:
+          KEY: ${{ secrets.CI_DEPLOY_KEY }}
+          REPO: ${{ inputs.repo }}
+          BR: ${{ inputs.branch }}
+        run: |
+          set -e
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/k && chmod 600 ~/.ssh/k
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/k -o StrictHostKeyChecking=no"
+          git clone --depth 1 --branch "$BR" "git@github.com:$REPO.git" w
+          cd w && git rev-parse HEAD
+      - name: "Write the file and prove the bytes"
+        env:
+          B64: ${{ inputs.b64 }}
+          WANT: ${{ inputs.sha256 }}
+          PATH_IN: ${{ inputs.path }}
+        run: |
+          set -e
+          mkdir -p "w/$(dirname "$PATH_IN")"
+          printf '%s' "$B64" | base64 -d > "w/$PATH_IN"
+          HAVE=$(sha256sum "w/$PATH_IN" | cut -d' ' -f1)
+          BYTES=$(wc -c < "w/$PATH_IN")
+          echo "WROTE $PATH_IN bytes=$BYTES sha256=$HAVE"
+          [ "$HAVE" = "$WANT" ] || { echo "::error::sha256 $HAVE != $WANT"; exit 1; }
+      - name: "Commit and push"
+        env:
+          KEY: ${{ secrets.CI_DEPLOY_KEY }}
+          BR: ${{ inputs.branch }}
+          MSG: ${{ inputs.msg }}
+          PATH_IN: ${{ inputs.path }}
+        run: |
+          set -e
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/k -o StrictHostKeyChecking=no"
+          cd w
+          git config user.name instinct-ci && git config user.email ci@thomas0maged.invalid
+          git add -A && git status --short && git diff --cached --stat
+          git commit -m "$MSG"
+          git push origin "HEAD:$BR"
+          echo "PUSHED $(git rev-parse HEAD)"
