@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Runs inside reactivecircus/android-emulator-runner's script step: adb and the
-# built APKs are already there. It photographs the restart walk, the cold start
-# and the Arabic walk, then reads the instrumentation output and fails on a
-# FAILURES!!! line. The emulator step never fails on its own, so this gate is the
-# only thing standing between a red walk and a green job.
+# built APKs are already there. It photographs the three chat walks and the eight
+# control walks, and prints, for each walk, the files it produced, so a frame can
+# be named from evidence instead of from a guess. The emulator step never fails on
+# its own, so the gate at the end is what turns a red walk into a red job.
 set -u
 adb shell wm size 720x1600
 adb shell wm density 320
@@ -15,25 +15,43 @@ adb reverse tcp:18971 tcp:18971
 LINK="${DEMO_LINK:-}"
 echo "LINK-LEN ${#LINK}"
 printf '%s' "$LINK" > link.txt
-one() {
-  adb shell am instrument -w -r -e class "com.thomas0maged.relay.NewChatFramesTest#$1" \
+RUN=com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner
+SHOTS=/sdcard/Android/data/com.thomas0maged.relay/files/shots
+mkdir -p frames/shots
+
+one() { # class#method, output file
+  adb shell am instrument -w -r -e class "com.thomas0maged.relay.$1" \
     $( [ -n "$LINK" ] && printf -- "-e maqar_link %s -e link %s" "$LINK" "$LINK" ) \
-    com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > "$2" 2>&1 || true
+    $RUN > "$2" 2>&1 || true
+  echo "== $1"
+  grep -aE "^Tests run:|^OK \(|FAILURES!!!" "$2" || true
 }
-one newChatSurvivesRestart nc-restart-instrument.txt
-adb shell am force-stop com.thomas0maged.relay
-sleep 3
-one newChatAfterColdStart nc-cold-instrument.txt
-one newChatArabic nc-ar-instrument.txt
-cat nc-restart-instrument.txt nc-ar-instrument.txt
-mkdir -p frames
-adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots frames/ || true
+
+list_shots() { adb shell ls "$SHOTS" 2>/dev/null | tr -d '\r' | sort; }
+
+echo "== NewChatFramesTest"
+one 'NewChatFramesTest#newChatSurvivesRestart' nc-restart-instrument.txt
+adb shell am force-stop com.thomas0maged.relay; sleep 3
+one 'NewChatFramesTest#newChatAfterColdStart' nc-cold-instrument.txt
+one 'NewChatFramesTest#newChatArabic' nc-ar-instrument.txt
+
+WALKS="tokenCounterShowsOnALongDraft emojiPickerOpensAndSearches slashListsTheTwoCommands messageMenuOffersTheActions theShareRowsBuildTheIntentTheyName theMaqarDrawsItselfAndTheBrowserDoorStillWorks fontsPickerShowsTheFacesAndAMixedLine theLocalModelsPageListsAllSixInBothLanguages"
+for m in $WALKS; do
+  BEFORE=$(list_shots)
+  one "WalkTest#$m" "walk-$m.txt"
+  AFTER=$(list_shots)
+  echo "PRODUCED-BY $m"
+  comm -13 <(echo "$BEFORE") <(echo "$AFTER") | sed 's/^/  /'
+done
+
+adb pull "$SHOTS" frames/shots/ || true
 adb logcat -d > logcat.txt || true
-ls -l frames
+echo "FRAMES-IN-RUN"
+ls -l frames/shots | tail -n +2 | awk '{print $5, $9}'
+
 bad=0
-for f in nc-restart-instrument.txt nc-cold-instrument.txt nc-ar-instrument.txt; do
-  if [ ! -f "$f" ]; then echo "::error::$f missing"; bad=$((bad+1)); continue; fi
-  grep -aE "^Tests run:|^OK \(" "$f" || true
+for f in nc-restart-instrument.txt nc-cold-instrument.txt nc-ar-instrument.txt walk-*.txt; do
+  [ -f "$f" ] || continue
   if grep -aq "FAILURES!!!" "$f"; then echo "::error::$f FAILURES"; bad=$((bad+1)); fi
 done
 if [ "$bad" != "0" ]; then echo "::error::$bad walk file(s) failed"; exit 1; fi
