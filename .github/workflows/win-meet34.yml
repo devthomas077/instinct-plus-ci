@@ -1,0 +1,228 @@
+name: win-meet34
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  meet:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: setup
+        shell: pwsh
+        timeout-minutes: 15
+        continue-on-error: true
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress | Out-Null }
+          ("ffmpeg=" + [bool](Get-Command ffmpeg -ErrorAction SilentlyContinue)) | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
+
+      - name: record-meet
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $log = @()
+          $ff = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+          New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\shots" | Out-Null
+          New-Item -ItemType Directory -Force C:\clips | Out-Null
+          try {
+            Add-Type -AssemblyName System.Windows.Forms
+            Add-Type -AssemblyName System.Drawing
+            Add-Type -AssemblyName UIAutomationClient
+            Add-Type -AssemblyName UIAutomationTypes
+            $cs = @(
+              'using System;',
+              'using System.Runtime.InteropServices;',
+              'public class M {',
+              '  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);',
+              '  [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint dx,uint dy,uint d,IntPtr e);',
+              '  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);',
+              '  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);',
+              '}'
+            )
+            Add-Type -TypeDefinition ($cs -join "`n")
+            function Snap([string]$name) {
+              try {
+                $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+                $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+                $g = [System.Drawing.Graphics]::FromImage($bmp)
+                $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+                $bmp.Save("$env:GITHUB_WORKSPACE\shots\$name.png")
+                $g.Dispose(); $bmp.Dispose()
+              } catch { $script:log += "snapERR:$name" }
+            }
+            function Move-To([int]$x,[int]$y) {
+              $sx=[System.Windows.Forms.Cursor]::Position.X; $sy=[System.Windows.Forms.Cursor]::Position.Y
+              for ($i=1; $i -le 12; $i++) { [M]::SetCursorPos([int]($sx+($x-$sx)*$i/12),[int]($sy+($y-$sy)*$i/12)); Start-Sleep -Milliseconds 25 }
+            }
+            function Click-At([int]$x,[int]$y) {
+              Move-To $x $y; Start-Sleep -Milliseconds 200
+              [M]::mouse_event(0x02,0,0,0,[IntPtr]::Zero); Start-Sleep -Milliseconds 60
+              [M]::mouse_event(0x04,0,0,0,[IntPtr]::Zero)
+              Start-Sleep -Milliseconds 400
+            }
+            function Find-Name($root,[string]$name) {
+              $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty,$name)
+              return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$c)
+            }
+            function Click-El($el) {
+              $nm = $el.Current.Name
+              try {
+                $pat = $null
+                if ($el.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pat)) { $pat.Invoke(); Start-Sleep -Milliseconds 500; return "invoke:'$nm'" }
+              } catch { }
+              $r=$el.Current.BoundingRectangle
+              if ($r.Width -le 0) { return "no-rect:'$nm'" }
+              Click-At ([int]($r.X+$r.Width/2)) ([int]($r.Y+$r.Height/2))
+              return "click:'$nm'"
+            }
+            function Click-Name($root,[string]$name) {
+              $el = Find-Name $root $name
+              if ($el) { return (Click-El $el) } else { return "miss:'$name'" }
+            }
+            function Click-Any($root,[string[]]$names) {
+              foreach ($n in $names) { $el = Find-Name $root $n; if ($el) { return (Click-El $el) } }
+              return "missall"
+            }
+            $root = [System.Windows.Automation.AutomationElement]::RootElement
+            $cs = @(
+              'using System;',
+              'using System.Runtime.InteropServices;',
+              'public class DM {',
+              '  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Ansi)] public struct DEVMODE {',
+              '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmDeviceName;',
+              '    public short dmSpecVersion; public short dmDriverVersion; public short dmSize; public short dmDriverExtra;',
+              '    public int dmFields; public int dmPositionX; public int dmPositionY; public int dmDisplayOrientation;',
+              '    public int dmDisplayFixedOutput; public short dmColor; public short dmDuplex; public short dmYResolution;',
+              '    public short dmTTOption; public short dmCollate;',
+              '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmFormName;',
+              '    public short dmLogPixels; public int dmBitsPerPel; public int dmPelsWidth; public int dmPelsHeight;',
+              '    public int dmDisplayFlags; public int dmDisplayFrequency; public int dmICMMethod; public int dmICMIntent;',
+              '    public int dmMediaType; public int dmDitherType; public int dmReserved1; public int dmReserved2;',
+              '    public int dmPanningWidth; public int dmPanningHeight;',
+              '  }',
+              '  [DllImport("user32.dll", CharSet=CharSet.Ansi)] public static extern int ChangeDisplaySettings(ref DEVMODE dm, int flags);',
+              '}'
+            )
+            Add-Type -TypeDefinition ($cs -join "`n")
+            $m = New-Object DM+DEVMODE
+            $m.dmSize = [System.Runtime.InteropServices.Marshal]::SizeOf($m)
+            $m.dmPelsWidth = 1920; $m.dmPelsHeight = 1080
+            $m.dmBitsPerPel = 32; $m.dmDisplayFrequency = 0
+            $m.dmFields = 0x80000 -bor 0x100000 -bor 0x40000
+            $script:log += "res=" + [DM]::ChangeDisplaySettings([ref]$m, 0)
+            # a plain notepad window to share
+            Start-Process notepad -PassThru | Out-Null
+            Start-Sleep -Seconds 3
+            [System.Windows.Forms.SendKeys]::SendWait('Step 8 share screen test')
+            Start-Sleep -Milliseconds 800
+            # open Meet as a guest, no sign in
+            $cands = @(
+              "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
+              "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+              "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe",
+              "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+            )
+            $br = $null
+            foreach ($c in $cands) { if (Test-Path $c) { $br = $c; break } }
+            if (-not $br) { $br = (Get-ChildItem 'C:\Program Files*' -Recurse -Filter chrome.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }
+            $script:log += "browser=$br"
+            if ($br) {
+              Start-Process $br -ArgumentList '--incognito','--force-renderer-accessibility','--no-first-run','--no-default-browser-check','--disable-features=Translate','--new-window','--window-size=1600,900','--window-position=0,0','https://meet.google.com/tko-rdrt-xga'
+            }
+            Start-Sleep -Seconds 28
+            Snap 'm01-page'
+            $script:log += (Click-Any $root @('Not now','No thanks','Dismiss'))
+            Start-Sleep -Seconds 2
+            Snap 'm02-afterpopup'
+            $script:log += (Click-Any $root @('Continue as guest','Continue as Guest'))
+            Start-Sleep -Seconds 6
+            Snap 'm02b-guest'
+            # type the guest name
+            $nm = Find-Name $root 'Your name'
+            if ($nm) { $script:log += (Click-El $nm); Start-Sleep -Milliseconds 700; [System.Windows.Forms.SendKeys]::SendWait('Thomas') } else {
+              $script:log += 'noname'
+              Click-At 800 500
+              Start-Sleep -Milliseconds 600
+              foreach ($k in 1..6) { [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 400 }
+              [System.Windows.Forms.SendKeys]::SendWait('Thomas')
+            }
+            Start-Sleep -Milliseconds 800
+            Snap 'm03-name'
+            $script:log += (Click-Any $root @('Ask to join','Join now','Join'))
+            Start-Sleep -Seconds 3
+            Snap 'm04-asked'
+            # start ONE continuous recording
+            $script:rec = Start-Process -FilePath $ff -ArgumentList @('-y','-nostdin','-f','gdigrab','-framerate','25','-draw_mouse','1','-i','desktop','-t','300','-c:v','libx264','-pix_fmt','yuv420p','-preset','veryfast','-crf','14','C:\clips\meet-run.mp4') -PassThru
+            Start-Sleep -Milliseconds 900
+            try { $h = (Get-Process -Id $script:rec.Id).MainWindowHandle; if ($h -ne 0) { [M]::SetWindowPos($h, [IntPtr]::Zero, -3000, -3000, 0, 0, 0x0001 -bor 0x0004) } } catch { }
+            $script:log += 'rec-started'
+            # wait for admission
+            $joined = $false
+            for ($i=0; $i -lt 60; $i++) {
+              Start-Sleep -Seconds 3
+              if ((Find-Name $root 'Leave call') -or (Find-Name $root 'Raise hand') -or (Find-Name $root 'Raise Hand')) { $joined = $true; break }
+            }
+            $script:log += "joined=$joined"
+            Snap 'm05-joined'
+            # step 6: raise hand
+            $script:log += (Click-Any $root @('Raise hand','Raise Hand'))
+            Start-Sleep -Seconds 2
+            Snap 'm06-raisehand'
+            # step 7: in call messages
+            $script:log += (Click-Any $root @('Send a message to everyone','Chat with everyone','In-call messages','Chat'))
+            Start-Sleep -Seconds 3
+            Snap 'm07-chatopen'
+            [System.Windows.Forms.SendKeys]::SendWait('hello')
+            Start-Sleep -Milliseconds 900
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Seconds 2
+            Snap 'm08-messagesent'
+            # step 8: share a window
+            $script:log += (Click-Any $root @('Present now','Share screen','Present'))
+            Start-Sleep -Seconds 3
+            Snap 'm09-presentmenu'
+            $script:log += (Click-Any $root @('A window','Window'))
+            Start-Sleep -Seconds 3
+            Snap 'm10-windowlist'
+            $script:log += (Click-Any $root @('Step 8 share screen test - Notepad','Notepad'))
+            Start-Sleep -Seconds 2
+            $script:log += (Click-Any $root @('Share'))
+            Start-Sleep -Seconds 5
+            Snap 'm11-sharing'
+            # step 9: stop presenting
+            $script:log += (Click-Any $root @('Stop presenting','Stop sharing','Stop'))
+            Start-Sleep -Seconds 3
+            Snap 'm12-stopped'
+            if ($script:rec) { $script:rec | Wait-Process -Timeout 340 -ErrorAction SilentlyContinue; if (-not $script:rec.HasExited) { $script:rec.Kill() } }
+            $f = Get-Item 'C:\clips\meet-run.mp4' -ErrorAction SilentlyContinue
+            if ($f) { $script:log += "video=$($f.Length)B" }
+          } catch { $script:log += "ERR=$($_.Exception.Message)" }
+          ($script:log -join ' ') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
+
+      - name: commit
+        if: always()
+        shell: pwsh
+        timeout-minutes: 8
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@local'
+          git config user.name 'ci'
+          New-Item -ItemType Directory -Force out | Out-Null
+          if (Test-Path C:\clips\meet-run.mp4) { Copy-Item C:\clips\meet-run.mp4 'out\meet-run.mp4' -Force }
+          New-Item -ItemType Directory -Force shots | Out-Null
+          Copy-Item "$env:GITHUB_WORKSPACE\shots\*.png" "shots\" -ErrorAction SilentlyContinue
+          git add out shots
+          git commit -m "meet34 [skip ci]" 2>&1 | Out-String
+          for ($i=0; $i -lt 5; $i++) {
+            git pull --rebase origin main 2>&1 | Out-String
+            git push 2>&1 | Out-String
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 4
+          }
+          exit 0
