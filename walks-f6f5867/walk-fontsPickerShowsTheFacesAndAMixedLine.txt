@@ -1,0 +1,47 @@
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.WalkTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.thomas0maged.relay.WalkTest:
+INSTRUMENTATION_STATUS: test=fontsPickerShowsTheFacesAndAMixedLine
+INSTRUMENTATION_STATUS_CODE: 1
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.WalkTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: chat header did not appear within 60000ms (waited 61330ms) (looked for «☰»)
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.thomas0maged.relay.WalkTest.waitFor(WalkTest.kt:190)
+	at com.thomas0maged.relay.WalkTest.ensureChat(WalkTest.kt:209)
+	at com.thomas0maged.relay.WalkTest.fontsPickerShowsTheFacesAndAMixedLine(WalkTest.kt:3037)
+
+INSTRUMENTATION_STATUS: stream=
+Error in fontsPickerShowsTheFacesAndAMixedLine(com.thomas0maged.relay.WalkTest):
+java.lang.AssertionError: chat header did not appear within 60000ms (waited 61330ms) (looked for «☰»)
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.thomas0maged.relay.WalkTest.waitFor(WalkTest.kt:190)
+	at com.thomas0maged.relay.WalkTest.ensureChat(WalkTest.kt:209)
+	at com.thomas0maged.relay.WalkTest.fontsPickerShowsTheFacesAndAMixedLine(WalkTest.kt:3037)
+
+INSTRUMENTATION_STATUS: test=fontsPickerShowsTheFacesAndAMixedLine
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 63.213
+There was 1 failure:
+1) fontsPickerShowsTheFacesAndAMixedLine(com.thomas0maged.relay.WalkTest)
+java.lang.AssertionError: chat header did not appear within 60000ms (waited 61330ms) (looked for «☰»)
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.thomas0maged.relay.WalkTest.waitFor(WalkTest.kt:190)
+	at com.thomas0maged.relay.WalkTest.ensureChat(WalkTest.kt:209)
+	at com.thomas0maged.relay.WalkTest.fontsPickerShowsTheFacesAndAMixedLine(WalkTest.kt:3037)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1

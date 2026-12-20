@@ -1,0 +1,50 @@
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.WalkTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.thomas0maged.relay.WalkTest:
+INSTRUMENTATION_STATUS: test=theLocalModelsPageListsAllSixInBothLanguages
+INSTRUMENTATION_STATUS_CODE: 1
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.WalkTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: chat header did not appear within 60000ms (waited 61288ms) (looked for «☰»)
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.thomas0maged.relay.WalkTest.waitFor(WalkTest.kt:190)
+	at com.thomas0maged.relay.WalkTest.ensureChat(WalkTest.kt:209)
+	at com.thomas0maged.relay.WalkTest.openMore(WalkTest.kt:1778)
+	at com.thomas0maged.relay.WalkTest.theLocalModelsPageListsAllSixInBothLanguages(WalkTest.kt:5186)
+
+INSTRUMENTATION_STATUS: stream=
+Error in theLocalModelsPageListsAllSixInBothLanguages(com.thomas0maged.relay.WalkTest):
+java.lang.AssertionError: chat header did not appear within 60000ms (waited 61288ms) (looked for «☰»)
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.thomas0maged.relay.WalkTest.waitFor(WalkTest.kt:190)
+	at com.thomas0maged.relay.WalkTest.ensureChat(WalkTest.kt:209)
+	at com.thomas0maged.relay.WalkTest.openMore(WalkTest.kt:1778)
+	at com.thomas0maged.relay.WalkTest.theLocalModelsPageListsAllSixInBothLanguages(WalkTest.kt:5186)
+
+INSTRUMENTATION_STATUS: test=theLocalModelsPageListsAllSixInBothLanguages
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 65.611
+There was 1 failure:
+1) theLocalModelsPageListsAllSixInBothLanguages(com.thomas0maged.relay.WalkTest)
+java.lang.AssertionError: chat header did not appear within 60000ms (waited 61288ms) (looked for «☰»)
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.thomas0maged.relay.WalkTest.waitFor(WalkTest.kt:190)
+	at com.thomas0maged.relay.WalkTest.ensureChat(WalkTest.kt:209)
+	at com.thomas0maged.relay.WalkTest.openMore(WalkTest.kt:1778)
+	at com.thomas0maged.relay.WalkTest.theLocalModelsPageListsAllSixInBothLanguages(WalkTest.kt:5186)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
