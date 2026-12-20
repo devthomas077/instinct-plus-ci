@@ -25,7 +25,7 @@ one() { # class#method, output file
     $RUN > "$2" 2>&1 || true
   echo "== $1"
   grep -aE "^Tests run:|^OK \(|FAILURES!!!" "$2" || true
-  grep -a -A4 -E "^[0-9]+\) " "$2" | head -24 || true
+  grep -a -B3 -A6 -E "^[0-9]+\) " "$2" | head -30 || true
 }
 
 list_shots() { adb shell ls "$SHOTS" 2>/dev/null | tr -d '\r' | sort; }
@@ -49,6 +49,13 @@ adb pull "$SHOTS" frames/shots/ || true
 adb logcat -d > logcat.txt || true
 echo "FRAMES-IN-RUN"
 ls -l frames/shots | tail -n +2 | awk '{print $5, $9}'
+
+PASSED=0; FAILED=0
+for f in nc-restart-instrument.txt nc-cold-instrument.txt nc-ar-instrument.txt walk-*.txt; do
+  [ -f "$f" ] || continue
+  if grep -aq "FAILURES!!!" "$f"; then FAILED=$((FAILED+1)); else PASSED=$((PASSED+1)); fi
+done
+echo "WALK-SUMMARY passed=$PASSED failed=$FAILED"
 
 bad=0
 for f in nc-restart-instrument.txt nc-cold-instrument.txt nc-ar-instrument.txt walk-*.txt; do
