@@ -1,0 +1,361 @@
+name: win-record13
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rec:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: setup
+        shell: pwsh
+        timeout-minutes: 30
+        continue-on-error: true
+        run: |
+          $log = @()
+          try {
+            New-Item -ItemType Directory -Force C:\probe, C:\clips | Out-Null
+            $cs = @(
+              'using System;',
+              'using System.Runtime.InteropServices;',
+              'public class DM {',
+              '  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Ansi)] public struct DEVMODE {',
+              '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmDeviceName;',
+              '    public short dmSpecVersion; public short dmDriverVersion; public short dmSize; public short dmDriverExtra;',
+              '    public int dmFields; public int dmPositionX; public int dmPositionY; public int dmDisplayOrientation;',
+              '    public int dmDisplayFixedOutput; public short dmColor; public short dmDuplex; public short dmYResolution;',
+              '    public short dmTTOption; public short dmCollate;',
+              '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmFormName;',
+              '    public short dmLogPixels; public int dmBitsPerPel; public int dmPelsWidth; public int dmPelsHeight;',
+              '    public int dmDisplayFlags; public int dmDisplayFrequency; public int dmICMMethod; public int dmICMIntent;',
+              '    public int dmMediaType; public int dmDitherType; public int dmReserved1; public int dmReserved2;',
+              '    public int dmPanningWidth; public int dmPanningHeight;',
+              '  }',
+              '  [DllImport("user32.dll", CharSet=CharSet.Ansi)] public static extern int ChangeDisplaySettings(ref DEVMODE dm, int flags);',
+              '}'
+            )
+            Add-Type -TypeDefinition ($cs -join "`n")
+            $m = New-Object DM+DEVMODE
+            $m.dmSize = [System.Runtime.InteropServices.Marshal]::SizeOf($m)
+            $m.dmPelsWidth = 1920; $m.dmPelsHeight = 1080
+            $m.dmBitsPerPel = 32; $m.dmDisplayFrequency = 0
+            $m.dmFields = 0x80000 -bor 0x100000 -bor 0x40000
+            $log += "res=" + [DM]::ChangeDisplaySettings([ref]$m, 0)
+            New-Item -ItemType Directory -Force C:\odt | Out-Null
+            Invoke-WebRequest -Uri 'https://officecdn.microsoft.com/pr/wsus/setup.exe' -OutFile 'C:\odt\setup.exe' -UseBasicParsing
+            $lines = @(
+              '<Configuration>',
+              '  <Add OfficeClientEdition="64" Channel="Current">',
+              '    <Product ID="AccessRetail"><Language ID="en-us"/></Product>',
+              '  </Add>',
+              '  <Display Level="None" AcceptEULA="TRUE"/>',
+              '  <Property Name="AUTOACTIVATE" Value="0"/>',
+              '</Configuration>'
+            )
+            $lines -join "`n" | Set-Content -Encoding UTF8 C:\odt\configuration.xml
+            $p = Start-Process -FilePath 'C:\odt\setup.exe' -ArgumentList '/configure','C:\odt\configuration.xml' -Wait -PassThru
+            $log += "office-exit=$($p.ExitCode)"
+            if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress | Out-Null }
+            $log += "ffmpeg=" + [bool](Get-Command ffmpeg -ErrorAction SilentlyContinue)
+          } catch { $log += "ERR=$($_.Exception.Message)" }
+          ($log -join ' ') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
+
+      - name: record-steps
+        if: always()
+        shell: pwsh
+        timeout-minutes: 40
+        continue-on-error: true
+        run: |
+          $log = @()
+          $ff = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+          New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\shots" | Out-Null
+          try {
+            Add-Type -AssemblyName System.Windows.Forms
+            Add-Type -AssemblyName UIAutomationClient
+            Add-Type -AssemblyName UIAutomationTypes
+            $cs = @(
+              'using System;',
+              'using System.Runtime.InteropServices;',
+              'public class M {',
+              '  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);',
+              '  [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint dx,uint dy,uint d,IntPtr e);',
+              '  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);',
+              '  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);',
+              '}'
+            )
+            Add-Type -TypeDefinition ($cs -join "`n")
+            $script:rec = $null
+            $script:log = @()
+            function Start-Rec([string]$name,[int]$sec) {
+              if ($script:rec) { return }
+              $script:rec = Start-Process -FilePath $ff -ArgumentList @('-y','-nostdin','-f','gdigrab','-framerate','25','-draw_mouse','1','-i','desktop','-t','300','-c:v','libx264','-pix_fmt','yuv420p','-preset','veryfast','-crf','20','C:\clips\full-run.mp4') -PassThru
+              Start-Sleep -Milliseconds 900
+              try { $h = (Get-Process -Id $script:rec.Id).MainWindowHandle; if ($h -ne 0) { [M]::SetWindowPos($h, [IntPtr]::Zero, -3000, -3000, 0, 0, 0x0001 -bor 0x0004) } } catch { }
+              $script:log += 'rec-started'
+            }
+            function Stop-Rec([string]$name) {
+              $f = Get-Item 'C:\clips\full-run.mp4' -ErrorAction SilentlyContinue
+              if ($f) { $script:log += "rec-size=$($f.Length)B" }
+            }
+            function Stop-Rec-Final {
+              if ($script:rec) {
+                $script:rec | Wait-Process -Timeout 340 -ErrorAction SilentlyContinue
+                if (-not $script:rec.HasExited) { $script:rec.Kill() }
+                $script:rec = $null
+              }
+            }
+            function Snap([string]$name) {
+              try {
+                Add-Type -AssemblyName System.Drawing
+                $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+                $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+                $g = [System.Drawing.Graphics]::FromImage($bmp)
+                $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+                $bmp.Save("$env:GITHUB_WORKSPACE\shots\$name.png")
+                $g.Dispose(); $bmp.Dispose()
+              } catch { $script:log += "snapERR:$name" }
+            }
+            function Move-To([int]$x,[int]$y) {
+              $sx=[System.Windows.Forms.Cursor]::Position.X; $sy=[System.Windows.Forms.Cursor]::Position.Y
+              for ($i=1; $i -le 14; $i++) { [M]::SetCursorPos([int]($sx+($x-$sx)*$i/14),[int]($sy+($y-$sy)*$i/14)); Start-Sleep -Milliseconds 30 }
+            }
+            function Click-At([int]$x,[int]$y) {
+              Move-To $x $y; Start-Sleep -Milliseconds 250
+              [M]::mouse_event(0x02,0,0,0,[IntPtr]::Zero); Start-Sleep -Milliseconds 70
+              [M]::mouse_event(0x04,0,0,0,[IntPtr]::Zero)
+            }
+            function Focus-Win($el) {
+              try { [M]::SetForegroundWindow([IntPtr]$el.Current.NativeWindowHandle) | Out-Null; Start-Sleep -Milliseconds 400 } catch { }
+            }
+            function Click-El($el) {
+              $nm = $el.Current.Name
+              try {
+                $pat = $null
+                if ($el.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pat)) {
+                  $pat.Invoke()
+                  Start-Sleep -Milliseconds 300
+                  return "invoke:'$nm'"
+                }
+              } catch { }
+              $r=$el.Current.BoundingRectangle
+              if ($r.Width -le 0 -or $r.Height -le 0) { return "no-rect:'$nm'" }
+              Click-At ([int]($r.X+$r.Width/2)) ([int]($r.Y+$r.Height/2))
+              return "click:'$nm'"
+            }
+            function Find-Name($root,[string]$name) {
+              $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty,$name)
+              return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$c)
+            }
+            function Click-Name($root,[string]$name) {
+              $el = Find-Name $root $name
+              if ($el) { return (Click-El $el) } else { return "miss:'$name'" }
+            }
+            function Dump-Buttons($root) {
+              $out = @()
+              $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
+              $btns = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+              foreach ($b in $btns) { $n = $b.Current.Name; if ($n) { $out += $n } }
+              $out = $out | Select-Object -Unique
+              return ("buttons[" + $out.Count + "]=" + (($out | Select-Object -First 200) -join '|'))
+            }
+            function Dump-Names($root,[string]$filter) {
+              $out = @()
+              $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+              $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+              foreach ($e in $all) {
+                $n = $e.Current.Name
+                if ($n -and $n -match $filter) { $out += $n }
+                if ($out.Count -ge 18) { break }
+              }
+              return ("names=" + ($out -join '/'))
+            }
+            $acc = "$env:ProgramFiles\Microsoft Office\root\Office16\MSACCESS.EXE"
+            if (-not (Test-Path $acc)) { "access-missing" | Out-File -Append $env:GITHUB_STEP_SUMMARY; exit 0 }
+            $root = [System.Windows.Automation.AutomationElement]::RootElement
+            $p = Start-Process $acc -PassThru
+            Start-Sleep -Seconds 25
+            # dismiss first-run dialogs: ESC then click through any Next/Done/Skip/Cancel
+            [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+            Start-Sleep -Milliseconds 1200
+            Snap '00a-after-esc'
+            # privacy wizard buttons are custom-drawn (no UIA name) -> click bottom-right Next/Done spot
+            foreach ($n in 1..3) {
+              Click-At 1310 813
+              Start-Sleep -Milliseconds 1600
+              Snap ("00b-pass" + $n)
+            }
+            Start-Sleep -Seconds 2
+            $accWin = $null
+            foreach ($w in $root.FindAll([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Window)))) {
+              if ($w.Current.ProcessId -eq $p.Id) { $accWin = $w; break }
+            }
+            if ($accWin) { $script:log += "accwin='$($accWin.Current.Name)'" } else { $script:log += 'no-accwin' }
+            Snap '00-start'
+            $script:log += (Dump-Names $root 'Blank|database|privacy|diagnostic|Next')
+            # step 10: blank database -> name -> create
+            Start-Rec '10-blank-db'
+            if ($accWin) { Focus-Win $accWin } 40
+            $bd = Find-Name $root 'Blank database'
+            if ($bd) {
+              $script:log += (Click-El $bd)
+              Start-Sleep -Milliseconds 500
+              $script:log += (Click-El $bd)
+            } else { $script:log += 'no-blank-tile' }
+            Start-Sleep -Seconds 3
+            Snap '10a-flyout'
+            # click the File Name box, replace text, then click the Create button (coordinates from 10a-flyout)
+            Click-At 1147 402
+            Start-Sleep -Milliseconds 500
+            [System.Windows.Forms.SendKeys]::SendWait('^a')
+            Start-Sleep -Milliseconds 300
+            [System.Windows.Forms.SendKeys]::SendWait('StudentResults')
+            Start-Sleep -Milliseconds 700
+            $script:log += (Click-Name $root 'Create')
+            Click-At 1079 523
+            $script:log += 'clicked-create-at-1079-523'
+            Start-Sleep -Seconds 18
+            Stop-Rec '10-blank-db'
+            Snap '10-blank-db'
+            $script:log += (Dump-Buttons $root)
+            $script:log += (Dump-Names $root 'Table|Design|View|Form|Query|Create')
+            # step 11: table design
+            Start-Rec '11-table-design'
+            if ($accWin) { Focus-Win $accWin } 30
+            $script:log += (Click-Name $root 'Create')
+            Start-Sleep -Seconds 2
+            $script:log += (Click-Name $root 'Table Design')
+            Start-Sleep -Seconds 5
+            Stop-Rec '11-table-design'
+            Snap '11-table-design'
+            # step 12: fields
+            Start-Rec '12-fields'
+            if ($accWin) { Focus-Win $accWin } 35
+            [System.Windows.Forms.SendKeys]::SendWait('StudentID')
+            [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            [System.Windows.Forms.SendKeys]::SendWait('StudentName')
+            [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            [System.Windows.Forms.SendKeys]::SendWait('Grade')
+            [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+            [System.Windows.Forms.SendKeys]::SendWait('Number')
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Seconds 3
+            Stop-Rec '12-fields'
+            Snap '12-fields'
+            # step 13: save
+            Start-Rec '13-save'
+            if ($accWin) { Focus-Win $accWin } 25
+            [System.Windows.Forms.SendKeys]::SendWait('^s')
+            Start-Sleep -Seconds 2
+            [System.Windows.Forms.SendKeys]::SendWait('StudentsTable')
+            Start-Sleep -Milliseconds 800
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Seconds 4
+            Stop-Rec '13-save'
+            Snap '13-save'
+            # step 14: form
+            Start-Rec '14-form'
+            if ($accWin) { Focus-Win $accWin } 30
+            $script:log += (Click-Name $root 'Create')
+            Start-Sleep -Seconds 2
+            $script:log += (Click-Name $root 'Form')
+            Start-Sleep -Seconds 10
+            Stop-Rec '14-form'
+            Snap '14-form'
+            # step 15: layout view
+            Start-Rec '15-layout'
+            if ($accWin) { Focus-Win $accWin } 25
+            $script:log += (Click-Name $root 'Layout View')
+            Start-Sleep -Seconds 5
+            Stop-Rec '15-layout'
+            Snap '15-layout'
+            # step 16: query design
+            Start-Rec '16-query-design'
+            if ($accWin) { Focus-Win $accWin } 35
+            $script:log += (Click-Name $root 'Create')
+            Start-Sleep -Seconds 2
+            $script:log += (Click-Name $root 'Query Design')
+            Start-Sleep -Seconds 7
+            $script:log += (Click-Name $root 'Close')
+            Start-Sleep -Seconds 3
+            Stop-Rec '16-query-design'
+            Snap '16-query-design'
+            # step 17: run
+            Start-Rec '17-run'
+            if ($accWin) { Focus-Win $accWin } 25
+            $script:log += (Click-Name $root 'Run')
+            Start-Sleep -Seconds 6
+            Stop-Rec '17-run'
+            Snap '17-run'
+            # step 18: back to design + show checkbox
+            Start-Rec '18-show'
+            if ($accWin) { Focus-Win $accWin } 30
+            $script:log += (Click-Name $root 'Design View')
+            Start-Sleep -Seconds 4
+            $script:log += (Click-Name $root 'Show')
+            Start-Sleep -Seconds 3
+            Stop-Rec '18-show'
+            Snap '18-show'
+            $script:log += (Dump-Names $root 'Show|Run|Design|Query')
+            Stop-Rec-Final
+          } catch { $script:log += "ERR=$($_.Exception.Message)" }
+          ($script:log -join ' ') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
+
+      - name: probe-clips
+        if: always()
+        shell: pwsh
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          $ff = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+          $log = @()
+          Get-ChildItem C:\clips\*.mp4 -ErrorAction SilentlyContinue | ForEach-Object {
+            $info = (& $ff -hide_banner -i $_.FullName 2>&1 | Select-String 'Duration|Stream #0:0' | Out-String)
+            $log += $_.Name + "=" + ($info -replace "`r?`n",' ')
+          }
+          ($log -join ' || ') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
+
+      - name: commit-shots
+        if: always()
+        shell: pwsh
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@local'
+          git config user.name 'ci'
+          New-Item -ItemType Directory -Force shots | Out-Null
+          Copy-Item "$env:GITHUB_WORKSPACE\shots\*.png" "shots\" -ErrorAction SilentlyContinue
+          git add shots
+          git commit -m "shots: record13 [skip ci]" 2>&1 | Out-String
+          git push 2>&1 | Out-String
+          exit 0
+
+      - name: collect
+        if: always()
+        shell: pwsh
+        timeout-minutes: 4
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\out" | Out-Null
+          Copy-Item C:\clips\*.mp4 "$env:GITHUB_WORKSPACE\out\" -ErrorAction SilentlyContinue
+          exit 0
+
+      - name: upload
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: rec13
+          path: |
+            out
+            shots
+          if-no-files-found: warn
