@@ -1,0 +1,42 @@
+name: prune-frames
+
+# The frames branch is the only place a frame can be read without a token (artifacts are not: the
+# browser cannot read one after the redirect, and the API wants a token). So the branch stays, and
+# the history goes: the five newest run folders and the design set that the open vc126 defect list
+# names are kept in full - frames, logcat and dumps together.
+on:
+  push:
+    branches: [ 'ci/prune-frames' ]
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Drop the old run folders in one commit
+        run: |
+          set -u
+          git clone --depth 1 --branch frames "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" f
+          cd f
+          BEFORE=$(git ls-files | wc -l)
+          echo "FILES-BEFORE $BEFORE"
+          echo "FOLDERS-BEFORE $(git ls-tree -d --name-only HEAD | wc -l)"
+          KEEP="agents-15 newchat-try7 agents-14 newchat-try6 newchat-try4 design"
+          for D in $(git ls-tree -d --name-only HEAD); do
+            skip=0
+            for K in $KEEP; do [ "$D" = "$K" ] && skip=1; done
+            if [ "$skip" = "0" ]; then
+              git rm -r -q "$D" || echo "MISS $D"
+            fi
+          done
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com \
+              commit -q -m "frames: keep the five newest runs and the design set; drop the older history"
+          git push -q origin HEAD:frames
+          echo "FILES-AFTER $(git ls-files | wc -l)"
+          echo "FOLDERS-AFTER $(git ls-tree -d --name-only HEAD | wc -l)"
+          echo "KEPT: $(git ls-tree -d --name-only HEAD | tr '\n' ' ')"
+          echo "BYTES-AFTER $(git ls-files -s | wc -l) files, listing the newest run to prove it survived:"
+          git ls-tree -r --name-only HEAD | grep '^newchat-try7/' | head -5
+          echo DONE
