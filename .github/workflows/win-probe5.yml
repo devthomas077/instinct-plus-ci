@@ -1,0 +1,254 @@
+name: win-probe5
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: init
+        shell: pwsh
+        timeout-minutes: 2
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force C:\probe | Out-Null
+          "init ok $(Get-Date -Format o)" | Out-File C:\probe\run.txt -Append
+          exit 0
+
+      - name: probe-session-and-resolution
+        if: always()
+        shell: pwsh
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          $o = "C:\probe\session.txt"
+          try {
+            "UserInteractive=$([Environment]::UserInteractive)" | Tee-Object $o -Append
+            "SessionId=$((Get-Process -Id $PID).SessionId)" | Tee-Object $o -Append
+            Add-Type -AssemblyName System.Windows.Forms
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            "Screen_before=$($b.Width)x$($b.Height)" | Tee-Object $o -Append
+            $cs = @(
+              'using System;',
+              'using System.Runtime.InteropServices;',
+              'public class DM {',
+              '  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Ansi)] public struct DEVMODE {',
+              '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmDeviceName;',
+              '    public short dmSpecVersion; public short dmDriverVersion; public short dmSize; public short dmDriverExtra;',
+              '    public int dmFields; public int dmPositionX; public int dmPositionY; public int dmDisplayOrientation;',
+              '    public int dmDisplayFixedOutput; public short dmColor; public short dmDuplex; public short dmYResolution;',
+              '    public short dmTTOption; public short dmCollate;',
+              '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmFormName;',
+              '    public short dmLogPixels; public int dmBitsPerPel; public int dmPelsWidth; public int dmPelsHeight;',
+              '    public int dmDisplayFlags; public int dmDisplayFrequency; public int dmICMMethod; public int dmICMIntent;',
+              '    public int dmMediaType; public int dmDitherType; public int dmReserved1; public int dmReserved2;',
+              '    public int dmPanningWidth; public int dmPanningHeight;',
+              '  }',
+              '  [DllImport("user32.dll", CharSet=CharSet.Ansi)] public static extern bool EnumDisplaySettings(string dev, int mode, ref DEVMODE dm);',
+              '  [DllImport("user32.dll", CharSet=CharSet.Ansi)] public static extern int ChangeDisplaySettings(ref DEVMODE dm, int flags);',
+              '}'
+            )
+            Add-Type -TypeDefinition ($cs -join "`n")
+            $dm = New-Object DM+DEVMODE
+            $dm.dmSize = [System.Runtime.InteropServices.Marshal]::SizeOf($dm)
+            $modes = @()
+            for ($i = 0; $i -lt 80; $i++) {
+              $dm.dmSize = [System.Runtime.InteropServices.Marshal]::SizeOf($dm)
+              if (-not [DM]::EnumDisplaySettings($null, $i, [ref]$dm)) { break }
+              $modes += "$($dm.dmPelsWidth)x$($dm.dmPelsHeight)@$($dm.dmDisplayFrequency)"
+            }
+            "MODES=" + (($modes | Select-Object -Unique) -join ', ') | Tee-Object $o -Append
+            foreach ($res in @(@(1920,1080), @(1600,900), @(1280,720))) {
+              $m = New-Object DM+DEVMODE
+              $m.dmSize = [System.Runtime.InteropServices.Marshal]::SizeOf($m)
+              $m.dmPelsWidth = $res[0]; $m.dmPelsHeight = $res[1]
+              $m.dmBitsPerPel = 32; $m.dmDisplayFrequency = 0
+              $m.dmFields = 0x80000 -bor 0x100000 -bor 0x40000
+              $rc = [DM]::ChangeDisplaySettings([ref]$m, 0)
+              "ChangeDisplaySettings $($res[0])x$($res[1]) => $rc" | Tee-Object $o -Append
+              if ($rc -eq 0) { break }
+            }
+            Add-Type -AssemblyName System.Windows.Forms
+            Start-Sleep -Seconds 2
+            $b2 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            "Screen_after=$($b2.Width)x$($b2.Height)" | Tee-Object $o -Append
+          } catch { "ERR: $_" | Tee-Object $o -Append }
+          exit 0
+
+      - name: download-office-setup
+        if: always()
+        shell: pwsh
+        timeout-minutes: 8
+        continue-on-error: true
+        run: |
+          $o = "C:\probe\odt.txt"
+          try {
+            New-Item -ItemType Directory -Force C:\odt | Out-Null
+            foreach ($u in @('https://officecdn.microsoft.com/pr/wsus/setup.exe','https://aka.ms/odt')) {
+              try {
+                $r = Invoke-WebRequest -Uri $u -OutFile 'C:\odt\setup.exe' -UseBasicParsing -PassThru
+                $f = Get-Item 'C:\odt\setup.exe'
+                $bytes = [System.IO.File]::ReadAllBytes('C:\odt\setup.exe')[0..1]
+                $hdr = -join ($bytes | ForEach-Object { [char]$_ })
+                "$u => status=$($r.StatusCode) size=$($f.Length) header=$hdr" | Tee-Object $o -Append
+                if ($f.Length -gt 5000000 -and $hdr -eq 'MZ') { "USING=$u" | Tee-Object $o -Append; break }
+              } catch { "$u => ERR $($_.Exception.Message)" | Tee-Object $o -Append }
+            }
+          } catch { "ERR: $_" | Tee-Object $o -Append }
+          exit 0
+
+      - name: install-access
+        if: always()
+        shell: pwsh
+        timeout-minutes: 25
+        continue-on-error: true
+        run: |
+          $o = "C:\probe\install.txt"
+          try {
+            $lines = @(
+              '<Configuration>',
+              '  <Add OfficeClientEdition="64" Channel="Current">',
+              '    <Product ID="AccessRetail"><Language ID="en-us"/></Product>',
+              '  </Add>',
+              '  <Display Level="None" AcceptEULA="TRUE"/>',
+              '  <Property Name="AUTOACTIVATE" Value="0"/>',
+              '  <Logging Level="Standard" Path="C:\odt\log"/>',
+              '</Configuration>'
+            )
+            $lines -join "`n" | Set-Content -Encoding UTF8 C:\odt\configuration.xml
+            New-Item -ItemType Directory -Force C:\odt\log | Out-Null
+            if (-not (Test-Path 'C:\odt\setup.exe')) { "setup.exe-missing" | Tee-Object $o -Append; exit 0 }
+            $t0 = Get-Date
+            $p = Start-Process -FilePath 'C:\odt\setup.exe' -ArgumentList '/configure','C:\odt\configuration.xml' -Wait -PassThru -RedirectStandardOutput C:\probe\setup-out.txt -RedirectStandardError C:\probe\setup-err.txt
+            "setup-exit=" + $p.ExitCode | Tee-Object $o -Append
+            "install-seconds=" + [math]::Round(((Get-Date)-$t0).TotalSeconds,1) | Tee-Object $o -Append
+            "MSACCESS_after=" + (Test-Path "$env:ProgramFiles\Microsoft Office\root\Office16\MSACCESS.EXE") | Tee-Object $o -Append
+            (Get-Content C:\probe\setup-out.txt -ErrorAction SilentlyContinue | Out-String) | Tee-Object $o -Append
+            (Get-Content C:\probe\setup-err.txt -ErrorAction SilentlyContinue | Out-String) | Tee-Object $o -Append
+            (Get-ChildItem 'C:\odt\log' -ErrorAction SilentlyContinue | Select-Object Name,Length | Out-String) | Tee-Object $o -Append
+            (Get-Content 'C:\odt\log\*' -Tail 40 -ErrorAction SilentlyContinue | Out-String) | Tee-Object $o -Append
+          } catch { "ERR: $_" | Tee-Object $o -Append }
+          exit 0
+
+      - name: install-ffmpeg
+        if: always()
+        shell: pwsh
+        timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          $o = "C:\probe\ffmpeg.txt"
+          try {
+            if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
+            "ffmpeg=" + ((Get-Command ffmpeg -ErrorAction SilentlyContinue).Source) | Tee-Object $o -Append
+          } catch { "ERR: $_" | Tee-Object $o -Append }
+          exit 0
+
+      - name: launch-access-and-shot
+        if: always()
+        shell: pwsh
+        timeout-minutes: 6
+        continue-on-error: true
+        run: |
+          $o = "C:\probe\access.txt"
+          try {
+            Add-Type -AssemblyName System.Windows.Forms
+            Add-Type -AssemblyName System.Drawing
+            Add-Type -AssemblyName UIAutomationClient
+            Add-Type -AssemblyName UIAutomationTypes
+            $cs = @(
+              'using System;',
+              'using System.Runtime.InteropServices;',
+              'public class U{',
+              '  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);',
+              '}'
+            )
+            Add-Type -TypeDefinition ($cs -join "`n")
+            $acc = "$env:ProgramFiles\Microsoft Office\root\Office16\MSACCESS.EXE"
+            if (Test-Path $acc) {
+              $p = Start-Process $acc -PassThru
+              "started-pid=$($p.Id)" | Tee-Object $o -Append
+              Start-Sleep -Seconds 35
+              "has-exited=$($p.HasExited)" | Tee-Object $o -Append
+              if (-not $p.HasExited) { "main-title=$($p.MainWindowTitle)" | Tee-Object $o -Append }
+              $root = [System.Windows.Automation.AutomationElement]::RootElement
+              $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Window)
+              $wins = $root.FindAll([System.Windows.Automation.TreeScope]::Children,$cond)
+              foreach ($w in $wins) { "WINDOW: " + $w.Current.Name + " | " + $w.Current.ClassName | Tee-Object $o -Append }
+            } else { "access-missing" | Tee-Object $o -Append }
+            [U]::SetCursorPos(500,400) | Out-Null
+            Start-Sleep -Milliseconds 600
+            $ff = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+            if ($ff) {
+              & $ff -y -nostdin -f gdigrab -draw_mouse 1 -framerate 5 -i desktop -frames:v 1 "$env:GITHUB_WORKSPACE\shot-access.png" 2>&1 | Out-Null
+            }
+            "shot-saved=" + (Test-Path "$env:GITHUB_WORKSPACE\shot-access.png") | Tee-Object $o -Append
+          } catch { "ERR: $_" | Tee-Object $o -Append }
+          exit 0
+
+      - name: record-clip
+        if: always()
+        shell: pwsh
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          $o = "C:\probe\clip.txt"
+          try {
+            Add-Type -AssemblyName System.Windows.Forms
+            $cs2 = @(
+              'using System;',
+              'using System.Runtime.InteropServices;',
+              'public class U2{',
+              '  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);',
+              '}'
+            )
+            Add-Type -TypeDefinition ($cs2 -join "`n")
+            $ff = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+            if (-not $ff) { "no-ffmpeg" | Tee-Object $o -Append; exit 0 }
+            $np = Start-Process notepad -PassThru
+            Start-Sleep -Seconds 3
+            $args = @('-y','-nostdin','-f','gdigrab','-framerate','25','-draw_mouse','1','-i','desktop','-t','10','-c:v','libx264','-pix_fmt','yuv420p','-preset','veryfast','-crf','18','C:\clip.mp4')
+            $rec = Start-Process -FilePath $ff -ArgumentList $args -PassThru -RedirectStandardError C:\probe\ffmpeg-err.txt
+            Start-Sleep -Milliseconds 1200
+            for ($i=0; $i -lt 25; $i++) { [U2]::SetCursorPos(200+($i*20), 200+($i*10)); Start-Sleep -Milliseconds 120 }
+            [System.Windows.Forms.SendKeys]::SendWait("Access recording probe")
+            $rec | Wait-Process -Timeout 40 -ErrorAction SilentlyContinue
+            if (-not $rec.HasExited) { $rec.Kill(); "killed" | Tee-Object $o -Append }
+            "clip-exit=$($rec.ExitCode)" | Tee-Object $o -Append
+            if (Test-Path C:\clip.mp4) { "clip-bytes=" + (Get-Item C:\clip.mp4).Length | Tee-Object $o -Append }
+            $probe = & $ff -v error -i C:\clip.mp4 -f null - 2>&1 | Out-String
+            "ffprobe-check=$probe" | Tee-Object $o -Append
+          } catch { "ERR: $_" | Tee-Object $o -Append }
+          exit 0
+
+      - name: summary
+        if: always()
+        shell: pwsh
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          $out = @()
+          Get-ChildItem C:\probe\*.txt -ErrorAction SilentlyContinue | ForEach-Object {
+            $out += "### $($_.Name)"
+            $out += '```'
+            $out += (Get-Content $_.FullName -ErrorAction SilentlyContinue)
+            $out += '```'
+          }
+          $out | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
+
+      - name: upload
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe5
+          path: |
+            shot-access.png
+            C:\clip.mp4
+            C:\probe
+            C:\odt\log
+          if-no-files-found: warn
