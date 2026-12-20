@@ -1,0 +1,22 @@
+- | المحادثات | -
+- | قفل | -
+- | + | -
+- | محادثة جديدة | -
+sidebar.newChat | - | -
+- | أول رسالة | -
+- | رسالة واحدة | -
+sidebar.chat.chat-mxw0474g | - | -
+- | restart check | -
+- | رسالة واحدة | -
+sidebar.chat.chat-mxw0338r | - | -
+- | المحادثة الأساسية | -
+- | رسالتان | -
+sidebar.chat.main | - | -
+- | - | -
+muse.history | - | -
+- | - | -
+- | - | -
+android:id/content | - | -
+- | - | -
+android:id/statusBarBackground | - | -
+- | - | -
