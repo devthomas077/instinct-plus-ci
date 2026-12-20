@@ -14,6 +14,8 @@ jobs:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           ref: ${{ inputs.ref }}
+      - uses: actions/checkout@v4
+        with: {path: ci-src}
       - name: "Gate: the checkout is the commit asked for"
         env: {WANT: '${{ inputs.sha }}'}
         run: |
@@ -45,7 +47,7 @@ jobs:
           target: default
           arch: x86_64
           disable-animations: true
-          script: bash ci/frames.sh
+          script: bash ci-src/frames.sh
       - name: "Keep the frames"
         if: always()
         uses: actions/upload-artifact@v4
