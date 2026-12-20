@@ -1,0 +1,275 @@
+name: win-record1
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rec:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: setup
+        shell: pwsh
+        timeout-minutes: 30
+        continue-on-error: true
+        run: |
+          $log = @()
+          try {
+            New-Item -ItemType Directory -Force C:\probe, C:\clips | Out-Null
+            $cs = @(
+              'using System;',
+              'using System.Runtime.InteropServices;',
+              'public class DM {',
+              '  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Ansi)] public struct DEVMODE {',
+              '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmDeviceName;',
+              '    public short dmSpecVersion; public short dmDriverVersion; public short dmSize; public short dmDriverExtra;',
+              '    public int dmFields; public int dmPositionX; public int dmPositionY; public int dmDisplayOrientation;',
+              '    public int dmDisplayFixedOutput; public short dmColor; public short dmDuplex; public short dmYResolution;',
+              '    public short dmTTOption; public short dmCollate;',
+              '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmFormName;',
+              '    public short dmLogPixels; public int dmBitsPerPel; public int dmPelsWidth; public int dmPelsHeight;',
+              '    public int dmDisplayFlags; public int dmDisplayFrequency; public int dmICMMethod; public int dmICMIntent;',
+              '    public int dmMediaType; public int dmDitherType; public int dmReserved1; public int dmReserved2;',
+              '    public int dmPanningWidth; public int dmPanningHeight;',
+              '  }',
+              '  [DllImport("user32.dll", CharSet=CharSet.Ansi)] public static extern int ChangeDisplaySettings(ref DEVMODE dm, int flags);',
+              '}'
+            )
+            Add-Type -TypeDefinition ($cs -join "`n")
+            $m = New-Object DM+DEVMODE
+            $m.dmSize = [System.Runtime.InteropServices.Marshal]::SizeOf($m)
+            $m.dmPelsWidth = 1920; $m.dmPelsHeight = 1080
+            $m.dmBitsPerPel = 32; $m.dmDisplayFrequency = 0
+            $m.dmFields = 0x80000 -bor 0x100000 -bor 0x40000
+            $log += "res=" + [DM]::ChangeDisplaySettings([ref]$m, 0)
+            New-Item -ItemType Directory -Force C:\odt | Out-Null
+            Invoke-WebRequest -Uri 'https://officecdn.microsoft.com/pr/wsus/setup.exe' -OutFile 'C:\odt\setup.exe' -UseBasicParsing
+            $lines = @(
+              '<Configuration>',
+              '  <Add OfficeClientEdition="64" Channel="Current">',
+              '    <Product ID="AccessRetail"><Language ID="en-us"/></Product>',
+              '  </Add>',
+              '  <Display Level="None" AcceptEULA="TRUE"/>',
+              '  <Property Name="AUTOACTIVATE" Value="0"/>',
+              '</Configuration>'
+            )
+            $lines -join "`n" | Set-Content -Encoding UTF8 C:\odt\configuration.xml
+            $p = Start-Process -FilePath 'C:\odt\setup.exe' -ArgumentList '/configure','C:\odt\configuration.xml' -Wait -PassThru
+            $log += "office-exit=$($p.ExitCode)"
+            $log += "msaccess=" + (Test-Path "$env:ProgramFiles\Microsoft Office\root\Office16\MSACCESS.EXE")
+            if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress | Out-Null }
+            $log += "ffmpeg=" + [bool](Get-Command ffmpeg -ErrorAction SilentlyContinue)
+          } catch { $log += "ERR=$($_.Exception.Message)" }
+          ($log -join ' ') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
+
+      - name: printer-add
+        if: always()
+        shell: pwsh
+        timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          $log = @()
+          try {
+            Add-Type -AssemblyName System.Windows.Forms
+            Add-Type -AssemblyName UIAutomationClient
+            Add-Type -AssemblyName UIAutomationTypes
+            $ff = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+            $cs = @(
+              'using System;',
+              'using System.Runtime.InteropServices;',
+              'public class M {',
+              '  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);',
+              '  [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint dx,uint dy,uint d,IntPtr e);',
+              '}'
+            )
+            Add-Type -TypeDefinition ($cs -join "`n")
+            function Move-To([int]$x,[int]$y) {
+              $sx=[System.Windows.Forms.Cursor]::Position.X; $sy=[System.Windows.Forms.Cursor]::Position.Y
+              for ($i=1; $i -le 14; $i++) { [M]::SetCursorPos([int]($sx+($x-$sx)*$i/14),[int]($sy+($y-$sy)*$i/14)); Start-Sleep -Milliseconds 30 }
+            }
+            function Click-El($el) {
+              $r=$el.Current.BoundingRectangle
+              $x=[int]($r.X+$r.Width/2); $y=[int]($r.Y+$r.Height/2)
+              Move-To $x $y; Start-Sleep -Milliseconds 250
+              [M]::mouse_event(0x02,0,0,0,[IntPtr]::Zero); Start-Sleep -Milliseconds 70
+              [M]::mouse_event(0x04,0,0,0,[IntPtr]::Zero)
+              "clicked:'$($el.Current.Name)'"
+            }
+            function Find-Name($root,[string]$name) {
+              $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty,$name)
+              return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$c)
+            }
+            $root = [System.Windows.Automation.AutomationElement]::RootElement
+            $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Window)
+            $rec = Start-Process -FilePath $ff -ArgumentList @('-y','-nostdin','-f','gdigrab','-framerate','25','-draw_mouse','1','-i','desktop','-t','55','-c:v','libx264','-pix_fmt','yuv420p','-preset','veryfast','-crf','20','C:\clips\01-printer.mp4') -PassThru
+            Start-Sleep -Milliseconds 900
+            Start-Process 'control.exe' -ArgumentList 'printers' | Out-Null
+            Start-Sleep -Seconds 6
+            Start-Process 'rundll32.exe' -ArgumentList 'printui.dll,PrintUIEntry','/il' | Out-Null
+            $wiz = $null
+            for ($i=0; $i -lt 20; $i++) {
+              Start-Sleep -Seconds 1
+              $wins = $root.FindAll([System.Windows.Automation.TreeScope]::Children,$cond)
+              foreach ($w in $wins) { if ($w.Current.Name -like '*Add a device*' -or $w.Current.Name -like '*Add Printer*') { $wiz=$w; break } }
+              if ($wiz) { break }
+            }
+            if ($wiz) {
+              $log += "wizard='$($wiz.Current.Name)'"
+              $walker=[System.Windows.Automation.TreeWalker]::ControlViewWalker
+              $c=$walker.GetFirstChild($wiz); $n=0
+              while ($c -and $n -lt 25) { $log += ($c.Current.ControlType.ProgrammaticName -replace 'ControlType\.','') + ":'" + $c.Current.Name + "'"; $c=$walker.GetNextSibling($c); $n++ }
+              foreach ($nm in @('Add a local printer or network printer with manual settings','Add a local printer','Add a printer using a TCP/IP address or hostname')) {
+                $b = Find-Name $wiz $nm
+                if ($b) { $log += (Click-El $b); Start-Sleep -Seconds 2; break }
+              }
+              $nb = Find-Name $wiz 'Next >'
+              if (-not $nb) { $nb = Find-Name $wiz 'Next' }
+              if ($nb) { $log += (Click-El $nb); Start-Sleep -Seconds 3 }
+              $log += "wizard-title-now='$($wiz.Current.Name)'"
+            } else {
+              $wins = $root.FindAll([System.Windows.Automation.TreeScope]::Children,$cond)
+              foreach ($w in $wins) { $log += "win='" + $w.Current.Name + "'" }
+            }
+            $rec | Wait-Process -Timeout 80 -ErrorAction SilentlyContinue
+            if (-not $rec.HasExited) { $rec.Kill() }
+            & $ff -y -nostdin -f gdigrab -draw_mouse 1 -framerate 5 -i desktop -frames:v 1 "$env:GITHUB_WORKSPACE\shot-01-printer.png" 2>&1 | Out-Null
+            $log += "clip=" + (Get-Item C:\clips\01-printer.mp4 -ErrorAction SilentlyContinue).Length
+          } catch { $log += "ERR=$($_.Exception.Message)" }
+          ($log -join ' ') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
+
+      - name: access-blank-db
+        if: always()
+        shell: pwsh
+        timeout-minutes: 12
+        continue-on-error: true
+        run: |
+          $log = @()
+          try {
+            Add-Type -AssemblyName System.Windows.Forms
+            Add-Type -AssemblyName UIAutomationClient
+            Add-Type -AssemblyName UIAutomationTypes
+            $ff = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+            $cs = @(
+              'using System;',
+              'using System.Runtime.InteropServices;',
+              'public class M2 {',
+              '  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);',
+              '  [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint dx,uint dy,uint d,IntPtr e);',
+              '}'
+            )
+            Add-Type -TypeDefinition ($cs -join "`n")
+            function Move-To([int]$x,[int]$y) {
+              $sx=[System.Windows.Forms.Cursor]::Position.X; $sy=[System.Windows.Forms.Cursor]::Position.Y
+              for ($i=1; $i -le 14; $i++) { [M2]::SetCursorPos([int]($sx+($x-$sx)*$i/14),[int]($sy+($y-$sy)*$i/14)); Start-Sleep -Milliseconds 30 }
+            }
+            function Click-El($el) {
+              $r=$el.Current.BoundingRectangle
+              $x=[int]($r.X+$r.Width/2); $y=[int]($r.Y+$r.Height/2)
+              Move-To $x $y; Start-Sleep -Milliseconds 250
+              [M2]::mouse_event(0x02,0,0,0,[IntPtr]::Zero); Start-Sleep -Milliseconds 70
+              [M2]::mouse_event(0x04,0,0,0,[IntPtr]::Zero)
+              "clicked:'$($el.Current.Name)'"
+            }
+            function Find-Name($root,[string]$name) {
+              $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty,$name)
+              return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$c)
+            }
+            $acc = "$env:ProgramFiles\Microsoft Office\root\Office16\MSACCESS.EXE"
+            if (-not (Test-Path $acc)) { $log += "access-missing"; ($log -join ' ') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY; exit 0 }
+            $rec = Start-Process -FilePath $ff -ArgumentList @('-y','-nostdin','-f','gdigrab','-framerate','25','-draw_mouse','1','-i','desktop','-t','70','-c:v','libx264','-pix_fmt','yuv420p','-preset','veryfast','-crf','20','C:\clips\02-blank-db.mp4') -PassThru
+            Start-Sleep -Milliseconds 900
+            $p = Start-Process $acc -PassThru
+            $root = [System.Windows.Automation.AutomationElement]::RootElement
+            $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Window)
+            $win = $null
+            for ($i=0; $i -lt 40; $i++) {
+              Start-Sleep -Seconds 1
+              $wins = $root.FindAll([System.Windows.Automation.TreeScope]::Children,$cond)
+              foreach ($w in $wins) { if ($w.Current.Name -like '*Access*') { $win=$w; break } }
+              if ($win -and $win.Current.Name -notlike '*Access*' ) { $win = $null }
+              if ($win) { break }
+            }
+            if (-not $win) { $log += "no-access-window" }
+            else {
+              $log += "win='$($win.Current.Name)'"
+              Start-Sleep -Seconds 4
+              $walker=[System.Windows.Automation.TreeWalker]::ControlViewWalker
+              $c=$walker.GetFirstChild($win); $n=0
+              while ($c -and $n -lt 30) { $log += ($c.Current.ControlType.ProgrammaticName -replace 'ControlType\.','') + ":'" + $c.Current.Name + "'"; $c=$walker.GetNextSibling($c); $n++ }
+              $blank = Find-Name $win 'Blank database'
+              if ($blank) { $log += (Click-El $blank); Start-Sleep -Seconds 3 }
+              else { $log += "blank-not-found" }
+              $create = Find-Name $win 'Create'
+              if ($create) { $log += (Click-El $create); Start-Sleep -Seconds 12 }
+              else {
+                [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+                $log += 'sent-enter'
+                Start-Sleep -Seconds 12
+              }
+              $log += "after-create-wins=" + (($root.FindAll([System.Windows.Automation.TreeScope]::Children,$cond) | ForEach-Object { "'" + $_.Current.Name + "'" }) -join ',')
+            }
+            $rec | Wait-Process -Timeout 90 -ErrorAction SilentlyContinue
+            if (-not $rec.HasExited) { $rec.Kill() }
+            & $ff -y -nostdin -f gdigrab -draw_mouse 1 -framerate 5 -i desktop -frames:v 1 "$env:GITHUB_WORKSPACE\shot-02-blank-db.png" 2>&1 | Out-Null
+            $log += "clip=" + (Get-Item C:\clips\02-blank-db.mp4 -ErrorAction SilentlyContinue).Length
+          } catch { $log += "ERR=$($_.Exception.Message)" }
+          ($log -join ' ') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
+
+      - name: probe-clips
+        if: always()
+        shell: pwsh
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          $ff = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+          $log = @()
+          Get-ChildItem C:\clips\*.mp4 -ErrorAction SilentlyContinue | ForEach-Object {
+            $info = (& $ff -hide_banner -i $_.FullName 2>&1 | Select-String 'Duration|Stream #0:0' | Out-String)
+            $log += $_.Name + "=" + ($info -replace "`r?`n",' ')
+          }
+          ($log -join ' || ') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
+
+      - name: commit-shots
+        if: always()
+        shell: pwsh
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@local'
+          git config user.name 'ci'
+          New-Item -ItemType Directory -Force shots | Out-Null
+          Copy-Item "$env:GITHUB_WORKSPACE\shot-*.png" "shots\" -ErrorAction SilentlyContinue
+          git add shots
+          git commit -m "shots: access probe [skip ci]" 2>&1 | Out-String
+          git push 2>&1 | Out-String
+          exit 0
+
+      - name: collect
+        if: always()
+        shell: pwsh
+        timeout-minutes: 4
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\out" | Out-Null
+          Copy-Item C:\clips\*.mp4 "$env:GITHUB_WORKSPACE\out\" -ErrorAction SilentlyContinue
+          Get-ChildItem "$env:GITHUB_WORKSPACE\out" | Select-Object Name,Length | Out-String
+          exit 0
+
+      - name: upload
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: rec1
+          path: |
+            out
+            shots
+          if-no-files-found: warn
