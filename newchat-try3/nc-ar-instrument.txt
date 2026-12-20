@@ -1,0 +1,35 @@
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.NewChatFramesTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.thomas0maged.relay.NewChatFramesTest:
+INSTRUMENTATION_STATUS: test=newChatArabic
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.NewChatFramesTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: the Arabic sidebar has no sidebar.newChat tag
+	at com.thomas0maged.relay.NewChatFramesTest.newChatArabic(NewChatFramesTest.kt:170)
+
+INSTRUMENTATION_STATUS: stream=
+Error in newChatArabic(com.thomas0maged.relay.NewChatFramesTest):
+java.lang.AssertionError: the Arabic sidebar has no sidebar.newChat tag
+	at com.thomas0maged.relay.NewChatFramesTest.newChatArabic(NewChatFramesTest.kt:170)
+
+INSTRUMENTATION_STATUS: test=newChatArabic
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 21.367
+There was 1 failure:
+1) newChatArabic(com.thomas0maged.relay.NewChatFramesTest)
+java.lang.AssertionError: the Arabic sidebar has no sidebar.newChat tag
+	at com.thomas0maged.relay.NewChatFramesTest.newChatArabic(NewChatFramesTest.kt:170)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
