@@ -25,6 +25,7 @@ one() { # class#method, output file
     $RUN > "$2" 2>&1 || true
   echo "== $1"
   grep -aE "^Tests run:|^OK \(|FAILURES!!!" "$2" || true
+  grep -a -A4 -E "^[0-9]+\) " "$2" | head -24 || true
 }
 
 list_shots() { adb shell ls "$SHOTS" 2>/dev/null | tr -d '\r' | sort; }
