@@ -1,0 +1,41 @@
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.WalkTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.thomas0maged.relay.WalkTest:
+INSTRUMENTATION_STATUS: test=emojiPickerOpensAndSearches
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.WalkTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: there is no ☺ beside the composer
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.thomas0maged.relay.WalkTest.emojiPickerOpensAndSearches(WalkTest.kt:4412)
+
+INSTRUMENTATION_STATUS: stream=
+Error in emojiPickerOpensAndSearches(com.thomas0maged.relay.WalkTest):
+java.lang.AssertionError: there is no ☺ beside the composer
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.thomas0maged.relay.WalkTest.emojiPickerOpensAndSearches(WalkTest.kt:4412)
+
+INSTRUMENTATION_STATUS: test=emojiPickerOpensAndSearches
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 21.346
+There was 1 failure:
+1) emojiPickerOpensAndSearches(com.thomas0maged.relay.WalkTest)
+java.lang.AssertionError: there is no ☺ beside the composer
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.thomas0maged.relay.WalkTest.emojiPickerOpensAndSearches(WalkTest.kt:4412)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
