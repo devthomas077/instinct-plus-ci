@@ -74,7 +74,7 @@ snap() {
 # than typed, so nothing about it is in the APK.
 timeout 1500 adb shell am instrument -w -r -e class "$PKG.LinkGateTest#aRightLinkOpensTheChat" \
   -e relayLink "${WALK_TOKEN:?WALK_TOKEN must be set in the environment}" \
-  -e relayThread "${WALK_THREAD:-}" \
+  $( [ -n "${WALK_THREAD:-}" ] && printf -- '-e relayThread %s' "$WALK_THREAD" ) \
   "$TESTER/androidx.test.runner.AndroidJUnitRunner" > link.txt || true
 # The link test closes the app when it ends, so this snap used to photograph whatever was behind
 # it: run 48768259044 came out blank at 360dp and 411dp and showed the home screen at 432dp, while
@@ -130,7 +130,7 @@ for m in $METHODS; do
   # 124 is timeout(1)'s own code, so a hang says it is a hang instead of arriving as a red assert.
   timeout 1500 adb shell am instrument -w -r -e class "$PKG.$m" \
     -e relayLink "$WALK_TOKEN" \
-    -e relayThread "${WALK_THREAD:-}" \
+    $( [ -n "${WALK_THREAD:-}" ] && printf -- '-e relayThread %s' "$WALK_THREAD" ) \
     "$TESTER/androidx.test.runner.AndroidJUnitRunner" | tee -a instrumentation.txt | tee "$one"
   # PIPESTATUS, not $?, and not because $? is wrong today: pipefail is set at the top of this file and
   # never turned off, so $? here is already the first non-zero status in the pipeline - a hang reads
