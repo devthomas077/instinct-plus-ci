@@ -8,8 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Branch of devthomas077/instinct-plus-native to build (required, no default)'
-        required: true
+        description: 'Branch of devthomas077/instinct-plus-native to build'
+        required: false
+        default: 'bump117'
       publish:
         # The gate and the build run on every dispatch; publishing is the delivery step and it is
         # the only one that puts a file behind a link somebody else may already hold. Off for a
@@ -40,7 +41,7 @@ jobs:
     steps:
       - name: Refuse a short SHA before it reaches the checkout
         env:
-          REF: ${{ inputs.ref || 'bump117' }}
+          REF: ${{ inputs.ref }}
         run: |
           case "$REF" in
             *[!0-9a-f]*) echo "ref '$REF' is a branch name or a tag" ;;
@@ -56,8 +57,6 @@ jobs:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           ref: ${{ inputs.ref }}
-      - name: Say which commit this run has
-        run: git rev-parse HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -166,11 +165,11 @@ jobs:
       - name: Say so when the gate was skipped
         if: ${{ inputs.skip_tests == true }}
         run: |
-          echo "::warning::SKIP_TESTS: the emulator gate was skipped on this dispatch (ref '${{ inputs.ref || 'bump117' }}'). The APK is published without the instrumentation suite having passed."
+          echo "::warning::SKIP_TESTS: the emulator gate was skipped on this dispatch (ref '${{ inputs.ref }}'). The APK is published without the instrumentation suite having passed."
           echo "SKIP_TESTS=used" >> "$GITHUB_STEP_SUMMARY"
       - name: Refuse a short SHA before it reaches the checkout
         env:
-          REF: ${{ inputs.ref || 'bump117' }}
+          REF: ${{ inputs.ref }}
         run: |
           case "$REF" in
             *[!0-9a-f]*) echo "ref '$REF' is a branch name or a tag" ;;
