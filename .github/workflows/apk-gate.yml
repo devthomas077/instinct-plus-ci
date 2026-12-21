@@ -41,6 +41,8 @@ jobs:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           ref: ${{ inputs.ref }}
+      - name: Say which commit this run has
+        run: git rev-parse HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
