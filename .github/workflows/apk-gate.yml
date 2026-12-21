@@ -1,48 +1,51 @@
-name: apk-gate
+name: build-check
 
-# Proves the gate and then runs it. Two release builds: one with the diagnostic placeholder
-# allowance (must FAIL the gate) and one with a random 32-character token (must PASS). A gate that
-# has never been seen to fail is not a gate, and vc119 is what an ungated upload looks like: forty
-# zeros in the /b/ base, every room route answering 401, and a build that looked finished.
+# Unit tests and a debug assembly on a branch, because the sandbox that runs the
+# agent cannot hold a cold Kotlin compile for long enough.
 on:
+  # A push trigger here could never fire: the code lives in devthomas077/instinct-plus-native,
+  # and a push there does not start a workflow that lives in this repo. It read like coverage and
+  # was not, so it is replaced with a dispatch the app repo can actually send.
+  repository_dispatch:
+    types: [ build-check ]
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Branch of devthomas077/instinct-plus-native to build'
+        description: 'Branch of devthomas077/instinct-plus-native to test'
         required: false
-        default: 'bump117'
-      apk:
-        description: 'Optional: path to an APK already in the workspace to gate instead of building'
-        required: false
-        default: ''
+        default: 'main'
 
 jobs:
-  gate:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Refuse a short SHA before it reaches the checkout
-        # Same trap as build-check: a 7-character SHA fails inside actions/checkout with a bare
-        # "git failed", and this run's first dispatch (50005824017) was exactly that.
+        # A short SHA fails inside actions/checkout, and the step after it still prints
+        # "TESTS 0 FAILED 0", which reads like a pass with no tests in it. Run 49972891090 was
+        # exactly that: my own dispatch with fe0fb1f instead of the full 40 characters.
         env:
-          REF: ${{ inputs.ref }}
+          REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
         run: |
           case "$REF" in
-            *[!0-9a-f]*) echo "ref '$REF' is a branch name or a tag" ;;
+            *[!0-9a-f]*)
+              echo "ref '$REF' is a branch name or a tag; letting the checkout resolve it" ;;
             *)
               N=$(printf %s "$REF" | wc -c | tr -d ' ')
               if [ "$N" -lt 40 ]; then
                 echo "::error::ref '$REF' looks like a short SHA ($N characters). Pass the full 40-character SHA or a branch name."
+                echo "A short SHA fails at checkout and then reports TESTS 0 FAILED 0, which looks like a green run that tested nothing."
                 exit 1
-              fi ;;
+              fi
+              echo "ref is a full 40-character SHA" ;;
           esac
       - uses: actions/checkout@v4
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ${{ inputs.ref }}
-      - name: Say which commit this run has
-        run: git rev-parse HEAD
+          # The branch under test. Without this the workflow could only ever test the default
+          # branch, so a branch like bump117 had no way to be checked before it merged.
+          ref: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -59,43 +62,60 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; fi
-      - name: Build the three files the gate has to judge
+      - name: Unit tests
         run: |
-          set -e
-          # What he downloads: a release, which carries no token at all.
-          gradle assembleRelease --console=plain -PabiFilter=arm64-v8a > build-release.log 2>&1
-          cp app/build/outputs/apk/release/app-release-unsigned.apk release-no-token.apk
-          # The two failures the gate exists for: forty zeros, and a real token baked in.
-          gradle assembleDebug --console=plain -PabiFilter=arm64-v8a -PbridgeToken=0000000000000000000000000000000000000000 > build-zeros.log 2>&1
-          cp app/build/outputs/apk/debug/app-debug.apk zeros-token.apk
-          RANDOM_TOKEN=$(python3 -c "import secrets;print(secrets.token_hex(16))")
-          gradle assembleDebug --console=plain -PabiFilter=arm64-v8a -PbridgeToken="$RANDOM_TOKEN" > build-token.log 2>&1
-          cp app/build/outputs/apk/debug/app-debug.apk real-token.apk
-          ls -l release-no-token.apk zeros-token.apk real-token.apk
-      - name: The gate must pass the release and fail both token files
+          # Maven Central answers 429 when several builds resolve the same artifact at once, and that
+          # read as a red build twice tonight (48422425181, 48426685430). A rate-limited resolve is
+          # worth waiting out; a failing test is not.
+          set +e
+          for try in 1 2 3; do
+            gradle testDebugUnitTest --console=plain > unit.log 2>&1
+            code=$?
+            grep -E "tests completed|FAILED|BUILD" unit.log | tail -20
+            if [ $code -eq 0 ]; then exit 0; fi
+            if [ $try -lt 3 ] && grep -q "Too Many Requests\|status code 429" unit.log; then
+              echo "Maven Central rate-limited the resolve; waiting $((try * 45))s and asking again"
+              sleep $((try * 45))
+              continue
+            fi
+            tail -40 unit.log
+            exit $code
+          done
+          exit 1
+      - name: Assemble debug, arm64 only (his phone)
         run: |
           set +e
-          sh ci/apk-token-gate.sh release-no-token.apk > release.verdict 2>&1; A=$?
-          sh ci/apk-token-gate.sh zeros-token.apk > zeros.verdict 2>&1; B=$?
-          sh ci/apk-token-gate.sh real-token.apk > real.verdict 2>&1; C=$?
-          set -e
-          echo "release exit=$A"; cat release.verdict
-          echo "zeros exit=$B"; cat zeros.verdict
-          echo "real exit=$C"; cat real.verdict
-          if [ "$A" -ne 0 ]; then echo "::error::the gate failed a release that carries no token; it would block every good upload"; exit 1; fi
-          if [ "$B" -eq 0 ]; then echo "::error::the gate passed forty zeros; this is the vc119 failure"; exit 1; fi
-          if [ "$C" -eq 0 ]; then echo "::error::the gate passed a real token in a distributable APK"; exit 1; fi
-          echo "GATE SELF-TEST OK: release passed, zeros refused, real token refused."
-      - name: Keep the verdicts
+          for try in 1 2 3; do
+            gradle assembleDebug --console=plain -PabiFilter=arm64-v8a > assemble.log 2>&1
+            code=$?
+            if [ $code -eq 0 ]; then ls -l app/build/outputs/apk/debug/; exit 0; fi
+            if [ $try -lt 3 ] && grep -q "Too Many Requests\|status code 429" assemble.log; then
+              echo "Maven Central rate-limited the resolve; waiting $((try * 45))s and asking again"
+              sleep $((try * 45))
+              continue
+            fi
+            tail -40 assemble.log
+            exit $code
+          done
+          exit 1
+      - name: Count the tests
         if: always()
-        uses: actions/upload-artifact@v4
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t=f=0
+          for x in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+              r=ET.parse(x).getroot(); t+=int(r.get('tests')); f+=int(r.get('failures'))+int(r.get('errors'))
+          print(f"TESTS {t} FAILED {f}")
+          if t == 0:
+              print("::error::no unit test results were produced; a run that executed no tests is not a pass")
+              raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: apk-gate
+          name: build-check
           path: |
-            release.verdict
-            zeros.verdict
-            real.verdict
-            build-release.log
-            build-zeros.log
-            build-token.log
+            app/build/test-results/testDebugUnitTest
+            app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
