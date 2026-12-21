@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Branch of the app repo to build'
-        default: 'bump117'
+        description: 'Branch of the app repo to build (required, no default)'
+        required: true
 
 jobs:
   probe:
@@ -20,8 +20,10 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ${{ inputs.ref || 'bump117' }}
+          ref: ${{ inputs.ref }}
 
+      - name: Say which commit this run has
+        run: git rev-parse HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
