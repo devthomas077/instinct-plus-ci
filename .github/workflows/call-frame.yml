@@ -57,6 +57,7 @@ jobs:
             echo "MIRROR: dead (head=$HEAD_SHA remote=$REMOTE_SHA expected=$EXPECTED_SHA)"
           fi
           echo "$HEAD_SHA" > commit.txt
+          git rev-parse --abbrev-ref HEAD >> commit.txt
           if ! same "$HEAD_SHA" "$EXPECTED_SHA"; then
             # A red run has to name its own cause. This gate refuses the run before the build
             # starts, and for an hour it was read as "the code does not compile": nothing was
@@ -115,7 +116,9 @@ jobs:
           ref: ${{ inputs.ref }}
 
       - name: Record the commit this run built
-        run: git rev-parse HEAD > commit.txt
+        run: |
+          git rev-parse HEAD > commit.txt
+          git rev-parse --abbrev-ref HEAD >> commit.txt
 
       - uses: actions/setup-java@v4
         with:
