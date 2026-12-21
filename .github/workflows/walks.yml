@@ -7,11 +7,13 @@ name: walks
 # A walk that finds nothing has to be able to find something, so each one runs real assertions and
 # its own test frames are kept beside the three grid frames.
 on:
-  # workflow_dispatch only works once this file is on the default branch, and nothing goes to main
-  # without an order. Until then a push to this branch is the trigger: git push origin net/link:ci/walks
-  push:
-    branches: [ 'ci/walks' ]
+  # Dispatch only, and it names the app branch it walks. A run that cannot say what it checked out
+  # can claim a green on code it never built (main, 21 Dec).
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'branch of the app repo to walk (required, no default)'
+        required: true
 
 # A push here does not kill the walk that is already running. It did once: a second push went from
 # pending to in-progress before the cancel that was meant to protect the running walk landed, and
@@ -33,8 +35,10 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: bump117
+          ref: ${{ inputs.ref }}
 
+      - name: Say which commit this run has
+        run: git rev-parse HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -236,7 +240,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: bump117
+          ref: ${{ inputs.ref }}
 
       - name: Make room for the emulator
         run: |
@@ -333,7 +337,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: bump117
+          ref: ${{ inputs.ref }}
 
       - name: Make room for the emulator
         run: |
@@ -465,7 +469,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: bump117
+          ref: ${{ inputs.ref }}
 
       - name: Make room for the emulator
         run: |
@@ -597,7 +601,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: bump117
+          ref: ${{ inputs.ref }}
 
       - name: Make room for the emulator
         run: |
