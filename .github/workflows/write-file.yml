@@ -1,4 +1,6 @@
 name: write-file
+permissions:
+  contents: write
 # Writes one file into a repo and pushes it; base64 in, sha256 checked.
 on:
   workflow_dispatch:
@@ -50,5 +52,5 @@ jobs:
           git config user.name instinct-ci && git config user.email ci@thomas0maged.invalid
           git add -A && git status --short && git diff --cached --stat
           git commit -m "$MSG"
-          git push origin "HEAD:$BR"
+git push "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/devthomas077/instinct-plus-ci.git" "HEAD:$BR"
           echo "PUSHED $(git rev-parse HEAD)"
