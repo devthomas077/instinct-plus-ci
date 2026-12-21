@@ -230,13 +230,6 @@ jobs:
           set -e
           grep -rhA1 "@Test" app/src/androidTest/java/com/thomas0maged/relay/*.kt \
             | grep -oE "fun [A-Za-z0-9_]+\(" | sed -E 's/^fun //; s/\($//' | sort -u > /tmp/found.txt
-          # The two-sides test was renamed once; a tree may carry either version. The gate asks
-          # for the one this tree actually has, and refuses only when none of them is there.
-          sides=0
-          for alt in theTwoSidesSwapWithTheLanguage theTwoSidesAreOppositeInArabic theTwoSidesAreOppositeInEnglish; do
-            if grep -qx "$alt" /tmp/found.txt; then printf %s\\n "$alt" >> /tmp/want.txt; sides=1; fi
-          done
-          [ "$sides" = "1" ] || { echo "::error::no two-sides test in the tree (any of the three names)"; exit 1; }
           printf '%s\n' \
             oneMessageSitsAtTheBottom \
             aShortConversationIsPhotographedWhereItSits \
@@ -249,6 +242,13 @@ jobs:
             theProbeTellsTheThreeCasesApart \
             everyLookHoldsTheFourStates > /tmp/want.txt
           sort -u -o /tmp/want.txt /tmp/want.txt
+          # The two-sides test was renamed once; a tree may carry either version. The gate asks
+          # for the one this tree actually has, and refuses only when none of them is there.
+          sides=0
+          for alt in theTwoSidesSwapWithTheLanguage theTwoSidesAreOppositeInArabic theTwoSidesAreOppositeInEnglish; do
+            if grep -qx "$alt" /tmp/found.txt; then printf %s\\n "$alt" >> /tmp/want.txt; sides=1; fi
+          done
+          [ "$sides" = "1" ] || { echo "::error::no two-sides test in the tree (any of the three names)"; exit 1; }
           # A name in the tree and not in the gate is a test that runs and nobody checks: worth
           # printing, not worth stopping a run for. A name in the gate and not in the tree is the
           # gate failing a good build - that is the one that went red on 18 Dec - so that one fails.
