@@ -25,6 +25,7 @@ jobs:
           [ -n "$WANT" ] || { echo "::error::no sha given"; exit 1; }
           [ "$HAVE" = "$WANT" ] || { echo "::error::checkout is $HAVE not $WANT"; exit 1; }
           git rev-parse HEAD > commit.txt
+          git rev-parse --abbrev-ref HEAD >> commit.txt
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
