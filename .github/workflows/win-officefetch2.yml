@@ -1,0 +1,69 @@
+name: win-officefetch2
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: windows-latest
+    timeout-minutes: 130
+    steps:
+      - name: odt-via-choco
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $log = @()
+          $ErrorActionPreference = 'Continue'
+          choco install officedeploymenttool -y --no-progress 2>&1 | Out-Null
+          $exe = Get-ChildItem -Path C:\ProgramData\chocolatey -Recurse -Filter setup.exe -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 1
+          if (-not $exe) {
+            choco install office-deployment-tool -y --no-progress 2>&1 | Out-Null
+            $exe = Get-ChildItem -Path C:\ProgramData\chocolatey -Recurse -Filter setup.exe -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 1
+          }
+          if (-not $exe) {
+            $log += 'ERR=no setup.exe from choco'
+            ($log -join ' ') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+            exit 1
+          }
+          New-Item -ItemType Directory -Force C:\odt | Out-Null
+          Copy-Item $exe.FullName 'C:\odt\setup.exe' -Force
+          $log += "setupdl=True size=$((Get-Item 'C:\odt\setup.exe').Length) from=$($exe.FullName)"
+          $lines = @(
+            '<Configuration>',
+            '  <Add OfficeClientEdition="64" Channel="Current">',
+            '    <Product ID="AccessRetail"><Language ID="en-us"/></Product>',
+            '  </Add>',
+            '  <Display Level="None" AcceptEULA="TRUE"/>',
+            '  <Property Name="AUTOACTIVATE" Value="0"/>',
+            '</Configuration>'
+          )
+          $lines -join "`n" | Set-Content -Encoding UTF8 C:\odt\configuration.xml
+          $log += "config=" + (Test-Path 'C:\odt\configuration.xml')
+          ($log -join ' ') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
+
+      - name: download-payload
+        shell: pwsh
+        timeout-minutes: 95
+        continue-on-error: true
+        run: |
+          $log = @()
+          try {
+            $p = Start-Process -FilePath 'C:\odt\setup.exe' -ArgumentList '/download','C:\odt\configuration.xml' -WorkingDirectory 'C:\odt' -Wait -PassThru
+            $log += "dl-exit=$($p.ExitCode)"
+          } catch { $log += "ERR=$($_.Exception.Message)" }
+          $sz = (Get-ChildItem C:\odt -Recurse -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum
+          $log += "payloadsize=$sz"
+          $log += "datadir=" + (Test-Path 'C:\odt\Office\Data')
+          ($log -join ' ') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
+
+      - name: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: office-payload
+          path: C:\odt
+          compression-level: 0
+          retention-days: 3
