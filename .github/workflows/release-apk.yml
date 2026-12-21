@@ -5,275 +5,166 @@ name: release-apk
 # signature and the version, prints size and sha256, and keeps the APK as an artifact so it can be
 # moved to the storage the relay serves from. It does not upload anything itself.
 on:
-  workflow_dispatch:
-    inputs:
-      ref:
-        description: 'Branch of devthomas077/instinct-plus-native to build'
-        required: true
-
-      publish:
-        # The gate and the build run on every dispatch; publishing is the delivery step and it is
-        # the only one that puts a file behind a link somebody else may already hold. Off for a
-        # branch run that is only proving the gate.
-        description: 'Publish the APK as a release asset (false = gate and build only)'
-        required: false
-        type: boolean
-        default: true
-      skip_tests:
-        # The gate is not removed: it stays, it runs by default, and skipping it is a visible,
-        # recorded choice made per dispatch. Set only when the emulator suite is broken for a
-        # reason outside the app and the build still has to reach the phone.
-        description: 'Publish without the emulator gate (records in the log and the release notes)'
-        required: false
-        type: boolean
-        default: false
-
-permissions:
-  contents: write
+ workflow_dispatch:
+ inputs:
+ ref:
+ description: 'Branch of devthomas077/instinct-plus-native to build'
+ required: true
 
 jobs:
-  tests:
-    # Skipped only when skip_tests was asked for on this dispatch. Default is false, so the gate
-    # is what runs unless someone deliberately says otherwise.
-    if: ${{ inputs.skip_tests != true }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - name: Refuse a short SHA before it reaches the checkout
-        env:
-          REF: ${{ inputs.ref }}
-        run: |
-          case "$REF" in
-            *[!0-9a-f]*) echo "ref '$REF' is a branch name or a tag" ;;
-            *)
-              N=$(printf %s "$REF" | wc -c | tr -d ' ')
-              if [ "$N" -lt 40 ]; then
-                echo "::error::ref '$REF' looks like a short SHA ($N characters). Pass the full 40-character SHA or a branch name."
-                exit 1
-              fi ;;
-          esac
-      - uses: actions/checkout@v4
-        with:
-          repository: devthomas077/instinct-plus-native
-          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ${{ inputs.ref }}
-      - name: Say which commit this run has
-        run: git rev-parse HEAD
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.11.1'
-      - name: Accept the Android SDK licences
-        run: |
-          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-      - name: The Firebase config comes from a secret
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; fi
-      - name: Build the debug and instrumentation APKs
-        run: |
-          set +e
-          for try in 1 2 3; do
-            gradle -PbridgeToken=0000000000000000000000000000000000000000 \
-              assembleDebug assembleDebugAndroidTest --console=plain > build.log 2>&1 && break
-            if [ $try -lt 3 ] && grep -q "Too Many Requests\|status code 429" build.log; then
-              echo "Maven Central rate-limited the resolve; waiting $((try * 45))s and asking again"
-              sleep $((try * 45)); continue
-            fi
-            tail -40 build.log; exit 1
-          done
-          tail -5 build.log
-      - name: Give the emulator KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
-            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Run the call screen tests on API 33 - the phone's own version
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 33
-          target: default
-          arch: x86_64
-          disable-animations: true
-          script: |
-            # His phone is 720x1600 at density 2 -> 360x800dp, and call-frame sets it before installing.
-            # This job never did, so the emulator drew at the AVD's own 411x731dp. ChatAnchorTest waits
-            # for the row "Fixture answer from the assistant", and in a LazyColumn a row that is not
-            # composed is a row UiAutomator cannot find - the test reports that as "the fixture
-            # conversation never arrived" whether or not the network answered. Same commit, same
-            # fixture, same class: it passes in call-frame at 360x800 and failed here at 411x731.
-            adb shell wm size 720x1600
-            adb shell wm density 320
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            setsid nohup python3 ci/chat-fixture.py > fixture.txt 2>&1 &
-            sleep 2
-            adb reverse tcp:18971 tcp:18971
-            # One `am instrument` for the four classes, in the order call-frame runs them, on the same
-            # commit: CallScreenTest, ChatAnchorTest, SettingsFrameTest are the first three there too,
-            # and that run is green. The earlier four-in-one gate failed on ChatAnchorTest because the
-            # emulator drew at 411x731dp, not because the classes shared a process - measured in run
-            # 50369132252, where the phone size alone turned that class from red to `OK (2 tests)`.
-            adb shell am instrument -w -r -e class com.thomas0maged.relay.CallScreenTest,com.thomas0maged.relay.ChatAnchorTest,com.thomas0maged.relay.SettingsFrameTest,com.thomas0maged.relay.AudioPlaybackTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
-            cat instrument.txt
-            # A failure has to leave evidence behind. The fixture server writes every request it
-            # answers to stderr, and the app names the step its refresh died on, so a red run says
-            # whether the conversation never arrived or only never reached the screen. Printed
-            # before any assertion, because the assertion exits and would take the evidence with it.
-            echo "== fixture requests"; cat fixture.txt || echo "NO FIXTURE LOG"
-            echo "== relay lines"; adb logcat -d | grep -E "refresh FAILED|I\+|AndroidRuntime|FATAL" | tail -40 || echo "NO RELAY LINES"
-            # What the device itself wrote. The settings test dumps the whole window hierarchy when it
-            # cannot find its row, and a frame is not the same evidence: the tree says what was built,
-            # the frame says what was drawn. Pulled before the assertions, and kept as an artifact.
-            mkdir -p gate-shots
-            adb pull /sdcard/Android/data/com.thomas0maged.relay/files/shots gate-shots/ || echo "NO SHOTS PULLED"
-            cat gate-shots/settings-voice-fail.xml || echo "NO settings-voice-fail.xml"
-            # The four classes hold six tests (CallScreenTest 1, ChatAnchorTest 2, SettingsFrameTest 2,
-            # AudioPlaybackTest 1). The old gate asked for five, so a green run could never have passed
-            # it. A green raw run prints exactly one `OK (6 tests)`; a failure prints FAILURES instead.
-            grep -q "OK (6 tests)" instrument.txt || { echo "::error::the suite did not report OK (6 tests)"; exit 1; }
-            # Every one of the six tests by name, so a class that reported OK for a test that never
-            # ran cannot pass this gate.
-            grep -q "test=oneMessageSitsAtTheBottom" instrument.txt
-            grep -q "test=aShortConversationIsPhotographedWhereItSits" instrument.txt
-            grep -q "test=theSettingsScreenIsPhotographed" instrument.txt
-            grep -q "test=theCallScreenDrawsAndSaysWhenTheOfflineVoiceSpeaks" instrument.txt
-            grep -q "test=theVoiceGroupIsPhotographed" instrument.txt
-            grep -q "test=aClipFromTheRoomLinkIsFetchedAndPlaysWithoutError" instrument.txt
+ tests:
+ runs-on: ubuntu-latest
+ timeout-minutes: 60
+ steps:
+ - name: Refuse a short SHA before it reaches the checkout
+ env:
+ REF: ${{ inputs.ref || 'bump117' }}
+ run: |
+ case "$REF" in
+ *[!0-9a-f]*) echo "ref '$REF' is a branch name or a tag" ;;
+ *)
+ N=$(printf %s "$REF" | wc -c | tr -d ' ')
+ if [ "$N" -lt 40 ]; then
+ echo "::error::ref '$REF' looks like a short SHA ($N characters). Pass the full 40-character SHA or a branch name."
+ exit 1
+ fi ;;
+ esac
+ - uses: actions/checkout@v4
+ with:
+ repository: devthomas077/instinct-plus-native
+ ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+ ref: ${{ inputs.ref || 'bump117' }}
+ - name: Say which commit this run has
+   run: git rev-parse HEAD
+ - uses: actions/setup-java@v4
+ with:
+ distribution: temurin
+ java-version: '17'
+ - uses: gradle/actions/setup-gradle@v4
+ with:
+ gradle-version: '8.11.1'
+ - name: Accept the Android SDK licences
+ run: |
+ SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+ yes | "$SDKMANAGER" --licenses > /dev/null || true
+ - name: The Firebase config comes from a secret
+ env:
+ GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+ run: |
+ if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; fi
+ - name: Build the debug and instrumentation APKs
+ run: |
+ set +e
+ for try in 1 2 3; do
+ gradle -PbridgeToken=0000000000000000000000000000000000000000 \
+ assembleDebug assembleDebugAndroidTest --console=plain > build.log 2>&1 && break
+ if [ $try -lt 3 ] && grep -q "Too Many Requests\|status code 429" build.log; then
+ echo "Maven Central rate-limited the resolve; waiting $((try * 45))s and asking again"
+ sleep $((try * 45)); continue
+ fi
+ tail -40 build.log; exit 1
+ done
+ tail -5 build.log
+ - name: Give the emulator KVM
+ run: |
+ echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+ | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+ sudo udevadm control --reload-rules
+ sudo udevadm trigger --name-match=kvm
+ - name: Run the call screen tests on API 33 - the phone's own version
+ uses: reactivecircus/android-emulator-runner@v2
+ with:
+ api-level: 33
+ target: default
+ arch: x86_64
+ disable-animations: true
+ script: |
+ adb install -r app/build/outputs/apk/debug/app-debug.apk
+ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+ setsid nohup python3 ci/chat-fixture.py > fixture.txt 2>&1 &
+ sleep 2
+ adb reverse tcp:18971 tcp:18971
+ adb shell am instrument -w -r -e class com.thomas0maged.relay.CallScreenTest,com.thomas0maged.relay.ChatAnchorTest,com.thomas0maged.relay.SettingsFrameTest,com.thomas0maged.relay.AudioPlaybackTest com.thomas0maged.relay.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
+ cat instrument.txt
+ grep -q "OK (5 tests)" instrument.txt
+ grep -q "test=oneMessageSitsAtTheBottom" instrument.txt
+ grep -q "test=aShortConversationIsPhotographedWhereItSits" instrument.txt
+ grep -q "test=theSettingsScreenIsPhotographed" instrument.txt
+ grep -q "test=theCallScreenDrawsAndSaysWhenTheOfflineVoiceSpeaks" instrument.txt
+ # The playback path: a clip built from the room link is fetched and plays without error.
+ grep -q "test=aClipFromTheRoomLinkIsFetchedAndPlaysWithoutError" instrument.txt
 
-      - name: Keep what the device wrote
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gate-shots
-          path: gate-shots
-          if-no-files-found: ignore
-
-  apk:
-    # The gate. No APK is produced unless the instrumentation suite passed on this exact ref, on
-    # API 33 - his phone's version. Three builds reached him in forty minutes on 17 Dec and the
-    # call screen had never run on a device; that is what this job makes impossible.
-    needs: tests
-    if: ${{ always() && (inputs.skip_tests == true || needs.tests.result == 'success') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - name: Say so when the gate was skipped
-        if: ${{ inputs.skip_tests == true }}
-        run: |
-          echo "::warning::SKIP_TESTS: the emulator gate was skipped on this dispatch (ref '${{ inputs.ref }}'). The APK is published without the instrumentation suite having passed."
-          echo "SKIP_TESTS=used" >> "$GITHUB_STEP_SUMMARY"
-      - name: Refuse a short SHA before it reaches the checkout
-        env:
-          REF: ${{ inputs.ref }}
-        run: |
-          case "$REF" in
-            *[!0-9a-f]*) echo "ref '$REF' is a branch name or a tag" ;;
-            *)
-              N=$(printf %s "$REF" | wc -c | tr -d ' ')
-              if [ "$N" -lt 40 ]; then
-                echo "::error::ref '$REF' looks like a short SHA ($N characters). Pass the full 40-character SHA or a branch name."
-                exit 1
-              fi ;;
-          esac
-      - uses: actions/checkout@v4
-        with:
-          repository: devthomas077/instinct-plus-native
-          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ${{ inputs.ref }}
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.11.1'
-      - name: Accept the Android SDK licences
-        run: |
-          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-      - name: The Firebase config comes from a secret
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; fi
-      - name: Build the signed release
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          STORE_PASS: ${{ secrets.RELAY_STORE_PASSWORD }}
-        run: |
-          set -e
-          KS="$RUNNER_TEMP/relay.keystore"
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
-          ls -l "$KS"
-          gradle assembleRelease --console=plain -PabiFilter=arm64-v8a \
-            -PrelayStoreFile="$KS" -PrelayStorePassword="$STORE_PASS" > build-release.log 2>&1
-          tail -5 build-release.log
-      - name: Verify the signature, the version and the size
-        run: |
-          set -e
-          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
-          echo "apk=$APK"
-          BT=$(ls -d /usr/local/lib/android/sdk/build-tools/* | tail -1)
-          "$BT/apksigner" verify --print-certs "$APK" | head -8
-          "$BT/aapt2" dump badging "$APK" | grep -E "^package|native-code"
-          echo "bytes=$(stat -c%s "$APK")"
-          sha256sum "$APK"
-          cp "$APK" "InstinctPlus-$( "$BT/aapt2" dump badging "$APK" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" )-$( "$BT/aapt2" dump badging "$APK" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" ).apk"
-          ls -l InstinctPlus-*.apk
-      - name: Keep the APK
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: apk-release
-          path: |
-            InstinctPlus-*.apk
-            build-release.log
-
-      # The workflow used to stop at an artifact: a file in a run that expires, moved to the relay
-      # store by hand. This publishes it as a release asset instead, so the link names the version it
-      # carries and the sha256 in the notes is the one the build printed.
-      - name: Publish the APK as a prerelease asset
-        if: ${{ success() && inputs.publish != false }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          # The checkout in this job is instinct-plus-native, so `gh` would aim at that repo and
-          # get 404 from a token scoped to this one. Run 50366493911 printed
-          # `HTTP 404: Not Found (https://api.github.com/repos/devthomas077/instinct-plus-native/releases)`.
-          GH_REPO: devthomas077/instinct-plus-ci
-        run: |
-          set -e
-          # The commit the APK was built from, not the ci repo's commit.
-          APP_SHA=$(git rev-parse --short HEAD)
-          FILE=$(ls InstinctPlus-*.apk | head -1)
-          VER=${FILE#InstinctPlus-}
-          VER=${VER%.apk}
-          # InstinctPlus-<versionName>-<versionCode>.apk -> apk-v<versionName>-vc<versionCode>
-          BASE=${VER%-*}
-          VC=${VER##*-}
-          TAG="apk-v${BASE}-vc${VC}"
-          SHA=$(sha256sum "$FILE" | cut -d' ' -f1)
-          echo "tag=${TAG}"
-          echo "sha256=${SHA}"
-          NOTES="Release APK ${BASE} (vc${VC}), built from instinct-plus-native ${APP_SHA}. sha256: ${SHA}"
-          if [ "${{ inputs.skip_tests }}" = "true" ]; then
-            NOTES="${NOTES}
-            Built without the emulator gate: skip_tests was set on this dispatch."
-          fi
-          # A prerelease, and never "latest": this is his phone's build, not a published product.
-          # A tag that is already published is never replaced. `gh release upload --clobber` used to
-          # swap the file behind a link somebody already held: run 50378992729 replaced the asset of
-          # apk-v1.67.11-vc123, the tag the phone's link points at, without anything saying so. A new
-          # build means a new versionCode and a new tag; anything else is an error.
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "::error::release ${TAG} already exists and is never replaced; bump versionCode and publish under a new tag"
-            exit 1
-          fi
-          gh release create "$TAG" "$FILE" --title "$FILE" --notes "$NOTES" --prerelease --latest=false
-          echo "ASSET: https://github.com/devthomas077/instinct-plus-ci/releases/download/${TAG}/${FILE}"
+ apk:
+ # The gate. No APK is produced unless the instrumentation suite passed on this exact ref, on
+ # API 33 - his phone's version. Three builds reached him in forty minutes on 17 Dec and the
+ # call screen had never run on a device; that is what this job makes impossible.
+ needs: tests
+ runs-on: ubuntu-latest
+ timeout-minutes: 45
+ steps:
+ - name: Refuse a short SHA before it reaches the checkout
+ env:
+ REF: ${{ inputs.ref || 'bump117' }}
+ run: |
+ case "$REF" in
+ *[!0-9a-f]*) echo "ref '$REF' is a branch name or a tag" ;;
+ *)
+ N=$(printf %s "$REF" | wc -c | tr -d ' ')
+ if [ "$N" -lt 40 ]; then
+ echo "::error::ref '$REF' looks like a short SHA ($N characters). Pass the full 40-character SHA or a branch name."
+ exit 1
+ fi ;;
+ esac
+ - uses: actions/checkout@v4
+ with:
+ repository: devthomas077/instinct-plus-native
+ ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+ ref: ${{ inputs.ref || 'bump117' }}
+ - uses: actions/setup-java@v4
+ with:
+ distribution: temurin
+ java-version: '17'
+ - uses: gradle/actions/setup-gradle@v4
+ with:
+ gradle-version: '8.11.1'
+ - name: Accept the Android SDK licences
+ run: |
+ SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+ yes | "$SDKMANAGER" --licenses > /dev/null || true
+ - name: The Firebase config comes from a secret
+ env:
+ GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+ run: |
+ if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; fi
+ - name: Build the signed release
+ env:
+ KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+ STORE_PASS: ${{ secrets.RELAY_STORE_PASSWORD }}
+ run: |
+ set -e
+ KS="$RUNNER_TEMP/relay.keystore"
+ printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
+ ls -l "$KS"
+ gradle assembleRelease --console=plain -PabiFilter=arm64-v8a \
+ -PrelayStoreFile="$KS" -PrelayStorePassword="$STORE_PASS" > build-release.log 2>&1
+ tail -5 build-release.log
+ - name: Verify the signature, the version and the size
+ run: |
+ set -e
+ APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+ echo "apk=$APK"
+ BT=$(ls -d /usr/local/lib/android/sdk/build-tools/* | tail -1)
+ "$BT/apksigner" verify --print-certs "$APK" | head -8
+ "$BT/aapt2" dump badging "$APK" | grep -E "^package|native-code"
+ echo "bytes=$(stat -c%s "$APK")"
+ sha256sum "$APK"
+ cp "$APK" "InstinctPlus-$( "$BT/aapt2" dump badging "$APK" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" )-$( "$BT/aapt2" dump badging "$APK" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" ).apk"
+ ls -l InstinctPlus-*.apk
+ - name: Keep the APK
+ if: success()
+ uses: actions/upload-artifact@v4
+ with:
+ name: apk-release
+ path: |
+ InstinctPlus-*.apk
+ build-release.log
