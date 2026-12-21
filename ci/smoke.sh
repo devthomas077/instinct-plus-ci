@@ -59,7 +59,7 @@ adb exec-out screencap -p > "screenshots/${NAME}-01-start.png" || true
 # what it found. The link comes from the secret the same way the walks get it.
 set +e
 adb shell am instrument -w -e class com.thomas0maged.relay.WalkTest#aFreshInstallOpensOnTheMuseLook \
-  $( [ -n "${WALK_TOKEN:-}" ] && printf -- %s "$WALK_TOKEN" ) "$RUNNER" > instrumentation.txt 2>&1
+  -e relayLink "${WALK_TOKEN:-}" "$RUNNER" > instrumentation.txt 2>&1
 code=$?
 set -e
 sleep 2
