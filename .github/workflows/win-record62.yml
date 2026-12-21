@@ -48,13 +48,20 @@ jobs:
             $log += "res=" + [DM]::ChangeDisplaySettings([ref]$m, 0)
             New-Item -ItemType Directory -Force C:\odt | Out-Null
             $okdl = $false
-            foreach ($try in 1..4) {
-              try {
-                & curl.exe -L --retry 3 --retry-delay 2 --max-time 240 -o 'C:\odt\setup.exe' 'https://officecdn.microsoft.com/pr/wsus/setup.exe' 2>&1 | Out-Null
-              } catch { }
+            foreach ($try in 1..6) {
+              try { Invoke-WebRequest -Uri 'https://officecdn.microsoft.com/pr/wsus/setup.exe' -OutFile 'C:\odt\setup.exe' -UseBasicParsing -TimeoutSec 300 } catch { }
               $f = Get-Item 'C:\odt\setup.exe' -ErrorAction SilentlyContinue
-              if ($f -and $f.Length -gt 1000000) { $okdl = $true; break }
-              Start-Sleep -Seconds 5
+              if (-not ($f -and $f.Length -gt 5000000)) {
+                try { & curl.exe -L --retry 3 --retry-delay 2 --max-time 300 -o 'C:\odt\setup.exe' 'https://officecdn.microsoft.com/pr/wsus/setup.exe' 2>&1 | Out-Null } catch { }
+                $f = Get-Item 'C:\odt\setup.exe' -ErrorAction SilentlyContinue
+              }
+              if (-not ($f -and $f.Length -gt 5000000)) {
+                try { Start-BitsTransfer -Source 'https://officecdn.microsoft.com/pr/wsus/setup.exe' -Destination 'C:\odt\setup.exe' -ErrorAction Stop } catch { }
+                $f = Get-Item 'C:\odt\setup.exe' -ErrorAction SilentlyContinue
+              }
+              if ($f -and $f.Length -gt 5000000) { $okdl = $true; break }
+              Remove-Item 'C:\odt\setup.exe' -Force -ErrorAction SilentlyContinue
+              Start-Sleep -Seconds 8
             }
             $f2 = Get-Item 'C:\odt\setup.exe' -ErrorAction SilentlyContinue
             $log += "setupdl=$okdl size=$(if ($f2) { $f2.Length } else { 0 })"
