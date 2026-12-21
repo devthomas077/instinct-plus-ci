@@ -5,96 +5,96 @@ name: apk-gate
 # has never been seen to fail is not a gate, and vc119 is what an ungated upload looks like: forty
 # zeros in the /b/ base, every room route answering 401, and a build that looked finished.
 on:
- workflow_dispatch:
- inputs:
- ref:
- description: 'Branch of devthomas077/instinct-plus-native to build'
- required: true
- apk:
- description: 'Optional: path to an APK already in the workspace to gate instead of building'
- required: false
- default: ''
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch of devthomas077/instinct-plus-native to build (required, no default)'
+        required: true
+      apk:
+        description: 'Optional: path to an APK already in the workspace to gate instead of building'
+        required: false
+        default: ''
 
 jobs:
- gate:
- runs-on: ubuntu-latest
- timeout-minutes: 45
- steps:
- - name: Refuse a short SHA before it reaches the checkout
- # Same trap as build-check: a 7-character SHA fails inside actions/checkout with a bare
- # "git failed", and this run's first dispatch (50005824017) was exactly that.
- env:
- REF: ${{ inputs.ref || 'bump117' }}
- run: |
- case "$REF" in
- *[!0-9a-f]*) echo "ref '$REF' is a branch name or a tag" ;;
- *)
- N=$(printf %s "$REF" | wc -c | tr -d ' ')
- if [ "$N" -lt 40 ]; then
- echo "::error::ref '$REF' looks like a short SHA ($N characters). Pass the full 40-character SHA or a branch name."
- exit 1
- fi ;;
- esac
- - uses: actions/checkout@v4
- with:
- repository: devthomas077/instinct-plus-native
- ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
- ref: ${{ inputs.ref || 'bump117' }}
- - name: Say which commit this run has
-   run: git rev-parse HEAD
- - uses: actions/setup-java@v4
- with:
- distribution: temurin
- java-version: '17'
- - uses: gradle/actions/setup-gradle@v4
- with:
- gradle-version: '8.11.1'
- - name: Accept the Android SDK licences
- run: |
- SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
- yes | "$SDKMANAGER" --licenses > /dev/null || true
- - name: The Firebase config comes from a secret
- env:
- GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
- run: |
- if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; fi
- - name: Build the three files the gate has to judge
- run: |
- set -e
- # What he downloads: a release, which carries no token at all.
- gradle assembleRelease --console=plain -PabiFilter=arm64-v8a > build-release.log 2>&1
- cp app/build/outputs/apk/release/app-release-unsigned.apk release-no-token.apk
- # The two failures the gate exists for: forty zeros, and a real token baked in.
- gradle assembleDebug --console=plain -PabiFilter=arm64-v8a -PbridgeToken=0000000000000000000000000000000000000000 > build-zeros.log 2>&1
- cp app/build/outputs/apk/debug/app-debug.apk zeros-token.apk
- RANDOM_TOKEN=$(python3 -c "import secrets;print(secrets.token_hex(16))")
- gradle assembleDebug --console=plain -PabiFilter=arm64-v8a -PbridgeToken="$RANDOM_TOKEN" > build-token.log 2>&1
- cp app/build/outputs/apk/debug/app-debug.apk real-token.apk
- ls -l release-no-token.apk zeros-token.apk real-token.apk
- - name: The gate must pass the release and fail both token files
- run: |
- set +e
- sh ci/apk-token-gate.sh release-no-token.apk > release.verdict 2>&1; A=$?
- sh ci/apk-token-gate.sh zeros-token.apk > zeros.verdict 2>&1; B=$?
- sh ci/apk-token-gate.sh real-token.apk > real.verdict 2>&1; C=$?
- set -e
- echo "release exit=$A"; cat release.verdict
- echo "zeros exit=$B"; cat zeros.verdict
- echo "real exit=$C"; cat real.verdict
- if [ "$A" -ne 0 ]; then echo "::error::the gate failed a release that carries no token; it would block every good upload"; exit 1; fi
- if [ "$B" -eq 0 ]; then echo "::error::the gate passed forty zeros; this is the vc119 failure"; exit 1; fi
- if [ "$C" -eq 0 ]; then echo "::error::the gate passed a real token in a distributable APK"; exit 1; fi
- echo "GATE SELF-TEST OK: release passed, zeros refused, real token refused."
- - name: Keep the verdicts
- if: always()
- uses: actions/upload-artifact@v4
- with:
- name: apk-gate
- path: |
- release.verdict
- zeros.verdict
- real.verdict
- build-release.log
- build-zeros.log
- build-token.log
- if-no-files-found: warn
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Refuse a short SHA before it reaches the checkout
+        # Same trap as build-check: a 7-character SHA fails inside actions/checkout with a bare
+        # "git failed", and this run's first dispatch (50005824017) was exactly that.
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          case "$REF" in
+            *[!0-9a-f]*) echo "ref '$REF' is a branch name or a tag" ;;
+            *)
+              N=$(printf %s "$REF" | wc -c | tr -d ' ')
+              if [ "$N" -lt 40 ]; then
+                echo "::error::ref '$REF' looks like a short SHA ($N characters). Pass the full 40-character SHA or a branch name."
+                exit 1
+              fi ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          repository: devthomas077/instinct-plus-native
+          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+          ref: ${{ inputs.ref }}
+      - name: Say which commit this run has
+        run: git rev-parse HEAD
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Accept the Android SDK licences
+        run: |
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+      - name: The Firebase config comes from a secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; fi
+      - name: Build the three files the gate has to judge
+        run: |
+          set -e
+          # What he downloads: a release, which carries no token at all.
+          gradle assembleRelease --console=plain -PabiFilter=arm64-v8a > build-release.log 2>&1
+          cp app/build/outputs/apk/release/app-release-unsigned.apk release-no-token.apk
+          # The two failures the gate exists for: forty zeros, and a real token baked in.
+          gradle assembleDebug --console=plain -PabiFilter=arm64-v8a -PbridgeToken=0000000000000000000000000000000000000000 > build-zeros.log 2>&1
+          cp app/build/outputs/apk/debug/app-debug.apk zeros-token.apk
+          RANDOM_TOKEN=$(python3 -c "import secrets;print(secrets.token_hex(16))")
+          gradle assembleDebug --console=plain -PabiFilter=arm64-v8a -PbridgeToken="$RANDOM_TOKEN" > build-token.log 2>&1
+          cp app/build/outputs/apk/debug/app-debug.apk real-token.apk
+          ls -l release-no-token.apk zeros-token.apk real-token.apk
+      - name: The gate must pass the release and fail both token files
+        run: |
+          set +e
+          sh ci/apk-token-gate.sh release-no-token.apk > release.verdict 2>&1; A=$?
+          sh ci/apk-token-gate.sh zeros-token.apk > zeros.verdict 2>&1; B=$?
+          sh ci/apk-token-gate.sh real-token.apk > real.verdict 2>&1; C=$?
+          set -e
+          echo "release exit=$A"; cat release.verdict
+          echo "zeros exit=$B"; cat zeros.verdict
+          echo "real exit=$C"; cat real.verdict
+          if [ "$A" -ne 0 ]; then echo "::error::the gate failed a release that carries no token; it would block every good upload"; exit 1; fi
+          if [ "$B" -eq 0 ]; then echo "::error::the gate passed forty zeros; this is the vc119 failure"; exit 1; fi
+          if [ "$C" -eq 0 ]; then echo "::error::the gate passed a real token in a distributable APK"; exit 1; fi
+          echo "GATE SELF-TEST OK: release passed, zeros refused, real token refused."
+      - name: Keep the verdicts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-gate
+          path: |
+            release.verdict
+            zeros.verdict
+            real.verdict
+            build-release.log
+            build-zeros.log
+            build-token.log
+          if-no-files-found: warn
