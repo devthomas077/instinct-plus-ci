@@ -3,119 +3,120 @@ name: build-check
 # Unit tests and a debug assembly on a branch, because the sandbox that runs the
 # agent cannot hold a cold Kotlin compile for long enough.
 on:
-  # A push trigger here could never fire: the code lives in devthomas077/instinct-plus-native,
-  # and a push there does not start a workflow that lives in this repo. It read like coverage and
-  # was not, so it is replaced with a dispatch the app repo can actually send.
-  repository_dispatch:
-    types: [ build-check ]
-  workflow_dispatch:
-    inputs:
-      ref:
-        description: 'Branch of devthomas077/instinct-plus-native to test'
-        required: false
-        default: 'main'
+ # A push trigger here could never fire: the code lives in devthomas077/instinct-plus-native,
+ # and a push there does not start a workflow that lives in this repo. It read like coverage and
+ # was not, so it is replaced with a dispatch the app repo can actually send.
+ repository_dispatch:
+ types: [ build-check ]
+ workflow_dispatch:
+ inputs:
+ ref:
+ description: 'Branch of devthomas077/instinct-plus-native to test'
+ required: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - name: Refuse a short SHA before it reaches the checkout
-        # A short SHA fails inside actions/checkout, and the step after it still prints
-        # "TESTS 0 FAILED 0", which reads like a pass with no tests in it. Run 49972891090 was
-        # exactly that: my own dispatch with fe0fb1f instead of the full 40 characters.
-        env:
-          REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
-        run: |
-          case "$REF" in
-            *[!0-9a-f]*)
-              echo "ref '$REF' is a branch name or a tag; letting the checkout resolve it" ;;
-            *)
-              N=$(printf %s "$REF" | wc -c | tr -d ' ')
-              if [ "$N" -lt 40 ]; then
-                echo "::error::ref '$REF' looks like a short SHA ($N characters). Pass the full 40-character SHA or a branch name."
-                echo "A short SHA fails at checkout and then reports TESTS 0 FAILED 0, which looks like a green run that tested nothing."
-                exit 1
-              fi
-              echo "ref is a full 40-character SHA" ;;
-          esac
-      - uses: actions/checkout@v4
-        with:
-          repository: devthomas077/instinct-plus-native
-          ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          # The branch under test. Without this the workflow could only ever test the default
-          # branch, so a branch like bump117 had no way to be checked before it merged.
-          ref: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.11.1'
-      - name: Accept the Android SDK licences
-        run: |
-          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-      - name: The Firebase config comes from a secret
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; fi
-      - name: Unit tests
-        run: |
-          # Maven Central answers 429 when several builds resolve the same artifact at once, and that
-          # read as a red build twice tonight (48422425181, 48426685430). A rate-limited resolve is
-          # worth waiting out; a failing test is not.
-          set +e
-          for try in 1 2 3; do
-            gradle testDebugUnitTest --console=plain > unit.log 2>&1
-            code=$?
-            grep -E "tests completed|FAILED|BUILD" unit.log | tail -20
-            if [ $code -eq 0 ]; then exit 0; fi
-            if [ $try -lt 3 ] && grep -q "Too Many Requests\|status code 429" unit.log; then
-              echo "Maven Central rate-limited the resolve; waiting $((try * 45))s and asking again"
-              sleep $((try * 45))
-              continue
-            fi
-            tail -40 unit.log
-            exit $code
-          done
-          exit 1
-      - name: Assemble debug, arm64 only (his phone)
-        run: |
-          set +e
-          for try in 1 2 3; do
-            gradle assembleDebug --console=plain -PabiFilter=arm64-v8a > assemble.log 2>&1
-            code=$?
-            if [ $code -eq 0 ]; then ls -l app/build/outputs/apk/debug/; exit 0; fi
-            if [ $try -lt 3 ] && grep -q "Too Many Requests\|status code 429" assemble.log; then
-              echo "Maven Central rate-limited the resolve; waiting $((try * 45))s and asking again"
-              sleep $((try * 45))
-              continue
-            fi
-            tail -40 assemble.log
-            exit $code
-          done
-          exit 1
-      - name: Count the tests
-        if: always()
-        run: |
-          python3 - <<'PY'
-          import glob, xml.etree.ElementTree as ET
-          t=f=0
-          for x in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
-              r=ET.parse(x).getroot(); t+=int(r.get('tests')); f+=int(r.get('failures'))+int(r.get('errors'))
-          print(f"TESTS {t} FAILED {f}")
-          if t == 0:
-              print("::error::no unit test results were produced; a run that executed no tests is not a pass")
-              raise SystemExit(1)
-          PY
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: build-check
-          path: |
-            app/build/test-results/testDebugUnitTest
-            app/build/outputs/apk/debug/*.apk
-          if-no-files-found: warn
+ build:
+ runs-on: ubuntu-latest
+ timeout-minutes: 45
+ steps:
+ - name: Refuse a short SHA before it reaches the checkout
+ # A short SHA fails inside actions/checkout, and the step after it still prints
+ # "TESTS 0 FAILED 0", which reads like a pass with no tests in it. Run 49972891090 was
+ # exactly that: my own dispatch with fe0fb1f instead of the full 40 characters.
+ env:
+ REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+ run: |
+ case "$REF" in
+ *[!0-9a-f]*)
+ echo "ref '$REF' is a branch name or a tag; letting the checkout resolve it" ;;
+ *)
+ N=$(printf %s "$REF" | wc -c | tr -d ' ')
+ if [ "$N" -lt 40 ]; then
+ echo "::error::ref '$REF' looks like a short SHA ($N characters). Pass the full 40-character SHA or a branch name."
+ echo "A short SHA fails at checkout and then reports TESTS 0 FAILED 0, which looks like a green run that tested nothing."
+ exit 1
+ fi
+ echo "ref is a full 40-character SHA" ;;
+ esac
+ - uses: actions/checkout@v4
+ with:
+ repository: devthomas077/instinct-plus-native
+ ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
+ # The branch under test. Without this the workflow could only ever test the default
+ # branch, so a branch like bump117 had no way to be checked before it merged.
+ ref: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+ - name: Say which commit this run has
+   run: git rev-parse HEAD
+ - uses: actions/setup-java@v4
+ with:
+ distribution: temurin
+ java-version: '17'
+ - uses: gradle/actions/setup-gradle@v4
+ with:
+ gradle-version: '8.11.1'
+ - name: Accept the Android SDK licences
+ run: |
+ SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+ yes | "$SDKMANAGER" --licenses > /dev/null || true
+ - name: The Firebase config comes from a secret
+ env:
+ GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+ run: |
+ if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; fi
+ - name: Unit tests
+ run: |
+ # Maven Central answers 429 when several builds resolve the same artifact at once, and that
+ # read as a red build twice tonight (48422425181, 48426685430). A rate-limited resolve is
+ # worth waiting out; a failing test is not.
+ set +e
+ for try in 1 2 3; do
+ gradle testDebugUnitTest --console=plain > unit.log 2>&1
+ code=$?
+ grep -E "tests completed|FAILED|BUILD" unit.log | tail -20
+ if [ $code -eq 0 ]; then exit 0; fi
+ if [ $try -lt 3 ] && grep -q "Too Many Requests\|status code 429" unit.log; then
+ echo "Maven Central rate-limited the resolve; waiting $((try * 45))s and asking again"
+ sleep $((try * 45))
+ continue
+ fi
+ tail -40 unit.log
+ exit $code
+ done
+ exit 1
+ - name: Assemble debug, arm64 only (his phone)
+ run: |
+ set +e
+ for try in 1 2 3; do
+ gradle assembleDebug --console=plain -PabiFilter=arm64-v8a > assemble.log 2>&1
+ code=$?
+ if [ $code -eq 0 ]; then ls -l app/build/outputs/apk/debug/; exit 0; fi
+ if [ $try -lt 3 ] && grep -q "Too Many Requests\|status code 429" assemble.log; then
+ echo "Maven Central rate-limited the resolve; waiting $((try * 45))s and asking again"
+ sleep $((try * 45))
+ continue
+ fi
+ tail -40 assemble.log
+ exit $code
+ done
+ exit 1
+ - name: Count the tests
+ if: always()
+ run: |
+ python3 - <<'PY'
+ import glob, xml.etree.ElementTree as ET
+ t=f=0
+ for x in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+ r=ET.parse(x).getroot(); t+=int(r.get('tests')); f+=int(r.get('failures'))+int(r.get('errors'))
+ print(f"TESTS {t} FAILED {f}")
+ if t == 0:
+ print("::error::no unit test results were produced; a run that executed no tests is not a pass")
+ raise SystemExit(1)
+ PY
+ - uses: actions/upload-artifact@v4
+ if: always()
+ with:
+ name: build-check
+ path: |
+ app/build/test-results/testDebugUnitTest
+ app/build/outputs/apk/debug/*.apk
+ if-no-files-found: warn
