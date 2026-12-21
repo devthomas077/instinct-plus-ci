@@ -8,8 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Branch of devthomas077/instinct-plus-native to build (required, no default)'
-        required: true
+        description: 'Branch of devthomas077/instinct-plus-native to build'
+        required: false
+        default: 'bump117'
       apk:
         description: 'Optional: path to an APK already in the workspace to gate instead of building'
         required: false
@@ -24,7 +25,7 @@ jobs:
         # Same trap as build-check: a 7-character SHA fails inside actions/checkout with a bare
         # "git failed", and this run's first dispatch (50005824017) was exactly that.
         env:
-          REF: ${{ inputs.ref || 'bump117' }}
+          REF: ${{ inputs.ref }}
         run: |
           case "$REF" in
             *[!0-9a-f]*) echo "ref '$REF' is a branch name or a tag" ;;
@@ -40,8 +41,6 @@ jobs:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           ref: ${{ inputs.ref }}
-      - name: Say which commit this run has
-        run: git rev-parse HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
