@@ -8,7 +8,7 @@ on:
  workflow_dispatch:
  inputs:
  ref:
- description: 'Branch of devthomas077/instinct-plus-native to build (required, no default)'
+ description: 'Branch of devthomas077/instinct-plus-native to build'
  required: true
  apk:
  description: 'Optional: path to an APK already in the workspace to gate instead of building'
@@ -39,9 +39,9 @@ jobs:
  with:
  repository: devthomas077/instinct-plus-native
  ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
- ref: ${{ inputs.ref }}
+ ref: ${{ inputs.ref || 'bump117' }}
  - name: Say which commit this run has
- run: git rev-parse HEAD
+   run: git rev-parse HEAD
  - uses: actions/setup-java@v4
  with:
  distribution: temurin
