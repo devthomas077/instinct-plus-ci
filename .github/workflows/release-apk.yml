@@ -8,9 +8,8 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Branch of devthomas077/instinct-plus-native to build'
-        required: false
-        default: 'bump117'
+        description: 'Branch of devthomas077/instinct-plus-native to build (required, no default)'
+        required: true
       publish:
         # The gate and the build run on every dispatch; publishing is the delivery step and it is
         # the only one that puts a file behind a link somebody else may already hold. Off for a
@@ -56,7 +55,9 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ${{ inputs.ref || 'bump117' }}
+          ref: ${{ inputs.ref }}
+      - name: Say which commit this run has
+        run: git rev-parse HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -184,7 +185,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ${{ inputs.ref || 'bump117' }}
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
