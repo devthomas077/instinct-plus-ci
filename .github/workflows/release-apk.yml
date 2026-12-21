@@ -9,8 +9,8 @@ on:
     inputs:
       ref:
         description: 'Branch of devthomas077/instinct-plus-native to build'
-        required: false
-        default: 'bump117'
+        required: true
+
       publish:
         # The gate and the build run on every dispatch; publishing is the delivery step and it is
         # the only one that puts a file behind a link somebody else may already hold. Off for a
@@ -57,6 +57,8 @@ jobs:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           ref: ${{ inputs.ref }}
+      - name: Say which commit this run has
+        run: git rev-parse HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
