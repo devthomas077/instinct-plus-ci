@@ -8,7 +8,7 @@ on:
     inputs:
       ref:
         description: 'Branch of the app repo to build'
-        default: 'bump117'
+        required: true
       sha:
         description: 'The exact commit the run must build; the run fails if the checkout is another one'
         required: true
@@ -30,7 +30,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ${{ inputs.ref || 'bump117' }}
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-java@v4
         with:
@@ -40,7 +40,7 @@ jobs:
       - name: "Gate: commit under test"
         env:
           EXPECTED_SHA: ${{ inputs.sha }}
-          REF: ${{ inputs.ref || 'bump117' }}
+          REF: ${{ inputs.ref }}
         run: |
           # Printing the sha documents the mistake; this refuses it. Two runs were spent building a
           # commit that did not contain the tests they were dispatched for, and both reported green
@@ -112,7 +112,7 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ${{ inputs.ref || 'bump117' }}
+          ref: ${{ inputs.ref }}
 
       - name: Record the commit this run built
         run: git rev-parse HEAD > commit.txt
