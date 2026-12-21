@@ -11,9 +11,8 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Branch of devthomas077/instinct-plus-native to test'
-        required: false
-        default: 'main'
+        description: 'Branch of devthomas077/instinct-plus-native to test (required, no default)'
+        required: true
 
 jobs:
   build:
@@ -25,7 +24,7 @@ jobs:
         # "TESTS 0 FAILED 0", which reads like a pass with no tests in it. Run 49972891090 was
         # exactly that: my own dispatch with fe0fb1f instead of the full 40 characters.
         env:
-          REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+          REF: ${{ inputs.ref || github.event.client_payload.ref }}
         run: |
           case "$REF" in
             *[!0-9a-f]*)
@@ -45,7 +44,7 @@ jobs:
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
           # The branch under test. Without this the workflow could only ever test the default
           # branch, so a branch like bump117 had no way to be checked before it merged.
-          ref: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+          ref: ${{ inputs.ref || github.event.client_payload.ref }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
