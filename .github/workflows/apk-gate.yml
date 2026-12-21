@@ -12,8 +12,8 @@ on:
     inputs:
       ref:
         description: 'Branch of devthomas077/instinct-plus-native to test'
-        required: false
-        default: 'main'
+        required: true
+
 
 jobs:
   build:
