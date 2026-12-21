@@ -6,9 +6,12 @@ name: dash-screen
 # This is its own workflow on purpose. The ten-walk matrix costs fifteen emulators; one new screen
 # needs one, and a push here must not spend the queue the other walks are waiting in.
 on:
-  push:
-    branches: [ 'ci/dash-screen' ]
+  # Dispatch only, and it names the app branch it photographs (main, 21 Dec).
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'branch of the app repo to photograph (required, no default)'
+        required: true
 
 concurrency:
   group: dash-screen-${{ github.ref }}
@@ -23,8 +26,10 @@ jobs:
         with:
           repository: devthomas077/instinct-plus-native
           ssh-key: ${{ secrets.CI_DEPLOY_KEY }}
-          ref: ci/dash-screen
+          ref: ${{ inputs.ref }}
 
+      - name: Say which commit this run has
+        run: git rev-parse HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
