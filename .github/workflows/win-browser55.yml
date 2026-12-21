@@ -1,0 +1,201 @@
+  name: win-browser55
+  on:
+    workflow_dispatch:
+
+  permissions:
+    contents: write
+
+  jobs:
+    meet:
+      runs-on: windows-latest
+      timeout-minutes: 40
+      steps:
+        - uses: actions/checkout@v4
+
+        - name: setup
+          shell: pwsh
+          timeout-minutes: 15
+          continue-on-error: true
+          run: |
+            if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress | Out-Null }
+            ("ffmpeg=" + [bool](Get-Command ffmpeg -ErrorAction SilentlyContinue)) | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+            exit 0
+
+        - name: record-meet
+          shell: pwsh
+          timeout-minutes: 30
+          run: |
+            $log = @()
+            $ff = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+            New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\shots-browser" | Out-Null
+            New-Item -ItemType Directory -Force C:\clips | Out-Null
+            try {
+              Add-Type -AssemblyName System.Windows.Forms
+              Add-Type -AssemblyName System.Drawing
+              Add-Type -AssemblyName UIAutomationClient
+              Add-Type -AssemblyName UIAutomationTypes
+              $cs = @(
+                'using System;',
+                'using System.Runtime.InteropServices;',
+                'public class M {',
+                '  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);',
+                '  [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint dx,uint dy,uint d,IntPtr e);',
+                '  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);',
+                '  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);',
+                '}'
+              )
+              Add-Type -TypeDefinition ($cs -join "`n")
+              function Snap([string]$name) {
+                try {
+                  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+                  $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+                  $g = [System.Drawing.Graphics]::FromImage($bmp)
+                  $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+                  $bmp.Save("$env:GITHUB_WORKSPACE\shots-browser\$name.png")
+                  $g.Dispose(); $bmp.Dispose()
+                } catch { $script:log += "snapERR:$name" }
+              }
+              function Move-To([int]$x,[int]$y) {
+                $sx=[System.Windows.Forms.Cursor]::Position.X; $sy=[System.Windows.Forms.Cursor]::Position.Y
+                for ($i=1; $i -le 12; $i++) { [M]::SetCursorPos([int]($sx+($x-$sx)*$i/12),[int]($sy+($y-$sy)*$i/12)); Start-Sleep -Milliseconds 25 }
+              }
+              function Click-At([int]$x,[int]$y) {
+                Move-To $x $y; Start-Sleep -Milliseconds 200
+                [M]::mouse_event(0x02,0,0,0,[IntPtr]::Zero); Start-Sleep -Milliseconds 60
+                [M]::mouse_event(0x04,0,0,0,[IntPtr]::Zero)
+                Start-Sleep -Milliseconds 400
+              }
+              function Send-Text([string]$t) {
+                $o = ''
+                foreach ($ch in $t.ToCharArray()) {
+                  if ('+^%~(){}[]'.Contains([string]$ch)) { $o += '{' + $ch + '}' } else { $o += $ch }
+                }
+                [System.Windows.Forms.SendKeys]::SendWait($o)
+              }
+              function Find-Name($root,[string]$name) {
+                $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty,$name)
+                return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$c)
+              }
+              function Click-El($el) {
+                $nm = $el.Current.Name
+                try {
+                  $pat = $null
+                  if ($el.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pat)) { $pat.Invoke(); Start-Sleep -Milliseconds 500; return "invoke:'$nm'" }
+                } catch { }
+                $r=$el.Current.BoundingRectangle
+                if ($r.Width -le 0) { return "no-rect:'$nm'" }
+                Click-At ([int]($r.X+$r.Width/2)) ([int]($r.Y+$r.Height/2))
+                return "click:'$nm'"
+              }
+              function Click-Name($root,[string]$name) {
+                $el = Find-Name $root $name
+                if ($el) { return (Click-El $el) } else { return "miss:'$name'" }
+              }
+              function Click-Any($root,[string[]]$names) {
+                foreach ($n in $names) { $el = Find-Name $root $n; if ($el) { return (Click-El $el) } }
+                return "missall"
+              }
+              $root = [System.Windows.Automation.AutomationElement]::RootElement
+              $cs = @(
+                'using System;',
+                'using System.Runtime.InteropServices;',
+                'public class DM {',
+                '  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Ansi)] public struct DEVMODE {',
+                '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmDeviceName;',
+                '    public short dmSpecVersion; public short dmDriverVersion; public short dmSize; public short dmDriverExtra;',
+                '    public int dmFields; public int dmPositionX; public int dmPositionY; public int dmDisplayOrientation;',
+                '    public int dmDisplayFixedOutput; public short dmColor; public short dmDuplex; public short dmYResolution;',
+                '    public short dmTTOption; public short dmCollate;',
+                '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmFormName;',
+                '    public short dmLogPixels; public int dmBitsPerPel; public int dmPelsWidth; public int dmPelsHeight;',
+                '    public int dmDisplayFlags; public int dmDisplayFrequency; public int dmICMMethod; public int dmICMIntent;',
+                '    public int dmMediaType; public int dmDitherType; public int dmReserved1; public int dmReserved2;',
+                '    public int dmPanningWidth; public int dmPanningHeight;',
+                '  }',
+                '  [DllImport("user32.dll", CharSet=CharSet.Ansi)] public static extern int ChangeDisplaySettings(ref DEVMODE dm, int flags);',
+                '}'
+              )
+              Add-Type -TypeDefinition ($cs -join "`n")
+              $m = New-Object DM+DEVMODE
+              $m.dmSize = [System.Runtime.InteropServices.Marshal]::SizeOf($m)
+              $m.dmPelsWidth = 1920; $m.dmPelsHeight = 1080
+              $m.dmBitsPerPel = 32; $m.dmDisplayFrequency = 0
+              $m.dmFields = 0x80000 -bor 0x100000 -bor 0x40000
+              $script:log += "res=" + [DM]::ChangeDisplaySettings([ref]$m, 0)
+              # a plain notepad window to share
+              Start-Process notepad -PassThru | Out-Null
+              Start-Sleep -Seconds 3
+              [System.Windows.Forms.SendKeys]::SendWait('Step 8 share screen test')
+              Start-Sleep -Milliseconds 800
+              # open Meet home and start an instant meeting (no host, no sign in)
+              $cands = @(
+                "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
+                "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe"
+              )
+              $br = $null
+              foreach ($c in $cands) { if (Test-Path $c) { $br = $c; break } }
+              $script:log += "browser=$br"
+              $script:t0 = Get-Date
+              function T([string]$lbl) { $script:log += ("T{0}={1}s" -f $lbl, [int]((Get-Date)-$script:t0).TotalSeconds) }
+              $prof = 'C:\bprof'
+              Start-Process $br -ArgumentList "--user-data-dir=$prof",'--force-renderer-accessibility','--no-first-run','--no-default-browser-check','--start-maximized','--new-window','https://meet.google.com/'
+              Start-Sleep -Seconds 20
+              Snap 's04-home'
+              # close the chat bubble bottom-right
+              Click-At 1863 989
+              Start-Sleep -Seconds 2
+              Click-At 1863 989
+              Start-Sleep -Seconds 3
+              Snap 's04-clean'
+              T '4a'
+              # one soft scroll down
+              Click-At 900 600
+              Start-Sleep -Milliseconds 600
+              [System.Windows.Forms.SendKeys]::SendWait('{PGDN}')
+              Start-Sleep -Seconds 1
+              [System.Windows.Forms.SendKeys]::SendWait('{PGDN}')
+              Start-Sleep -Seconds 3
+              T '4'
+              Snap 's04-scrolled'
+              # step 2: google signup form (name only, do not submit)
+              [System.Windows.Forms.SendKeys]::SendWait('^l')
+              Start-Sleep -Milliseconds 500
+              Send-Text 'https://accounts.google.com/signup'
+              [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+              Start-Sleep -Seconds 16
+              Snap 's02-signup'
+              $script:log += (Click-Any $root @('Create account','Create an account'))
+              Start-Sleep -Seconds 3
+              Snap 's02-menu'
+              $script:log += (Click-Any $root @('For my personal use','For myself'))
+              Start-Sleep -Seconds 12
+              T '2'
+              Snap 's02-nameform'
+              if ($script:rec) { $script:rec | Wait-Process -Timeout 340 -ErrorAction SilentlyContinue; if (-not $script:rec.HasExited) { $script:rec.Kill() } }
+              $f = Get-Item 'C:\clips\browser-run.mp4' -ErrorAction SilentlyContinue
+              if ($f) { $script:log += "video=$($f.Length)B" }
+            } catch { $script:log += "ERR=$($_.Exception.Message)" }
+            ($script:log -join ' ') | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+            exit 0
+
+        - name: commit
+          if: always()
+          shell: pwsh
+          timeout-minutes: 8
+          continue-on-error: true
+          run: |
+            git config user.email 'ci@local'
+            git config user.name 'ci'
+            New-Item -ItemType Directory -Force out | Out-Null
+            if (Test-Path C:\clips\browser-run.mp4) { Copy-Item C:\clips\browser-run.mp4 'out\browser-run.mp4' -Force }
+            New-Item -ItemType Directory -Force shots-browser | Out-Null
+            Copy-Item "$env:GITHUB_WORKSPACE\shots-browser\*.png" "shots-browser\" -ErrorAction SilentlyContinue
+            git add out shots-browser
+            git commit -m "brow55 [skip ci]" 2>&1 | Out-String
+            for ($i=0; $i -lt 5; $i++) {
+              git pull --rebase origin main 2>&1 | Out-String
+              git push 2>&1 | Out-String
+              if ($LASTEXITCODE -eq 0) { break }
+              Start-Sleep -Seconds 4
+            }
+            exit 0
