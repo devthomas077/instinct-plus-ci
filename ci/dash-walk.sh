@@ -63,9 +63,9 @@ adb logcat -c || true
 set +e
 adb shell am instrument -w -r \
   -e class "$PKG.DashWalkTest" \
-  -e relayLink "${WALK_TOKEN:-}" \
+  $( [ -n "${WALK_TOKEN:-}" ] && printf -- '-e relayLink %s' "$WALK_TOKEN" ) \
   -e relayThread "${WALK_THREAD:-walk}" \
-  -e dashLink "${DASH_LINK:-}" \
+  $( [ -n "${DASH_LINK:-}" ] && printf -- '-e dashLink %s' "$DASH_LINK" ) \
   "$TESTER/androidx.test.runner.AndroidJUnitRunner" 2>&1 | tee instrumentation.txt
 CODE=${PIPESTATUS[0]}
 set -e
