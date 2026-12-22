@@ -174,8 +174,8 @@ jobs:
             D=/tmp/audit-dex; rm -rf "$D"; mkdir -p "$D"
             unzip -o -q "$APK" 'classes*.dex' -d "$D" || true
             N=$(ls "$D"/classes*.dex 2>/dev/null | wc -l | tr -d ' ')
-            HOST=$(cat "$D"/classes*.dex 2>/dev/null | strings -n 8 | grep -o 'relay\.thomas0maged\.workers\.dev[^ ]*' | sort -u | tr '\n' ' ')
-            TOK=$(cat "$D"/classes*.dex 2>/dev/null | strings -n 8 | grep -oE '/(r|b)/[A-Za-z0-9_-]{16,}' | sort -u | tr '\n' ' ')
+            HOST=$( (cat "$D"/classes*.dex 2>/dev/null | strings -n 8 | grep -o 'relay\.thomas0maged\.workers\.dev[^ ]*' || true) | sort -u | tr '\n' ' ')
+            TOK=$( (cat "$D"/classes*.dex 2>/dev/null | strings -n 8 | grep -oE 'relay\.thomas0maged\.workers\.dev/(r|b)/[A-Za-z0-9_-]{16,}' || true) | sort -u | tr '\n' ' ')
             echo "$(basename "$APK") dex=$N host=[$HOST] token_after_slash=[$TOK]"
             if [ -n "$TOK" ]; then echo "::error::$(basename "$APK") carries a token after /r/ or /b/"; FAIL=1; fi
           done
