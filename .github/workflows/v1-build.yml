@@ -65,6 +65,23 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Node for the web-ui module
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install pnpm and the web-ui dependencies
+        run: |
+          set -e
+          # :web:buildWebUi runs `pnpm run build` inside web-ui/ and copies its static output into
+          # the web module. The runner has node but not pnpm, and the task assumes node_modules is
+          # already installed, so both happen here where a failure names the step.
+          npm install -g pnpm@9
+          pnpm --version
+          cd relay1/web-ui
+          pnpm install --frozen-lockfile
+          ls node_modules | wc -l
+
       - name: Accept the Android SDK licences and install the exact platforms
         run: |
           set -e
