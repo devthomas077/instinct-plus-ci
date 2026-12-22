@@ -102,15 +102,12 @@ jobs:
           "$SDKMANAGER" "platforms;android-37.2" "build-tools;37.0.0"
           "$SDKMANAGER" --list_installed | grep -E "platforms;android-37" || true
 
-      - name: Build
-        env:
-          TASK: ${{ inputs.task }}
+      - name: Build (debug for the emulator, release for delivery)
         run: |
           set -e
           # Our patch, and it is deliberately one thing: the upstream app applies the Google Services
-          # and Crashlytics plugins, which need a config generated for ITS package name.
-          # This app is personal, so both plugins come out instead of a fabricated config. The Firebase
-          # libraries stay where they are; only the plugin that demands the file is removed.
+          # and Crashlytics plugins, which need a config generated for ITS package name. This app is
+          # personal, so both plugins come out instead of a fabricated config.
           sed -i '/alias(libs.plugins.google.services)/d; /alias(libs.plugins.firebase.crashlytics)/d' relay1/app/build.gradle.kts
           sed -n '/^plugins {/,/^}/p' relay1/app/build.gradle.kts
           if grep -n 'alias(libs.plugins.google.services\|alias(libs.plugins.firebase.crashlytics' relay1/app/build.gradle.kts; then
@@ -118,17 +115,22 @@ jobs:
             exit 1
           fi
           echo "plugins removed: yes"
+          # The upstream release build signs with a keystore from local.properties, which this runner
+          # does not have. A debug signature still installs on the phone, and it keeps the build free
+          # of secrets. This is the only line of app code we touch besides the plugins above.
+          sed -i 's/signingConfig = signingConfigs.getByName("release")/signingConfig = signingConfigs.getByName("debug")/' relay1/app/build.gradle.kts
+          grep -n 'signingConfig = signingConfigs' relay1/app/build.gradle.kts
           cd relay1
           chmod +x gradlew
-          ./gradlew ":app:assemble${TASK^}" --console=plain --no-daemon > build.log 2>&1 || {
+          ./gradlew ":app:assembleGithubDebug" ":app:assembleGithubRelease" --console=plain --no-daemon > build.log 2>&1 || {
             echo "::error::gradle failed"; tail -60 build.log; exit 1; }
           tail -5 build.log
-          APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
-          echo "apk=$APK"
-          echo "bytes=$(stat -c%s "$APK")"
-          sha256sum "$APK"
-          cp "$APK" "rikkahub-v1-$TASK.apk"
-
+          echo "--- every APK this run produced:"
+          for APK in $(find app/build/outputs/apk -name '*.apk' | sort); do
+            B=$(stat -c%s "$APK")
+            echo "$APK bytes=$B sha256=$(sha256sum "$APK" | cut -d' ' -f1)"
+            cp "$APK" "rikkahub-v1-$(basename "$APK")"
+          done
       - name: Keep the APK and the log
         if: always()
         uses: actions/upload-artifact@v4
@@ -172,8 +174,14 @@ jobs:
       - name: Which APK did we get
         run: |
           find /tmp/apk -name '*.apk' -exec ls -l {} \;
-          APK=$(find /tmp/apk -name '*.apk' | head -1)
+          # The emulator runs the debug build: same code, and it is the one that installs without
+          # a signing question on a fresh AVD.
+          APK=$(find /tmp/apk -name '*debug*.apk' | head -1)
+          test -n "$APK"
           echo "APK=$APK" >> "$GITHUB_ENV"
+          BT=$(ls -d /usr/local/lib/android/sdk/build-tools/* | tail -1)
+          echo "--- launcher activity the manifest declares:"
+          "$BT/aapt2" dump badging "$APK" | grep -E "launchable-activity|^package:" | tee /tmp/badging.txt
       - name: Give the emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -192,15 +200,25 @@ jobs:
             adb install -r "$APK"
             PKG=$(adb shell pm list packages | grep -i rikkahub | head -1 | sed 's/package://' | tr -d '\r')
             echo "package=$PKG"
-            adb shell am start -n "$PKG/me.rerere.rikkahub.RouteActivity" || adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
-            sleep 25
             mkdir -p shots
+            # The launcher activity is the one the manifest declares; it is read from the APK, not
+            # guessed. Logcat is cleared first so a crash at start is the first thing in the file.
+            adb logcat -c || true
+            # The activity comes from the APK's own badging, not from a name written here.
+            ACT=$(sed -n "s/.*launchable-activity: name='\([^']*\)'.*/\1/p" /tmp/badging.txt | head -1)
+            echo "activity=$ACT"
+            test -n "$ACT"
+            adb shell am start -W -n "$PKG/$ACT" 2>&1 | tee shots/start.txt || true
+            sleep 25
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -3 | tee shots/resumed.txt || true
+            adb logcat -d > shots/logcat.txt || true
+            if ! grep -q "$PKG" shots/resumed.txt; then
+              echo "::error::the app is not the resumed activity - a screenshot here would be the launcher, not the app"
+              tail -40 shots/start.txt || true
+              exit 1
+            fi
             adb exec-out screencap -p > shots/v1-arabic-1.png
-            adb shell input keyevent KEYCODE_BACK || true
-            sleep 5
-            adb exec-out screencap -p > shots/v1-arabic-2.png
             ls -l shots
-            adb logcat -d -t 400 > shots/logcat.txt || true
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4
