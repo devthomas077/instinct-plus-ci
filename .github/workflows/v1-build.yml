@@ -65,18 +65,32 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Accept the Android SDK licences
+      - name: Accept the Android SDK licences and install the exact platforms
         run: |
+          set -e
           SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          yes | "$SDKMANAGER" "platforms;android-36" > /dev/null 2>&1 || true
-          yes | "$SDKMANAGER" "platforms;android-37" > /dev/null 2>&1 || true
+          # The app asks for compileSdk 37.2 (android-37.2), not the plain 37. A package that is not
+          # there must fail here, where the message names it, instead of later inside the build.
+          "$SDKMANAGER" "platforms;android-37.2" "build-tools;37.0.0"
+          "$SDKMANAGER" --list_installed | grep -E "platforms;android-37" || true
 
       - name: Build
         env:
           TASK: ${{ inputs.task }}
         run: |
           set -e
+          # Our patch, and it is deliberately one thing: the upstream app applies the google-services
+          # and crashlytics plugins, which need a google-services.json generated for ITS package name.
+          # This app is personal, so both plugins come out instead of a fabricated config. The Firebase
+          # libraries stay where they are; only the plugin that demands the file is removed.
+          sed -i '/alias(libs.plugins.google.services)/d; /alias(libs.plugins.firebase.crashlytics)/d' relay1/app/build.gradle.kts
+          sed -n '/^plugins {/,/^}/p' relay1/app/build.gradle.kts
+          if grep -n 'google.services\|firebase.crashlytics' relay1/app/build.gradle.kts; then
+            echo "::error::the google-services/crashlytics plugins are still applied; the sed did not find them"
+            exit 1
+          fi
+          echo "plugins removed: yes"
           cd relay1
           chmod +x gradlew
           ./gradlew ":app:assemble${TASK^}" --console=plain --no-daemon > build.log 2>&1 || {
@@ -89,7 +103,7 @@ jobs:
           cp "$APK" "rikkahub-v1-$TASK.apk"
 
       - name: Keep the APK and the log
-        if: success()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: apk-v1
@@ -115,3 +129,54 @@ jobs:
           GIT_SSH_COMMAND="ssh -i /tmp/k/id -o StrictHostKeyChecking=no" git push origin v1-probe > /tmp/push.log 2>&1
           echo "push=$?"
           tail -3 /tmp/push.log
+
+  # One emulator, one screenshot. The point is a picture of the app running in Arabic, taken from a
+  # build this run produced - not a picture from the upstream repository.
+  emulator:
+    needs: build
+    if: ${{ always() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-v1
+          path: /tmp/apk
+      - name: Which APK did we get
+        run: |
+          find /tmp/apk -name '*.apk' -exec ls -l {} \;
+          APK=$(find /tmp/apk -name '*.apk' | head -1)
+          echo "APK=$APK" >> "$GITHUB_ENV"
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Open the app in Arabic and photograph it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            set -e
+            adb wait-for-device
+            adb shell settings put system system_locales ar-EG || true
+            adb install -r "$APK"
+            PKG=$(adb shell pm list packages | grep -i rikkahub | head -1 | sed 's/package://' | tr -d '\r')
+            echo "package=$PKG"
+            adb shell am start -n "$PKG/me.rerere.rikkahub.RouteActivity" || adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
+            sleep 25
+            mkdir -p shots
+            adb exec-out screencap -p > shots/v1-arabic-1.png
+            adb shell input keyevent KEYCODE_BACK || true
+            sleep 5
+            adb exec-out screencap -p > shots/v1-arabic-2.png
+            ls -l shots
+            adb logcat -d -t 400 > shots/logcat.txt || true
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v1-shots
+          path: shots/**
