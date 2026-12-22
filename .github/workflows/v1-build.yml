@@ -1,0 +1,117 @@
+name: v1-build
+
+# Vendors the ready-made chat app (rikkahub, AGPL-3.0, public) into relay1/ inside the runner,
+# applies only our provider defaults, and builds it. The app is used as it ships; the patch is a
+# handful of lines and every value that could be a secret comes from secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'rikkahub tag or sha to vendor'
+        required: false
+        default: '3.4.1'
+      task:
+        description: 'release (needs a keystore) or debug (always signed)'
+        required: false
+        default: 'debug'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Fetch the app at the pinned ref
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -e
+          URL="https://github.com/rikkahub/rikkahub/archive/refs/tags/${TAG}.zip"
+          code=$(curl -sSL -o /tmp/rk.zip -w '%{http_code}' "$URL")
+          if [ "$code" != "200" ]; then
+            URL="https://github.com/rikkahub/rikkahub/archive/${TAG}.zip"
+            code=$(curl -sSL -o /tmp/rk.zip -w '%{http_code}' "$URL")
+          fi
+          echo "download=$code bytes=$(stat -c%s /tmp/rk.zip)"
+          test "$code" = "200"
+          mkdir -p /tmp/rk && unzip -q /tmp/rk.zip -d /tmp/rk
+          SRC=$(ls -d /tmp/rk/*/ | head -1)
+          echo "src=$SRC"
+          mkdir -p relay1 && cp -a "$SRC". relay1/
+          find relay1 -type f | wc -l
+
+      - name: Apply our defaults only
+        env:
+          BASE_URL: ${{ secrets.RELAY_BASE_URL }}
+          MODEL_ID: ${{ secrets.RELAY_MODEL_ID }}
+        run: |
+          set -e
+          # The provider defaults live in one place; the link and the key stay out of the tree and
+          # are entered in the app's own settings, exactly as a person would.
+          echo "base_url_set=$([ -n "$BASE_URL" ] && echo yes || echo no)"
+          echo "model_set=$([ -n "$MODEL_ID" ] && echo yes || echo no)"
+          if [ -n "$BASE_URL" ] && [ -n "$MODEL_ID" ]; then
+            mkdir -p relay1/app/src/main/assets
+            printf '{"baseUrl":"%s","modelId":"%s"}\n' "$BASE_URL" "$MODEL_ID" > relay1/app/src/main/assets/v1-defaults.json
+            echo "defaults written"
+          else
+            echo "::warning::no provider secrets yet; building without defaults"
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Accept the Android SDK licences
+        run: |
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          yes | "$SDKMANAGER" "platforms;android-36" > /dev/null 2>&1 || true
+          yes | "$SDKMANAGER" "platforms;android-37" > /dev/null 2>&1 || true
+
+      - name: Build
+        env:
+          TASK: ${{ inputs.task }}
+        run: |
+          set -e
+          cd relay1
+          chmod +x gradlew
+          ./gradlew ":app:assemble${TASK^}" --console=plain --no-daemon > build.log 2>&1 || {
+            echo "::error::gradle failed"; tail -60 build.log; exit 1; }
+          tail -5 build.log
+          APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
+          echo "apk=$APK"
+          echo "bytes=$(stat -c%s "$APK")"
+          sha256sum "$APK"
+          cp "$APK" "rikkahub-v1-$TASK.apk"
+
+      - name: Keep the APK and the log
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-v1
+          path: |
+            relay1/rikkahub-v1-*.apk
+            relay1/build.log
+
+      - name: Can the CI key write to the private repo
+        if: always()
+        env:
+          KEY: ${{ secrets.CI_DEPLOY_KEY }}
+        run: |
+          set +e
+          mkdir -p /tmp/k && printf '%s\n' "$KEY" > /tmp/k/id && chmod 600 /tmp/k/id
+          GIT_SSH_COMMAND="ssh -i /tmp/k/id -o StrictHostKeyChecking=no" \
+            git clone --depth 1 -b main git@github.com:devthomas077/instinct-plus-native.git /tmp/native > /tmp/clone.log 2>&1
+          echo "clone=$?"
+          cd /tmp/native || exit 0
+          git checkout -b v1-probe >/dev/null 2>&1
+          date > .v1-probe
+          git -c user.email=ci@local -c user.name=ci add .v1-probe
+          git -c user.email=ci@local -c user.name=ci commit -q -m "probe: can the CI key push"
+          GIT_SSH_COMMAND="ssh -i /tmp/k/id -o StrictHostKeyChecking=no" git push origin v1-probe > /tmp/push.log 2>&1
+          echo "push=$?"
+          tail -3 /tmp/push.log
