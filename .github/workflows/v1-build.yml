@@ -221,7 +221,11 @@ jobs:
           # AVD and it is a test build, not the shipping file: hence the -reltest name.
           APK=$(find /tmp/apk -name '*Release*.apk' | head -1)
           if [ -z "$APK" ]; then APK=$(find /tmp/apk -name '*release*.apk' | head -1); fi
-          if [ -z "$APK" ]; then APK=$(find /tmp/apk -name '*debug*.apk' | head -1); fi
+          if [ -z "$APK" ]; then
+            echo "::error::no release APK in the artifact; refusing to photograph a debug build and call it release"
+            ls -l /tmp/apk
+            exit 1
+          fi
           test -n "$APK"
           cp "$APK" /tmp/reltest.apk
           APK=/tmp/reltest.apk
