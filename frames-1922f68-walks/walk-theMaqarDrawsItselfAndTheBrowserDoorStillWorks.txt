@@ -1,0 +1,50 @@
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.WalkTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.thomas0maged.relay.WalkTest:
+INSTRUMENTATION_STATUS: test=theMaqarDrawsItselfAndTheBrowserDoorStillWorks
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.WalkTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: sidebar did not appear within 25000ms (waited 25193ms) (looked for [الأقسام, Sections])
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.thomas0maged.relay.WalkTest.waitForAny(WalkTest.kt:838)
+	at com.thomas0maged.relay.WalkTest.waitForAny$default(WalkTest.kt:828)
+	at com.thomas0maged.relay.WalkTest.tapThen(WalkTest.kt:441)
+	at com.thomas0maged.relay.WalkTest.openMore(WalkTest.kt:1844)
+	at com.thomas0maged.relay.WalkTest.theMaqarDrawsItselfAndTheBrowserDoorStillWorks(WalkTest.kt:5112)
+
+INSTRUMENTATION_STATUS: stream=
+Error in theMaqarDrawsItselfAndTheBrowserDoorStillWorks(com.thomas0maged.relay.WalkTest):
+java.lang.AssertionError: sidebar did not appear within 25000ms (waited 25193ms) (looked for [الأقسام, Sections])
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.thomas0maged.relay.WalkTest.waitForAny(WalkTest.kt:838)
+	at com.thomas0maged.relay.WalkTest.waitForAny$default(WalkTest.kt:828)
+	at com.thomas0maged.relay.WalkTest.tapThen(WalkTest.kt:441)
+	at com.thomas0maged.relay.WalkTest.openMore(WalkTest.kt:1844)
+	at com.thomas0maged.relay.WalkTest.theMaqarDrawsItselfAndTheBrowserDoorStillWorks(WalkTest.kt:5112)
+
+INSTRUMENTATION_STATUS: test=theMaqarDrawsItselfAndTheBrowserDoorStillWorks
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 63.976
+There was 1 failure:
+1) theMaqarDrawsItselfAndTheBrowserDoorStillWorks(com.thomas0maged.relay.WalkTest)
+java.lang.AssertionError: sidebar did not appear within 25000ms (waited 25193ms) (looked for [الأقسام, Sections])
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.thomas0maged.relay.WalkTest.waitForAny(WalkTest.kt:838)
+	at com.thomas0maged.relay.WalkTest.waitForAny$default(WalkTest.kt:828)
+	at com.thomas0maged.relay.WalkTest.tapThen(WalkTest.kt:441)
+	at com.thomas0maged.relay.WalkTest.openMore(WalkTest.kt:1844)
+	at com.thomas0maged.relay.WalkTest.theMaqarDrawsItselfAndTheBrowserDoorStillWorks(WalkTest.kt:5112)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
