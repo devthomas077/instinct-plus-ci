@@ -179,9 +179,18 @@ jobs:
           APK=$(find /tmp/apk -name '*debug*.apk' | head -1)
           test -n "$APK"
           echo "APK=$APK" >> "$GITHUB_ENV"
-          BT=$(ls -d /usr/local/lib/android/sdk/build-tools/* | tail -1)
-          echo "--- launcher activity the manifest declares:"
-          "$BT/aapt2" dump badging "$APK" | grep -E "launchable-activity|^package:" | tee /tmp/badging.txt
+          # aapt2 is found, not guessed from a glob: the glob picked a directory without it once.
+          AAPT2=$(find /usr/local/lib/android/sdk -name aapt2 -type f 2>/dev/null | tail -1)
+          echo "aapt2=$AAPT2"
+          test -n "$AAPT2"
+          "$AAPT2" dump badging "$APK" > /tmp/badging.txt 2>/tmp/badging.err || true
+          echo "badging_lines=$(wc -l < /tmp/badging.txt) err_bytes=$(wc -c < /tmp/badging.err)"
+          echo "--- package and every launchable activity the manifest declares:"
+          grep -E "^package:|launchable-activity" /tmp/badging.txt | tee /tmp/badging.pick.txt || {
+            echo "::warning::badging has no package or launchable-activity line"
+            head -5 /tmp/badging.err || true
+          }
+
       - name: Give the emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -197,24 +206,47 @@ jobs:
             set -e
             adb wait-for-device
             adb shell settings put system system_locales ar-EG || true
-            adb install -r "$APK"
-            PKG=$(adb shell pm list packages | grep -i rikkahub | head -1 | sed 's/package://' | tr -d '\r')
-            echo "package=$PKG"
             mkdir -p shots
-            # The launcher activity is the one the manifest declares; it is read from the APK, not
-            # guessed. Logcat is cleared first so a crash at start is the first thing in the file.
-            adb logcat -c || true
-            # The activity comes from the APK's own badging, not from a name written here.
+            adb install -r "$APK" 2>&1 | tee shots/install.txt
+            # "Success" from adb install is not the same as a package this shell can see: read every
+            # listing that could hold it, and print the raw output when none does.
+            adb shell pm list packages > shots/pm-default.txt || true
+            adb shell pm list packages --user 0 > shots/pm-user0.txt || true
+            adb shell pm list packages -f -u > shots/pm-fu.txt || true
+            adb shell pm list users > shots/pm-users.txt || true
+            for f in shots/pm-default.txt shots/pm-user0.txt shots/pm-fu.txt; do
+              echo "--- $f: $(grep -ci rikkahub "$f" || true) rikkahub line(s)"
+              grep -i rikkahub "$f" || true
+            done
+            echo "--- users:"; cat shots/pm-users.txt || true
+            PKG=$(cat shots/pm-default.txt shots/pm-user0.txt shots/pm-fu.txt | grep -io 'me\.rerere\.rikkahub[a-z.]*' | head -1)
+            echo "package=$PKG"
+            if [ -z "$PKG" ]; then
+              echo "::error::the package is installed according to adb, but no pm listing shows it"
+              exit 1
+            fi
+            P=""
+            for i in $(seq 1 10); do
+              P=$(adb shell pm path "$PKG" 2>/dev/null | head -1) || true
+              [ -n "$P" ] && break
+              sleep 2
+            done
+            echo "pm path: $P"
+            echo "--- every launchable activity:"
+            grep -E "launchable-activity" /tmp/badging.txt || true
             ACT=$(sed -n "s/.*launchable-activity: name='\([^']*\)'.*/\1/p" /tmp/badging.txt | head -1)
             echo "activity=$ACT"
             test -n "$ACT"
+            adb logcat -c || true
             adb shell am start -W -n "$PKG/$ACT" 2>&1 | tee shots/start.txt || true
-            sleep 25
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -3 | tee shots/resumed.txt || true
-            adb logcat -d > shots/logcat.txt || true
+            sleep 10
+            adb logcat -d > shots/logcat-after-start.txt || true
+            sleep 15
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | tee shots/resumed.txt || true
             if ! grep -q "$PKG" shots/resumed.txt; then
               echo "::error::the app is not the resumed activity - a screenshot here would be the launcher, not the app"
-              tail -40 shots/start.txt || true
+              echo "--- am start output:"; tail -30 shots/start.txt || true
+              echo "--- FATAL, if any:"; grep -A20 'FATAL EXCEPTION' shots/logcat-after-start.txt || echo "no FATAL EXCEPTION in logcat"
               exit 1
             fi
             adb exec-out screencap -p > shots/v1-arabic-1.png
