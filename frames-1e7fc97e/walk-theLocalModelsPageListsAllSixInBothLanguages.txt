@@ -1,0 +1,41 @@
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.WalkTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.thomas0maged.relay.WalkTest:
+INSTRUMENTATION_STATUS: test=theLocalModelsPageListsAllSixInBothLanguages
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.thomas0maged.relay.WalkTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: the models page did not open: it never says which list it is showing
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.thomas0maged.relay.WalkTest.theLocalModelsPageListsAllSixInBothLanguages(WalkTest.kt:5348)
+
+INSTRUMENTATION_STATUS: stream=
+Error in theLocalModelsPageListsAllSixInBothLanguages(com.thomas0maged.relay.WalkTest):
+java.lang.AssertionError: the models page did not open: it never says which list it is showing
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.thomas0maged.relay.WalkTest.theLocalModelsPageListsAllSixInBothLanguages(WalkTest.kt:5348)
+
+INSTRUMENTATION_STATUS: test=theLocalModelsPageListsAllSixInBothLanguages
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 189.359
+There was 1 failure:
+1) theLocalModelsPageListsAllSixInBothLanguages(com.thomas0maged.relay.WalkTest)
+java.lang.AssertionError: the models page did not open: it never says which list it is showing
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.thomas0maged.relay.WalkTest.theLocalModelsPageListsAllSixInBothLanguages(WalkTest.kt:5348)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
