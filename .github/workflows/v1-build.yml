@@ -157,6 +157,24 @@ jobs:
             relay1/rikkahub-v1-*.apk
             relay1/build.log
 
+      - name: Audit the APKs for a buried token
+        if: always()
+        run: |
+          set -uo pipefail
+          echo "--- dex audit: the room host may appear; a token after /r/ or /b/ may not"
+          FAIL=0
+          for APK in $(find relay1 -name 'rikkahub-v1-*.apk' | sort); do
+            D=/tmp/audit-dex; rm -rf "$D"; mkdir -p "$D"
+            unzip -o -q "$APK" 'classes*.dex' -d "$D" || true
+            N=$(ls "$D"/classes*.dex 2>/dev/null | wc -l | tr -d ' ')
+            HOST=$(cat "$D"/classes*.dex 2>/dev/null | strings -n 8 | grep -o 'relay\.thomas0maged\.workers\.dev[^ ]*' | sort -u | tr '\n' ' ')
+            TOK=$(cat "$D"/classes*.dex 2>/dev/null | strings -n 8 | grep -oE '/(r|b)/[A-Za-z0-9_-]{16,}' | sort -u | tr '\n' ' ')
+            echo "$(basename "$APK") dex=$N host=[$HOST] token_after_slash=[$TOK]"
+            if [ -n "$TOK" ]; then echo "::error::$(basename "$APK") carries a token after /r/ or /b/"; FAIL=1; fi
+          done
+          if [ "$FAIL" != 0 ]; then exit 1; fi
+          echo "dex audit: no token after /r/ or /b/ in any APK"
+
       - name: Can the CI key write to the private repo
         if: always()
         env:
