@@ -80,13 +80,13 @@ jobs:
           TASK: ${{ inputs.task }}
         run: |
           set -e
-          # Our patch, and it is deliberately one thing: the upstream app applies the google-services
-          # and crashlytics plugins, which need a google-services.json generated for ITS package name.
+          # Our patch, and it is deliberately one thing: the upstream app applies the Google Services
+          # and Crashlytics plugins, which need a config generated for ITS package name.
           # This app is personal, so both plugins come out instead of a fabricated config. The Firebase
           # libraries stay where they are; only the plugin that demands the file is removed.
           sed -i '/alias(libs.plugins.google.services)/d; /alias(libs.plugins.firebase.crashlytics)/d' relay1/app/build.gradle.kts
           sed -n '/^plugins {/,/^}/p' relay1/app/build.gradle.kts
-          if grep -n 'google.services\|firebase.crashlytics' relay1/app/build.gradle.kts; then
+          if grep -n 'alias(libs.plugins.google.services\|alias(libs.plugins.firebase.crashlytics' relay1/app/build.gradle.kts; then
             echo "::error::the google-services/crashlytics plugins are still applied; the sed did not find them"
             exit 1
           fi
