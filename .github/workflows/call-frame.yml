@@ -66,6 +66,7 @@ jobs:
             exit 1
           fi
 
+      - {name: No new drawn Arabic outside Strings.kt, run: bash ci/arabic-gate.sh app/src/main/java/com/thomas0maged/relay ci/arabic-budget.txt}
       - name: Accept the Android SDK licences
         run: |
           SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
