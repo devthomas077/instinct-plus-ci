@@ -1,0 +1,7 @@
+# The drawn Arabic literals each file still carries, and may never exceed.
+# The number only goes down: when a file drops, lower its line in the same commit.
+65 ui/MoreScreen.kt
+6 ui/ChatScreen.kt
+5 ui/Maqar.kt
+3 ui/WebShell.kt
+1 ui/TeamScreen.kt
