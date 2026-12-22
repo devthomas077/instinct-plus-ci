@@ -70,14 +70,24 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install pnpm and the web-ui dependencies
+      - name: Put pnpm 10 on the PATH
+        uses: pnpm/action-setup@v4
+        with:
+          version: '10'
+
+      - name: Install the web-ui dependencies
         run: |
           set -e
           # :web:buildWebUi runs `pnpm run build` inside web-ui/ and copies its static output into
-          # the web module. The runner has node but not pnpm, and the task assumes node_modules is
-          # already installed, so both happen here where a failure names the step.
-          npm install -g pnpm@10
-          pnpm --version
+          # the web module. pnpm comes from pnpm/action-setup rather than `npm install -g`, because
+          # on Node 22 a corepack shim can answer to `pnpm` and quietly be a different version.
+          # So the version is asserted here, before anything depends on it.
+          V=$(pnpm --version)
+          echo "pnpm=$V"
+          case "$V" in
+            10.*) ;;
+            *) echo "::error::pnpm is $V, not 10.x"; exit 1 ;;
+          esac
           cd relay1/web-ui
           pnpm install --frozen-lockfile
           ls node_modules | wc -l
