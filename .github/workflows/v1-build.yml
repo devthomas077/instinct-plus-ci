@@ -195,6 +195,12 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Write the emulator script
+        run: |
+          echo 'c2V0IC1ldW8gcGlwZWZhaWwKdHMoKSB7IGVjaG8gIlskKGRhdGUgLXUgKyVIOiVNOiVTKV0gJCoiOyB9Cm1rZGlyIC1wIHNob3RzCmNwIC90bXAvZW11LnNoIHNob3RzL2VtdS5zaAp0cyAic3RhcnQgYXBrPSRBUEsiCmFkYiB3YWl0LWZvci1kZXZpY2UKdHMgImRldmljZSByZWFkeSIKYWRiIHNoZWxsIHNldHRpbmdzIHB1dCBzeXN0ZW0gc3lzdGVtX2xvY2FsZXMgYXItRUcgfHwgdHJ1ZQp0cyAibG9jYWxlIHNldCIKYWRiIGluc3RhbGwgLXIgIiRBUEsiIDI+JjEgfCB0ZWUgc2hvdHMvaW5zdGFsbC50eHQKdHMgImluc3RhbGwgZmluaXNoZWQiCmFkYiBzaGVsbCBwbSBsaXN0IHBhY2thZ2VzID4gc2hvdHMvcG0tZGVmYXVsdC50eHQgfHwgdHJ1ZQphZGIgc2hlbGwgcG0gbGlzdCBwYWNrYWdlcyAtLXVzZXIgMCA+IHNob3RzL3BtLXVzZXIwLnR4dCB8fCB0cnVlCmFkYiBzaGVsbCBwbSBsaXN0IHBhY2thZ2VzIC1mIC11ID4gc2hvdHMvcG0tZnUudHh0IHx8IHRydWUKYWRiIHNoZWxsIHBtIGxpc3QgdXNlcnMgPiBzaG90cy9wbS11c2Vycy50eHQgfHwgdHJ1ZQpmb3IgZiBpbiBzaG90cy9wbS1kZWZhdWx0LnR4dCBzaG90cy9wbS11c2VyMC50eHQgc2hvdHMvcG0tZnUudHh0OyBkbwogIGVjaG8gIi0tLSAkZjogJChncmVwIC1jaSByaWtrYWh1YiAiJGYiIHx8IHRydWUpIHJpa2thaHViIGxpbmUocykiCiAgZ3JlcCAtaSByaWtrYWh1YiAiJGYiIHx8IHRydWUKZG9uZQplY2hvICItLS0gdXNlcnM6IjsgY2F0IHNob3RzL3BtLXVzZXJzLnR4dCB8fCB0cnVlCnRzICJsaXN0aW5ncyBkb25lIgpQS0c9JChjYXQgc2hvdHMvcG0tZGVmYXVsdC50eHQgc2hvdHMvcG0tdXNlcjAudHh0IHNob3RzL3BtLWZ1LnR4dCB8IGdyZXAgLWlvICdtZVwucmVyZXJlXC5yaWtrYWh1YlthLXouXSonIHwgaGVhZCAtMSB8fCB0cnVlKQplY2hvICJwYWNrYWdlPSRQS0ciCmlmIFsgLXogIiRQS0ciIF07IHRoZW4KICBlY2hvICI6OmVycm9yOjp0aGUgcGFja2FnZSBpcyBpbnN0YWxsZWQgYWNjb3JkaW5nIHRvIGFkYiwgYnV0IG5vIHBtIGxpc3Rpbmcgc2hvd3MgaXQiCiAgZXhpdCAxCmZpClA9IiIKZm9yIGkgaW4gJChzZXEgMSAxMCk7IGRvCiAgUD0kKGFkYiBzaGVsbCBwbSBwYXRoICIkUEtHIiAyPi9kZXYvbnVsbCB8IGhlYWQgLTEgfHwgdHJ1ZSkKICBbIC1uICIkUCIgXSAmJiBicmVhawogIHNsZWVwIDIKZG9uZQplY2hvICJwbSBwYXRoOiAkUCIKZWNobyAiLS0tIGV2ZXJ5IGxhdW5jaGFibGUgYWN0aXZpdHk6IgpncmVwIC1FICJsYXVuY2hhYmxlLWFjdGl2aXR5IiAvdG1wL2JhZGdpbmcudHh0IHx8IHRydWUKQUNUPSQoc2VkIC1uICJzLy4qbGF1bmNoYWJsZS1hY3Rpdml0eTogbmFtZT0nXChbXiddKlwpJy4qL1wxL3AiIC90bXAvYmFkZ2luZy50eHQgfCBoZWFkIC0xKQplY2hvICJhY3Rpdml0eT0kQUNUIgppZiBbIC16ICIkQUNUIiBdOyB0aGVuCiAgZWNobyAiOjplcnJvcjo6YmFkZ2luZyBoYXMgbm8gbGF1bmNoYWJsZSBhY3Rpdml0eSIKICBleGl0IDEKZmkKdHMgInBhY2thZ2UgYW5kIGFjdGl2aXR5IGtub3duIgphZGIgbG9nY2F0IC1jIHx8IHRydWUKdHMgInN0YXJ0aW5nICRQS0cvJEFDVCIKYWRiIHNoZWxsIGFtIHN0YXJ0IC1XIC1uICIkUEtHLyRBQ1QiIDI+JjEgfCB0ZWUgc2hvdHMvc3RhcnQudHh0IHx8IHRydWUKc2xlZXAgMTAKYWRiIGxvZ2NhdCAtZCA+IHNob3RzL2xvZ2NhdC1hZnRlci1zdGFydC50eHQgfHwgdHJ1ZQp0cyAibG9nY2F0IGNhcHR1cmVkICQod2MgLWMgPCBzaG90cy9sb2djYXQtYWZ0ZXItc3RhcnQudHh0KSBieXRlcyIKc2xlZXAgMTUKYWRiIHNoZWxsIGR1bXBzeXMgYWN0aXZpdHkgYWN0aXZpdGllcyB8IGdyZXAgLUUgJ21SZXN1bWVkQWN0aXZpdHl8dG9wUmVzdW1lZEFjdGl2aXR5JyB8IHRlZSBzaG90cy9yZXN1bWVkLnR4dCB8fCB0cnVlCmlmICEgZ3JlcCAtcSAiJFBLRyIgc2hvdHMvcmVzdW1lZC50eHQ7IHRoZW4KICBlY2hvICI6OmVycm9yOjp0aGUgYXBwIGlzIG5vdCB0aGUgcmVzdW1lZCBhY3Rpdml0eSAtIGEgc2NyZWVuc2hvdCBoZXJlIHdvdWxkIGJlIHRoZSBsYXVuY2hlciwgbm90IHRoZSBhcHAiCiAgZWNobyAiLS0tIGFtIHN0YXJ0IG91dHB1dDoiOyB0YWlsIC0zMCBzaG90cy9zdGFydC50eHQgfHwgdHJ1ZQogIGVjaG8gIi0tLSBGQVRBTCwgaWYgYW55OiI7IGdyZXAgLUEyMCAnRkFUQUwgRVhDRVBUSU9OJyBzaG90cy9sb2djYXQtYWZ0ZXItc3RhcnQudHh0IHx8IGVjaG8gIm5vIEZBVEFMIEVYQ0VQVElPTiBpbiBsb2djYXQiCiAgZXhpdCAxCmZpCnRzICJyZXN1bWVkIGdhdGUgcGFzc2VkIgphZGIgZXhlYy1vdXQgc2NyZWVuY2FwIC1wID4gc2hvdHMvdjEtYXJhYmljLTEucG5nCnRzICJzY3JlZW5zaG90ICQod2MgLWMgPCBzaG90cy92MS1hcmFiaWMtMS5wbmcpIGJ5dGVzIgpscyAtbCBzaG90cwo=' | base64 -d > /tmp/emu.sh
+          echo "emu.sh bytes: $(wc -c < /tmp/emu.sh) sha256: $(sha256sum /tmp/emu.sh | cut -c1-16)"
+          bash -n /tmp/emu.sh && echo "emu.sh syntax ok"
+
       - name: Open the app in Arabic and photograph it
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -202,55 +208,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: |
-            set -e
-            adb wait-for-device
-            adb shell settings put system system_locales ar-EG || true
-            mkdir -p shots
-            adb install -r "$APK" 2>&1 | tee shots/install.txt
-            # "Success" from adb install is not the same as a package this shell can see: read every
-            # listing that could hold it, and print the raw output when none does.
-            adb shell pm list packages > shots/pm-default.txt || true
-            adb shell pm list packages --user 0 > shots/pm-user0.txt || true
-            adb shell pm list packages -f -u > shots/pm-fu.txt || true
-            adb shell pm list users > shots/pm-users.txt || true
-            for f in shots/pm-default.txt shots/pm-user0.txt shots/pm-fu.txt; do
-              echo "--- $f: $(grep -ci rikkahub "$f" || true) rikkahub line(s)"
-              grep -i rikkahub "$f" || true
-            done
-            echo "--- users:"; cat shots/pm-users.txt || true
-            PKG=$(cat shots/pm-default.txt shots/pm-user0.txt shots/pm-fu.txt | grep -io 'me\.rerere\.rikkahub[a-z.]*' | head -1)
-            echo "package=$PKG"
-            if [ -z "$PKG" ]; then
-              echo "::error::the package is installed according to adb, but no pm listing shows it"
-              exit 1
-            fi
-            P=""
-            for i in $(seq 1 10); do
-              P=$(adb shell pm path "$PKG" 2>/dev/null | head -1) || true
-              [ -n "$P" ] && break
-              sleep 2
-            done
-            echo "pm path: $P"
-            echo "--- every launchable activity:"
-            grep -E "launchable-activity" /tmp/badging.txt || true
-            ACT=$(sed -n "s/.*launchable-activity: name='\([^']*\)'.*/\1/p" /tmp/badging.txt | head -1)
-            echo "activity=$ACT"
-            test -n "$ACT"
-            adb logcat -c || true
-            adb shell am start -W -n "$PKG/$ACT" 2>&1 | tee shots/start.txt || true
-            sleep 10
-            adb logcat -d > shots/logcat-after-start.txt || true
-            sleep 15
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | tee shots/resumed.txt || true
-            if ! grep -q "$PKG" shots/resumed.txt; then
-              echo "::error::the app is not the resumed activity - a screenshot here would be the launcher, not the app"
-              echo "--- am start output:"; tail -30 shots/start.txt || true
-              echo "--- FATAL, if any:"; grep -A20 'FATAL EXCEPTION' shots/logcat-after-start.txt || echo "no FATAL EXCEPTION in logcat"
-              exit 1
-            fi
-            adb exec-out screencap -p > shots/v1-arabic-1.png
-            ls -l shots
+          script: bash /tmp/emu.sh
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4
