@@ -12,6 +12,10 @@ on:
         description: 'Folder to publish into on the frames branch'
         required: true
         default: 'call-latest'
+      artifact:
+        description: 'Artifact name to publish'
+        required: true
+        default: 'call-frames'
 
 permissions:
   contents: write
@@ -25,7 +29,7 @@ jobs:
       - name: Take the artifact off the run
         uses: actions/download-artifact@v4
         with:
-          name: call-frames
+          name: ${{ inputs.artifact }}
           run-id: ${{ inputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
