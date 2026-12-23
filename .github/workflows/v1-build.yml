@@ -176,9 +176,10 @@ jobs:
           print(f"distinct CJK string literals left in app sources: {len(lits)}")
           for f, n in sorted(per.items(), key=lambda kv: (-kv[1], kv[0])):
               print(f"  {n:3d}  {f}")
-          if not lits:
-              print("::error::the counter read zero literals, so it proves nothing")
-              bad = True
+          # Zero literals is the goal, not a failure: it means the Chinese is gone. What would
+          # prove nothing is a counter that read no files at all, and that is checked above.
+          if not lits and files:
+              print(f"zero CJK literals in {len(files)} files")
           sys.exit(1 if bad else 0)
           PY
 
