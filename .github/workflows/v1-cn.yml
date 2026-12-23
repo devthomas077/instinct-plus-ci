@@ -1,0 +1,158 @@
+name: v1-cn
+
+# The Chinese-to-English patch, on the same vendored tree the build uses, plus one line that
+# names the settings entry in the drawer. Measurement only: it builds, counts what the patch
+# left behind, and keeps the APK and the log. It publishes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'rikkahub tag to vendor'
+        required: false
+        default: '3.4.1'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Our patches
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: patches
+
+      - name: Fetch the app at the pinned ref
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -e
+          URL="https://github.com/rikkahub/rikkahub/archive/refs/tags/${TAG}.zip"
+          code=$(curl -sSL -o /tmp/rk.zip -w '%{http_code}' "$URL")
+          if [ "$code" != "200" ]; then
+            URL="https://github.com/rikkahub/rikkahub/archive/${TAG}.zip"
+            code=$(curl -sSL -o /tmp/rk.zip -w '%{http_code}' "$URL")
+          fi
+          echo "download=$code bytes=$(stat -c%s /tmp/rk.zip)"
+          test "$code" = "200"
+          mkdir -p /tmp/rk && unzip -q /tmp/rk.zip -d /tmp/rk
+          SRC=$(ls -d /tmp/rk/*/ | head -1)
+          mkdir -p relay1 && cp -a "$SRC". relay1/
+          find relay1 -type f | wc -l
+
+      - name: Apply the Chinese to English patch
+        run: |
+          set -e
+          cd relay1
+          git init -q .
+          git add -A
+          git -c user.email=ci@local -c user.name=ci commit -qm base
+          echo "patch bytes=$(stat -c%s "$GITHUB_WORKSPACE/patches/chinese-english.patch")"
+          echo "patch sha256=$(sha256sum "$GITHUB_WORKSPACE/patches/chinese-english.patch" | cut -d' ' -f1)"
+          git apply -p1 --verbose "$GITHUB_WORKSPACE/patches/chinese-english.patch"
+          N=$(git status --porcelain | wc -l)
+          echo "files changed=$N"
+          if [ "$N" != "16" ]; then
+            echo "::error::the patch changed $N files, not 16"
+            exit 1
+          fi
+          git diff --stat | tail -3
+
+      - name: Name the settings entry in the drawer
+        run: |
+          set -e
+          python3 "$GITHUB_WORKSPACE/patches/patch-f.py" relay1
+          grep -n "HugeIcons.Settings03" relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatDrawer.kt
+          if grep -q "Icon(HugeIcons.Settings03, null)" relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatDrawer.kt; then
+            echo "::error::the settings icon still has no name"
+            exit 1
+          fi
+
+      - name: Count what the patch left behind
+        run: |
+          set -e
+          python3 - <<'PY'
+          import re, pathlib, sys
+          root = pathlib.Path("relay1")
+          CJK = re.compile(r'[\u4e00-\u9fff]')
+          LANG = {"language_japanese", "language_simplified_chinese", "language_traditional_chinese"}
+          bad = False
+          for f in ["app/src/main/res/values/strings.xml", "app/src/main/res/values-ar/strings.xml"]:
+              p = root / f
+              txt = p.read_text(encoding="utf-8", errors="ignore")
+              keys = re.findall(r'<string name="([^"]+)"[^>]*>([^<]*)</string>', txt)
+              cjk = {k for k, v in keys if CJK.search(v) or CJK.search(k)}
+              print(f"{f}: {len(keys)} keys, {len(cjk)} with CJK -> {sorted(cjk)}")
+              if cjk != LANG:
+                  print("::error::the keys with Chinese text are not exactly the three language names")
+                  bad = True
+          lits = set()
+          files = [p for p in (root / "app/src/main/java").rglob("*.kt")]
+          for p in files:
+              for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', p.read_text(encoding="utf-8", errors="ignore")):
+                  if CJK.search(m.group(1)):
+                      lits.add(m.group(1))
+          print(f"kt files scanned: {len(files)}")
+          print(f"distinct CJK string literals left in app sources: {len(lits)}")
+          if not lits:
+              print("::error::the counter read zero literals, so it proves nothing")
+              bad = True
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: Node for the web-ui module
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Put pnpm 10 on the PATH
+        uses: pnpm/action-setup@v4
+        with:
+          version: '10'
+
+      - name: Install the web-ui dependencies
+        run: |
+          set -e
+          V=$(pnpm --version); echo "pnpm=$V"
+          case "$V" in 10.*) ;; *) echo "::error::pnpm is $V, not 10.x"; exit 1 ;; esac
+          cd relay1/web-ui
+          pnpm install --frozen-lockfile
+          ls node_modules | wc -l
+
+      - name: Accept the SDK licences and install the exact platforms
+        run: |
+          set -e
+          SDKMANAGER=$(ls /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-37.2" "build-tools;37.0.0"
+          "$SDKMANAGER" --list_installed | grep -E "platforms;android-37" || true
+
+      - name: Build
+        run: |
+          set -e
+          sed -i '/alias(libs.plugins.google.services)/d; /alias(libs.plugins.firebase.crashlytics)/d' relay1/app/build.gradle.kts
+          if grep -n 'alias(libs.plugins.google.services\|alias(libs.plugins.firebase.crashlytics' relay1/app/build.gradle.kts; then
+            echo "::error::the google-services/crashlytics plugins are still applied"
+            exit 1
+          fi
+          sed -i 's/signingConfig = signingConfigs.getByName("release")/signingConfig = signingConfigs.getByName("debug")/' relay1/app/build.gradle.kts
+          cd relay1
+          chmod +x gradlew
+          ./gradlew ":app:assembleGithubRelease" --console=plain --no-daemon > build.log 2>&1 || {
+            echo "::error::gradle failed"; tail -80 build.log; exit 1; }
+          tail -5 build.log
+          for APK in $(find app/build/outputs/apk -name '*.apk' | sort); do
+            echo "$APK bytes=$(stat -c%s "$APK") sha256=$(sha256sum "$APK" | cut -d' ' -f1)"
+            cp "$APK" "rikkahub-cn-$(basename "$APK")"
+          done
+
+      - name: Keep the APK and the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-cn
+          path: |
+            relay1/rikkahub-cn-*.apk
+            relay1/build.log
