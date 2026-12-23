@@ -76,6 +76,53 @@ edit(J / "RouteActivity.kt",
      [('text = "[开发模式]"', 'text = "[Dev mode]"')],
      "the dev banner speaks English")
 
+# 3c. Firebase. This build carries no google-services.json, so FirebaseApp may never exist. The
+#     upstream app hands out analytics and crashlytics as Koin singletons and injects analytics
+#     into ChatVM as a required parameter, so a missing FirebaseApp makes Koin fail to build
+#     ChatVM and the app dies on its first screen. Measured: FATAL EXCEPTION / InstanceCreation
+#     Exception: Could not create instance for '[Factory: ChatVM]'. Analytics is optional here.
+def edit1(rel, old, new, expect=1):
+    f = J / rel
+    t = f.read_text(encoding="utf-8")
+    n = t.count(old)
+    if n != expect:
+        raise SystemExit("patch-f: %s: expected %d of the firebase pattern, found %d" % (rel, expect, n))
+    f.write_text(t.replace(old, new), encoding="utf-8")
+    print("patch-f: firebase -> %s" % rel)
+
+edit1("di/AppModule.kt",
+      "import com.google.firebase.Firebase\n",
+      "import com.google.firebase.Firebase\nimport com.google.firebase.FirebaseApp\n")
+edit1("di/AppModule.kt",
+      "    single {\n        Firebase.analytics\n    }\n",
+      "    single {\n"
+      "        check(FirebaseApp.getApps(get()).isNotEmpty()) { \"no FirebaseApp: analytics is off\" }\n"
+      "        Firebase.analytics\n    }\n")
+edit1("di/AppModule.kt",
+      "    single {\n        Firebase.crashlytics\n    }\n",
+      "    single {\n"
+      "        check(FirebaseApp.getApps(get()).isNotEmpty()) { \"no FirebaseApp: crashlytics is off\" }\n"
+      "        Firebase.crashlytics\n    }\n")
+edit1("di/ViewModelModule.kt",
+      "            analytics = get(),\n",
+      "            analytics = runCatching {\n"
+      "                get<com.google.firebase.analytics.FirebaseAnalytics>()\n"
+      "            }.getOrNull(),\n")
+edit1("ui/pages/chat/ChatVM.kt",
+      "    private val analytics: FirebaseAnalytics,\n",
+      "    private val analytics: FirebaseAnalytics?,\n")
+edit1("ui/pages/chat/ChatVM.kt", "analytics.logEvent(", "analytics?.logEvent(", expect=5)
+edit1("RikkaHubApp.kt",
+      "        super.onCreate()\n",
+      "        super.onCreate()\n"
+      "        try {\n"
+      "            if (com.google.firebase.FirebaseApp.getApps(this).isEmpty()) {\n"
+      "                com.google.firebase.FirebaseApp.initializeApp(this)\n"
+      "            }\n"
+      "        } catch (t: Throwable) {\n"
+      "            android.util.Log.w(\"RikkaHubApp\", \"FirebaseApp not initialized: \" + t.message)\n"
+      "        }\n")
+
 # 4. The check that matters: none of the strings above may still be in the tree, and the icon
 #    may not still be nameless. A patch that silently missed is worse than one that fails.
 bad = []
