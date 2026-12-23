@@ -1,0 +1,395 @@
+--- a/app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpOAuthCoordinator.kt
++++ b/app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpOAuthCoordinator.kt
+@@ -136,7 +136,7 @@
+ 
+     private suspend fun authorize(config: McpServerConfig, context: Context) = withContext(Dispatchers.IO) {
+         val serverUrl = config.serverUrl
+-        require(serverUrl.isNotBlank()) { "Server URL 为空，无法授权" }
++        require(serverUrl.isNotBlank()) { "Server URL is empty; cannot authorize" }
+ 
+         // 部分服务器（如 Zomato）不提供 RFC 9728 元数据，按旧版规范退回到服务器 origin 作为授权服务器
+         val protectedResource = runCatching { discoveryClient.discoverProtectedResource(serverUrl) }
+@@ -144,12 +144,12 @@
+             .getOrNull()
+         val issuer = protectedResource?.authorizationServers?.firstOrNull()
+             ?: McpOAuthDiscoveryClient.serverOrigin(serverUrl)
+-            ?: error("无法确定授权服务器")
++            ?: error("Could not determine the authorization server")
+         val metadata = discoveryClient.discoverAuthorizationServer(issuer)
+         val authorizationEndpoint = metadata.authorizationEndpoint
+-            ?: error("授权服务器缺少 authorization_endpoint")
++            ?: error("Authorization server is missing authorization_endpoint")
+         val tokenEndpoint = metadata.tokenEndpoint
+-            ?: error("授权服务器缺少 token_endpoint")
++            ?: error("Authorization server is missing token_endpoint")
+         val scope = config.commonOptions.oauth?.scope
+             ?: protectedResource?.scopesSupported?.joinToString(" ")
+             ?: metadata.scopesSupported?.joinToString(" ")
+@@ -161,7 +161,7 @@
+         try {
+             val redirectUri = callbackSession.redirectUri
+             check(redirectUri == MCP_OAUTH_REDIRECT_URI) {
+-                "OAuth 回调服务器地址不一致: $redirectUri"
++                "OAuth callback address mismatch: $redirectUri"
+             }
+             val existing = config.commonOptions.oauth
+             val canReuseClient = existing?.redirectUri == redirectUri && !existing.clientId.isNullOrBlank()
+@@ -176,7 +176,7 @@
+             }
+             if (clientId.isNullOrBlank()) {
+                 val registrationEndpoint = metadata.registrationEndpoint
+-                    ?: error("授权服务器不支持动态注册，且未预配置 client_id")
++                    ?: error("The authorization server does not support dynamic registration and no client_id is configured")
+                 val registration = oauthClient.registerClient(
+                     registrationEndpoint = registrationEndpoint,
+                     request = OAuthHttpClient.ClientRegistrationRequest(
+@@ -219,9 +219,9 @@
+             }
+ 
+             val callback = callbackSession.awaitCallback(OAUTH_CALLBACK_TIMEOUT)
+-                ?: error("OAuth 授权超时")
++                ?: error("OAuth authorization timed out")
+             callback.error?.let { error(buildAuthorizationError(it, callback.errorDescription)) }
+-            val code = callback.code ?: error("授权失败: 未返回授权码")
++            val code = callback.code ?: error("Authorization failed: no authorization code returned")
+ 
+             val token = oauthClient.exchangeAuthorizationCode(
+                 OAuthHttpClient.AuthorizationCodeTokenRequest(
+@@ -258,7 +258,7 @@
+     }
+ 
+     private fun buildAuthorizationError(error: String, description: String?): String =
+-        if (description.isNullOrBlank()) "授权失败: $error" else "授权失败: $error ($description)"
++        if (description.isNullOrBlank()) "Authorization failed: $error" else "Authorization failed: $error ($description)"
+ 
+     private suspend fun persistOAuthState(configId: Uuid, oauth: McpOAuthState?) {
+         settingsStore.update { old ->
+--- a/app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpOAuthDiscoveryClient.kt
++++ b/app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpOAuthDiscoveryClient.kt
+@@ -64,7 +64,7 @@
+                     return@withContext metadata
+                 }
+             }
+-            error("无法发现受保护资源元数据 (protected resource metadata)")
++            error("Could not discover protected resource metadata")
+         }
+ 
+     /** 依次尝试 RFC 8414 与 OIDC Discovery 的 well-known 路径。 */
+@@ -77,7 +77,7 @@
+                     return@withContext metadata
+                 }
+             }
+-            error("无法发现授权服务器元数据 (authorization server metadata): $issuer")
++            error("Could not discover authorization server metadata: $issuer")
+         }
+ 
+     private suspend fun probeResourceMetadataUrl(serverUrl: String): String? {
+--- a/app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpSessionRegistry.kt
++++ b/app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpSessionRegistry.kt
+@@ -363,7 +363,7 @@
+                     session.client = null
+                     session.connectedConfig = null
+                     failedClient?.let { closeClient(it, session.config.commonOptions.name) }
+-                    statusStore.update(configId, McpStatus.Error("连接断开，已达最大重连次数"))
++                    statusStore.update(configId, McpStatus.Error("Connection lost after the maximum number of reconnects"))
+                     return@withLock
+                 }
+ 
+--- a/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/OcrTransformer.kt
++++ b/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/OcrTransformer.kt
+@@ -62,7 +62,7 @@
+ 
+         return withContext(Dispatchers.IO) {
+             try {
+-                ctx.processingStatus.value = "正在识别图片..."
++                ctx.processingStatus.value = "Recognising the image..."
+                 messages.map { message ->
+                     message.copy(
+                         parts = message.parts.map { part ->
+--- a/app/src/main/java/me/rerere/rikkahub/data/files/MediaCreationFiles.kt
++++ b/app/src/main/java/me/rerere/rikkahub/data/files/MediaCreationFiles.kt
+@@ -32,7 +32,7 @@
+         while (maxOf(bounds.outWidth, bounds.outHeight) / sampleSize > MAX_IMAGE_SIZE) sampleSize *= 2
+         val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+         val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+-            ?: error("无法读取图片")
++            ?: error("Could not read the image")
+         val bitmap = ImageUtils.correctImageOrientation(context, uri, decoded)
+         try {
+             // 带透明通道的图片保留 PNG，其余用 JPEG 控制体积
+@@ -58,7 +58,7 @@
+         }
+         dir.mkdirs()
+         val file = File(dir, "${Uuid.random()}.$extension")
+-        val input = context.contentResolver.openInputStream(uri) ?: error("无法读取视频")
++        val input = context.contentResolver.openInputStream(uri) ?: error("Could not read the video")
+         input.use { source -> file.outputStream().use { source.copyTo(it) } }
+         return file
+     }
+--- a/app/src/main/java/me/rerere/rikkahub/data/repository/WorkspaceRepository.kt
++++ b/app/src/main/java/me/rerere/rikkahub/data/repository/WorkspaceRepository.kt
+@@ -282,7 +282,7 @@
+             WorkspaceStorageArea.LINUX -> {
+                 val size = backend.fileSize(area, path)
+                 require(size <= MAX_PREVIEW_BYTES) {
+-                    "文件过大, 无法预览 ($size bytes)"
++                    "File is too large to preview ($size bytes)"
+                 }
+                 ByteArrayOutputStream().use { out ->
+                     backend.exportFile(area, path, out)
+--- a/app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantPromptPage.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantPromptPage.kt
+@@ -314,8 +314,8 @@
+                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                     )
+                     val rawMessages = listOf(
+-                        UIMessage.user("你好啊"),
+-                        UIMessage.assistant("你好，有什么我可以帮你的吗？"),
++                        UIMessage.user("Hello"),
++                        UIMessage.assistant("Hello! How can I help you?"),
+                     )
+                     val preview by produceState<UiState<List<UIMessage>>>(
+                         UiState.Success(rawMessages),
+--- a/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatVM.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatVM.kt
+@@ -382,7 +382,7 @@
+ 
+     fun showDeleteBlockedWhileGeneratingError() {
+         chatService.addError(
+-            error = IllegalStateException("请先停止生成再删除消息"),
++            error = IllegalStateException("Stop generating before deleting a message"),
+             conversationId = _conversationId,
+             title = context.getString(R.string.error_title_operation)
+         )
+--- a/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt
+@@ -80,7 +80,7 @@
+             .sortedByDescending { it.value }
+         if (missing.isEmpty()) return 0
+         val recovered = missing.mapIndexed { index, (id, _) ->
+-            Assistant(id = id, name = "恢复的助手 ${index + 1}")
++            Assistant(id = id, name = "Restored assistant ${index + 1}")
+         }
+         settingsStore.update { it.copy(assistants = it.assistants + recovered) }
+         return recovered.size
+--- a/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailVM.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailVM.kt
+@@ -440,7 +440,7 @@
+                 _terminalState.update {
+                     it.copy(
+                         running = false,
+-                        history = it.history + WorkspaceTerminalEntry.Error(error.message ?: "命令执行失败"),
++                        history = it.history + WorkspaceTerminalEntry.Error(error.message ?: "Command failed"),
+                     )
+                 }
+             }
+--- a/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceFileEditorPage.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceFileEditorPage.kt
+@@ -79,7 +79,7 @@
+             textState.setTextAndPlaceCursorAtEnd(content)
+             loading = false
+         }.onFailure {
+-            loadError = it.message ?: "读取文件失败"
++            loadError = it.message ?: "Could not read the file"
+             loading = false
+         }
+     }
+--- a/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingSpeechPage.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingSpeechPage.kt
+@@ -444,7 +444,7 @@
+         is TTSProviderSetting.Step -> "Step"
+         is TTSProviderSetting.ElevenLabs -> "ElevenLabs"
+         is TTSProviderSetting.FishAudio -> "Fish Audio"
+-        is TTSProviderSetting.Volcengine -> "火山引擎"
++        is TTSProviderSetting.Volcengine -> "Volcengine"
+         is TTSProviderSetting.DeepSeek -> "DeepSeek"
+     }
+ 
+--- a/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/TTSProviderConfigure.kt
++++ b/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/TTSProviderConfigure.kt
+@@ -57,7 +57,7 @@
+                         is TTSProviderSetting.Step -> "Step"
+                         is TTSProviderSetting.ElevenLabs -> "ElevenLabs"
+                         is TTSProviderSetting.FishAudio -> "Fish Audio"
+-                        is TTSProviderSetting.Volcengine -> "火山引擎"
++                        is TTSProviderSetting.Volcengine -> "Volcengine"
+                         is TTSProviderSetting.DeepSeek -> "DeepSeek"
+                     },
+                     options = TTSProviderSetting.Types,
+@@ -75,7 +75,7 @@
+                             TTSProviderSetting.MiMo::class -> "MiMo"
+                             TTSProviderSetting.ElevenLabs::class -> "ElevenLabs"
+                             TTSProviderSetting.FishAudio::class -> "Fish Audio"
+-                            TTSProviderSetting.Volcengine::class -> "火山引擎"
++                            TTSProviderSetting.Volcengine::class -> "Volcengine"
+                             TTSProviderSetting.Step::class -> "Step"
+                             TTSProviderSetting.DeepSeek::class -> "DeepSeek"
+                             else -> providerClass.simpleName ?: "Unknown"
+@@ -308,10 +308,10 @@
+     // Voice
+     val voices = listOf(
+         "mimo_default",
+-        "冰糖",
+-        "茉莉",
+-        "苏打",
+-        "白桦",
++        "Bingtang",
++        "Jasmine",
++        "Soda",
++        "Birch",
+         "Mia",
+         "Chloe",
+         "Milo",
+@@ -982,8 +982,8 @@
+ 
+     // Model (下拉选择框 + 文本输入框，完全同 ElevenLabs 格式)
+     val models = listOf(
+-        "s2.1-pro" to "S2.1-Pro (推荐)",
+-        "s2.1-pro-free" to "S2.1-Pro Free (免费)",
++        "s2.1-pro" to "S2.1-Pro (Recommended)",
++        "s2.1-pro-free" to "S2.1-Pro Free (Free)",
+         "s2-pro" to "S2-Pro",
+         "s1" to "S1"
+     )
+@@ -1088,10 +1088,10 @@
+ 
+     // Model
+     val models = listOf(
+-        "step-tts-mini" to "step-tts-mini (轻量, 便宜)",
+-        "step-tts-vivid" to "step-tts-vivid (情感丰富)",
+-        "stepaudio-2.5-tts" to "stepaudio-2.5-tts (语境感知, 支持 instruction)",
+-        "step-tts-2" to "step-tts-2 (上一代)",
++        "step-tts-mini" to "step-tts-mini (Lightweight, cheap)",
++        "step-tts-vivid" to "step-tts-vivid (Expressive)",
++        "stepaudio-2.5-tts" to "stepaudio-2.5-tts (Context-aware, instruction support)",
++        "step-tts-2" to "step-tts-2 (Previous gen)",
+     )
+ 
+     formItem(
+@@ -1116,37 +1116,37 @@
+     // 部分常用 voice-id, 完整列表见官方开发指南
+     // https://platform.stepfun.com/docs/zh/guides/developer/tts
+     val voices = listOf(
+-        "elegantgentle-female" to "气质温婉 (elegantgentle-female)",
+-        "livelybreezy-female" to "活力轻快 (livelybreezy-female)",
+-        "energeticconfident-female" to "活力自信 (energeticconfident-female)",
+-        "jingdiannvsheng" to "经典女声 (jingdiannvsheng)",
+-        "wenroushunv" to "温柔熟女 (wenroushunv)",
+-        "tianmeinvsheng" to "甜美女声 (tianmeinvsheng)",
+-        "qingchunshaonv" to "清纯少女 (qingchunshaonv)",
+-        "wenrounvsheng" to "温柔女声 (wenrounvsheng)",
+-        "ruanmengnvsheng" to "软萌女生 (ruanmengnvsheng)",
+-        "youyanvsheng" to "优雅女生 (youyanvsheng)",
+-        "lengyanyujie" to "冷艳御姐 (lengyanyujie)",
+-        "shuangkuaijiejie" to "爽快姐姐 (shuangkuaijiejie)",
+-        "wenjingxuejie" to "文静学姐 (wenjingxuejie)",
+-        "linjiajiejie" to "邻家姐姐 (linjiajiejie)",
+-        "linjiameimei" to "邻家妹妹 (linjiameimei)",
+-        "zhixingjiejie" to "知性姐姐 (zhixingjiejie)",
+-        "cixingnansheng" to "磁性男声 (cixingnansheng)",
+-        "wenrounansheng" to "温柔男声 (wenrounansheng)",
+-        "yuanqinansheng" to "元气男声 (yuanqinansheng)",
+-        "zhengpaiqingnian" to "正派青年 (zhengpaiqingnian)",
+-        "ruyananshi" to "儒雅男士 (ruyananshi)",
+-        "boyinnansheng" to "播音男声 (boyinnansheng)",
+-        "shenchennanyin" to "深沉男音 (shenchennanyin)",
+-        "shuangkuainansheng" to "爽快男声 (shuangkuainansheng)",
+-        "ganliannvsheng" to "干练女声 (ganliannvsheng)",
+-        "qinhenvsheng" to "亲切女声 (qinhenvsheng)",
+-        "huolinvsheng" to "活力女声 (huolinvsheng)",
+-        "jilingshaonv" to "机灵少女 (jilingshaonv)",
+-        "yuanqishaonv" to "元气少女 (yuanqishaonv)",
+-        "wenrougongzi" to "温柔公子 (wenrougongzi)",
+-        "qingniandaxuesheng" to "青年大学生 (qingniandaxuesheng)",
++        "elegantgentle-female" to "Elegant Gentle (elegantgentle-female)",
++        "livelybreezy-female" to "Lively Breezy (livelybreezy-female)",
++        "energeticconfident-female" to "Energetic Confident (energeticconfident-female)",
++        "jingdiannvsheng" to "Classic Female (jingdiannvsheng)",
++        "wenroushunv" to "Gentle Mature (wenroushunv)",
++        "tianmeinvsheng" to "Sweet Female (tianmeinvsheng)",
++        "qingchunshaonv" to "Pure Young Girl (qingchunshaonv)",
++        "wenrounvsheng" to "Gentle Female (wenrounvsheng)",
++        "ruanmengnvsheng" to "Soft and Cute (ruanmengnvsheng)",
++        "youyanvsheng" to "Elegant Female (youyanvsheng)",
++        "lengyanyujie" to "Cool and Alluring (lengyanyujie)",
++        "shuangkuaijiejie" to "Frank Sister (shuangkuaijiejie)",
++        "wenjingxuejie" to "Quiet Senior (wenjingxuejie)",
++        "linjiajiejie" to "Girl Next Door (linjiajiejie)",
++        "linjiameimei" to "Girl Next Door, Younger (linjiameimei)",
++        "zhixingjiejie" to "Intellectual Sister (zhixingjiejie)",
++        "cixingnansheng" to "Magnetic Male (cixingnansheng)",
++        "wenrounansheng" to "Gentle Male (wenrounansheng)",
++        "yuanqinansheng" to "Energetic Male (yuanqinansheng)",
++        "zhengpaiqingnian" to "Upright Young Man (zhengpaiqingnian)",
++        "ruyananshi" to "Refined Gentleman (ruyananshi)",
++        "boyinnansheng" to "Broadcast Male (boyinnansheng)",
++        "shenchennanyin" to "Deep Male (shenchennanyin)",
++        "shuangkuainansheng" to "Frank Male (shuangkuainansheng)",
++        "ganliannvsheng" to "Capable Female (ganliannvsheng)",
++        "qinhenvsheng" to "Warm Female (qinhenvsheng)",
++        "huolinvsheng" to "Lively Female (huolinvsheng)",
++        "jilingshaonv" to "Clever Girl (jilingshaonv)",
++        "yuanqishaonv" to "Energetic Girl (yuanqishaonv)",
++        "wenrougongzi" to "Gentle Young Master (wenrougongzi)",
++        "qingniandaxuesheng" to "College Student (qingniandaxuesheng)",
+     )
+ 
+     formItem(
+@@ -1360,8 +1360,8 @@
+     }
+ 
+     val voices = listOf(
+-        "stella" to "Stella（女声）",
+-        "tide" to "Tide（男声）",
++        "stella" to "Stella (Female)",
++        "tide" to "Tide (Male)",
+     )
+     formItem(
+         headlineContent = { Text(stringResource(R.string.setting_tts_page_voice)) },
+--- a/app/src/main/java/me/rerere/rikkahub/utils/UpdateChecker.kt
++++ b/app/src/main/java/me/rerere/rikkahub/utils/UpdateChecker.kt
+@@ -88,7 +88,7 @@
+             val request = DownloadManager.Request(download.url.toUri()).apply {
+                 // 设置下载时通知栏的标题和描述
+                 setTitle(download.name)
+-                setDescription("正在下载更新包...")
++                setDescription("Downloading the update...")
+                 // 下载完成后通知栏可见
+                 setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                 // 设置文件保存路径
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -634,14 +634,14 @@
+   <string name="setting_asr_configure_mimo_language_desc">Optional language hint: auto, zh, or en. Leave empty to use server default (auto)</string>
+   <string name="setting_asr_configure_mimo_sample_rate_desc">PCM recording sample rate in Hz, 16000 is recommended for ASR</string>
+   <string name="setting_asr_configure_mimo_segment_desc">Auto-flush buffered audio every N seconds during recording. 0 disables auto-segmentation (single request on stop, max ~3.9 min at 16kHz)</string>
+-  <string name="setting_asr_configure_step_api_key_desc">StepFun (阶跃星辰) API key, obtained from https://platform.stepfun.com/interface-key</string>
++  <string name="setting_asr_configure_step_api_key_desc">StepFun API key, obtained from https://platform.stepfun.com/interface-key</string>
+   <string name="setting_asr_configure_step_base_url_desc">Step ASR base URL. Use https://api.stepfun.com for China, https://api.stepfun.ai for international</string>
+   <string name="setting_asr_configure_step_model_desc">Step ASR model name, e.g. stepaudio-2.5-asr (flagship, cheapest) or step-asr</string>
+   <string name="setting_asr_configure_step_language_desc">Optional language hint: auto, zh, or en. Leave empty to use server default (auto)</string>
+   <string name="setting_asr_configure_step_sample_rate_desc">PCM recording sample rate in Hz, 16000 is recommended for ASR</string>
+   <string name="setting_asr_configure_step_segment_desc">Auto-flush buffered audio every N seconds during recording. 0 disables auto-segmentation (single request on stop)</string>
+   <string name="setting_asr_configure_step_itn">Enable ITN</string>
+-  <string name="setting_asr_configure_step_itn_desc">Inverse Text Normalization: convert spoken numbers to digits (e.g. 三百 → 300)</string>
++  <string name="setting_asr_configure_step_itn_desc">Inverse Text Normalization: convert spoken numbers to digits (e.g. three hundred → 300)</string>
+   <string name="setting_asr_configure_step_timestamp">Enable Timestamps</string>
+   <string name="setting_asr_configure_step_timestamp_desc">Return word-level timestamps in delta events. Disabled by default to save tokens (rikkahub does not consume them yet)</string>
+   <string name="setting_asr_configure_step_hotwords">Hotwords</string>
+--- a/app/src/main/res/values-ar/strings.xml
++++ b/app/src/main/res/values-ar/strings.xml
+@@ -729,12 +729,12 @@
+   <string name="setting_asr_configure_segment_duration">مدة المقطع</string>
+   <string name="setting_asr_configure_silence_duration">مدة الصمت</string>
+   <string name="setting_asr_configure_silence_duration_desc">مدة الصمت التي تنهي الدور، بالمللي ثانية</string>
+-  <string name="setting_asr_configure_step_api_key_desc">مفتاح API الخاص بـ StepFun (阶跃星辰)، يتم الحصول عليه من https://platform.stepfun.com/interface-key</string>
++  <string name="setting_asr_configure_step_api_key_desc">مفتاح API الخاص بـ StepFun، يتم الحصول عليه من https://platform.stepfun.com/interface-key</string>
+   <string name="setting_asr_configure_step_base_url_desc">عنوان URL الأساسي لـ Step ASR. استخدم https://api.stepfun.com للصين، وhttps://api.stepfun.ai للاستخدام الدولي</string>
+   <string name="setting_asr_configure_step_hotwords">الكلمات الساخنة</string>
+   <string name="setting_asr_configure_step_hotwords_desc">قائمة كلمات ساخنة مفصولة بفواصل لتعزيز دقة التعرف على أسماء العلم / المصطلحات المتخصصة</string>
+   <string name="setting_asr_configure_step_itn">تفعيل ITN</string>
+-  <string name="setting_asr_configure_step_itn_desc">تطبيع النص العكسي: تحويل الأرقام المنطوقة إلى أرقام (مثال: 三百 ← 300)</string>
++  <string name="setting_asr_configure_step_itn_desc">تطبيع النص العكسي: تحويل الأرقام المنطوقة إلى أرقام (مثال: three hundred ← 300)</string>
+   <string name="setting_asr_configure_step_language_desc">تلميح اختياري للغة: auto أو zh أو en. اتركه فارغًا لاستخدام الإعداد الافتراضي للخادم (auto)</string>
+   <string name="setting_asr_configure_step_model_desc">اسم نموذج Step ASR، مثل stepaudio-2.5-asr (الرائد، الأقل تكلفة) أو step-asr</string>
+   <string name="setting_asr_configure_step_sample_rate_desc">معدل أخذ العينات لتسجيل PCM بوحدة Hz، يُوصى بـ 16000 لـ ASR</string>
