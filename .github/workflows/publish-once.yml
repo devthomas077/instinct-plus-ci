@@ -1,0 +1,55 @@
+name: publish-once
+
+# One deliberate publish, to hand one built APK to the owner as a file. It builds nothing: it takes
+# the artifact a finished run already produced and puts it on a release, because GitHub artifacts
+# cannot be downloaded without a signed-in session and a release asset can. The release is deleted
+# straight after the download, and this workflow file is deleted with it.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'the run whose apk-v1 artifact holds the APK to publish'
+        required: true
+      tag:
+        description: 'release tag to create'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Take the APK from that run
+        uses: actions/download-artifact@v4
+        with:
+          name: apk-v1
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/apk
+
+      - name: Which APK did we get
+        run: |
+          set -e
+          find /tmp/apk -name '*.apk' -exec ls -l {} \;
+          APK=$(find /tmp/apk -name '*arm64-v8a-release.apk' | head -1)
+          if [ -z "$APK" ]; then
+            echo "::error::no arm64-v8a release APK in the artifact"
+            exit 1
+          fi
+          echo "publishing $(basename "$APK") bytes=$(stat -c%s "$APK") sha256=$(sha256sum "$APK" | cut -d' ' -f1)"
+          cp "$APK" /tmp/one.apk
+
+      - name: Publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: devthomas077/instinct-plus-ci
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -e
+          gh release create "$TAG" /tmp/one.apk \
+            --title "$TAG" --notes "One-off publish of a built APK, deleted after download." --prerelease
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
