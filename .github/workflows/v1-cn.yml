@@ -1,3 +1,4 @@
+# DEPRECATED — this builds a DIFFERENT app than v1-build (13 step difference). Do not measure on it.
 name: v1-cn
 
 # The Chinese-to-English patch, on the same vendored tree the build uses, plus one line that

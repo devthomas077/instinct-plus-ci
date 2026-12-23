@@ -23,6 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      # The patches, the four Kotlin replacements and patch-f/patch-g are files in this repo.
+      # Nothing in this workflow ever needed them before, because patch-b/c/e/firebase are
+      # inlined as base64 below; without this step patches/ does not exist in the runner.
+      - name: Our patches
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: patches
+
       - name: Fetch the app at the pinned ref
         env:
           TAG: ${{ inputs.tag }}
@@ -112,6 +120,52 @@ jobs:
           python3 patches/patch-g.py relay1
           python3 patches/patch-f.py relay1
           echo "room link fixes applied"
+
+      # The counter runs last on purpose: it has to read the tree every patch has finished with.
+      # It prints how much it read and fails if it read nothing, because a check that counted
+      # zero things is not a pass.
+      - name: Count what the Chinese patch left behind
+        run: |
+          set -e
+          python3 - <<'PY'
+          import re, pathlib, sys
+          root = pathlib.Path("relay1")
+          CJK = re.compile(r'[\u4e00-\u9fff]')
+          LANG = {"language_japanese", "language_simplified_chinese", "language_traditional_chinese"}
+          bad = False
+          for f in ["app/src/main/res/values/strings.xml", "app/src/main/res/values-ar/strings.xml"]:
+              p = root / f
+              txt = p.read_text(encoding="utf-8", errors="ignore")
+              keys = re.findall(r'<string name="([^"]+)"[^>]*>([^<]*)</string>', txt)
+              cjk = {k for k, v in keys if CJK.search(v) or CJK.search(k)}
+              print(f"{f}: {len(keys)} keys, {len(cjk)} with CJK -> {sorted(cjk)}")
+              if not keys:
+                  print("::error::read zero keys from " + f)
+                  bad = True
+              if cjk != LANG:
+                  print("::error::the keys with Chinese text in " + f + " are not exactly the three language names")
+                  bad = True
+          files = [p for p in (root / "app/src/main/java").rglob("*.kt")]
+          print(f"kt files scanned: {len(files)}")
+          if not files:
+              print("::error::scanned zero kt files, so the counter proves nothing")
+              bad = True
+          lits = {}
+          per = {}
+          for p in files:
+              for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', p.read_text(encoding="utf-8", errors="ignore")):
+                  if CJK.search(m.group(1)):
+                      rel = str(p.relative_to(root))
+                      lits.setdefault(m.group(1), set()).add(rel)
+                      per[rel] = per.get(rel, 0) + 1
+          print(f"distinct CJK string literals left in app sources: {len(lits)}")
+          for f, n in sorted(per.items(), key=lambda kv: (-kv[1], kv[0])):
+              print(f"  {n:3d}  {f}")
+          if not lits:
+              print("::error::the counter read zero literals, so it proves nothing")
+              bad = True
+          sys.exit(1 if bad else 0)
+          PY
 
       - uses: actions/setup-java@v4
         with:
