@@ -1,0 +1,73 @@
+name: v1-measure
+
+# Measurement only: it takes the APK the build job already produced, installs it on a clean
+# emulator, times the cold start to the first screen you can type in, and photographs that screen
+# in Arabic and in English. It does not build, patch or touch the app.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'the run whose apk-v1 artifact is installed and measured'
+        required: false
+        default: '51134541772'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Take the APK from that run
+        uses: actions/download-artifact@v4
+        with:
+          name: apk-v1
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/apk
+
+      - name: Which APK did we get
+        run: |
+          set -e
+          find /tmp/apk -name '*.apk' -exec ls -l {} \;
+          APK=$(find /tmp/apk -name '*Release*.apk' | head -1)
+          if [ -z "$APK" ]; then APK=$(find /tmp/apk -name '*release*.apk' | head -1); fi
+          if [ -z "$APK" ]; then
+            echo "::error::no release APK in the artifact; a debug build is not what gets measured"
+            exit 1
+          fi
+          cp "$APK" /tmp/reltest.apk
+          APK=/tmp/reltest.apk
+          echo "reltest: release build, signed with the debug key, not the shipping file"
+          echo "bytes=$(stat -c%s "$APK")"
+          echo "sha256=$(sha256sum "$APK" | cut -d' ' -f1)"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Write the measuring script
+        run: |
+          echo 'c2V0IC11byBwaXBlZmFpbAp0cygpeyBlY2hvICJbJChkYXRlIC11ICslSDolTTolUyldICQqIjsgfQpta2RpciAtcCBzaG90cwpQS0c9bWUucmVyZXJlLnJpa2thaHViCmFkYiB3YWl0LWZvci1kZXZpY2UKdHMgImRldmljZSByZWFkeSBhcGk9JChhZGIgc2hlbGwgZ2V0cHJvcCByby5idWlsZC52ZXJzaW9uLnNkayB8IHRyIC1kICdccicpIgphZGIgaW5zdGFsbCAtciAiJEFQSyIgMj4mMSB8IHRlZSBzaG90cy9pbnN0YWxsLnR4dAppZiAhIGFkYiBzaGVsbCBwbSBsaXN0IHBhY2thZ2VzIHwgZ3JlcCAtcSAiJFBLRyI7IHRoZW4gZWNobyAiOjplcnJvcjo6dGhlIHBhY2thZ2UgaXMgbm90IGluc3RhbGxlZCI7IGV4aXQgMTsgZmkKQUNUPSQoYWRiIHNoZWxsIGNtZCBwYWNrYWdlIHJlc29sdmUtYWN0aXZpdHkgLS1icmllZiAiJFBLRyIgMj4vZGV2L251bGwgfCB0YWlsIC0xIHwgdHIgLWQgJ1xyJykKQUNUPSR7QUNUIyovfQplY2hvICJhY3Rpdml0eT0kQUNUIiB8IHRlZSBzaG90cy9hY3Rpdml0eS50eHQKaWYgWyAteiAiJEFDVCIgXTsgdGhlbiBlY2hvICI6OmVycm9yOjpubyBsYXVuY2hhYmxlIGFjdGl2aXR5IjsgZXhpdCAxOyBmaQphZGIgbG9nY2F0IC1jIHx8IHRydWUKCm1lYXN1cmUoKSB7CiAgdGFnPSIkMSI7IGxvYz0iJDIiCiAgYWRiIHNoZWxsIGNtZCBsb2NhbGUgc2V0LWFwcC1sb2NhbGVzICIkUEtHIiAtLWxvY2FsZXMgIiRsb2MiID4gInNob3RzL2xvY2FsZS0kdGFnLnR4dCIgMj4mMSB8fCB0cnVlCiAgYWRiIHNoZWxsIGNtZCBsb2NhbGUgZ2V0LWFwcC1sb2NhbGVzICIkUEtHIiA+PiAic2hvdHMvbG9jYWxlLSR0YWcudHh0IiAyPiYxIHx8IHRydWUKICBhZGIgc2hlbGwgYW0gZm9yY2Utc3RvcCAiJFBLRyIgfHwgdHJ1ZQogIHNsZWVwIDIKICB0MD0kKGRhdGUgKyVzJTNOKQogIGFkYiBzaGVsbCBhbSBzdGFydCAtVyAtbiAiJFBLRy8kQUNUIiA+ICJzaG90cy9zdGFydC0kdGFnLnR4dCIgMj4mMSB8fCB0cnVlCiAgbj0wCiAgd2hpbGUgWyAiJG4iIC1sdCA4MCBdOyBkbwogICAgYWRiIHNoZWxsIHVpYXV0b21hdG9yIGR1bXAgL3NkY2FyZC91aS54bWwgPiAvZGV2L251bGwgMj4mMSB8fCB0cnVlCiAgICBhZGIgc2hlbGwgY2F0IC9zZGNhcmQvdWkueG1sID4gInNob3RzL3VpLSR0YWcueG1sIiAyPi9kZXYvbnVsbCB8fCB0cnVlCiAgICBpZiBncmVwIC1xICdjbGFzcz0iYW5kcm9pZC53aWRnZXQuRWRpdFRleHQiJyAic2hvdHMvdWktJHRhZy54bWwiIDI+L2Rldi9udWxsOyB0aGVuIGJyZWFrOyBmaQogICAgbj0kKChuKzEpKTsgc2xlZXAgMC41CiAgZG9uZQogIHQxPSQoZGF0ZSArJXMlM04pCiAgYWRiIHNoZWxsIGlucHV0IGtleWV2ZW50IDExMSA+IC9kZXYvbnVsbCAyPiYxIHx8IHRydWUKICBzbGVlcCAxCiAgYWRiIGV4ZWMtb3V0IHNjcmVlbmNhcCAtcCA+ICJzaG90cy8kdGFnLnBuZyIKICBhZGIgc2hlbGwgZHVtcHN5cyBhY3Rpdml0eSBhY3Rpdml0aWVzIDI+L2Rldi9udWxsIHwgZ3JlcCAtRSAnbVJlc3VtZWRBY3Rpdml0eXx0b3BSZXN1bWVkQWN0aXZpdHknID4gInNob3RzL3Jlc3VtZWQtJHRhZy50eHQiIHx8IHRydWUKICBhZGIgbG9nY2F0IC1kID4gInNob3RzL2xvZ2NhdC0kdGFnLnR4dCIgfHwgdHJ1ZQogIHsKICAgIGVjaG8gIi0tLSBmcmFtZSAkdGFnIChhcHAgbG9jYWxlICRsb2MpIgogICAgZWNobyAidHlwZWFibGVfYWZ0ZXJfbXM9JCgodDEtdDApKSBwb2xscz0kbiIKICAgIGdyZXAgLUUgJ1RvdGFsVGltZXxXYWl0VGltZXxTdGF0dXM6JyAic2hvdHMvc3RhcnQtJHRhZy50eHQiIHx8IHRydWUKICAgIGdyZXAgLUUgJ0Rpc3BsYXllZCAuKnJpa2thaHViJyAic2hvdHMvbG9nY2F0LSR0YWcudHh0IiB8IGhlYWQgLTMgfHwgdHJ1ZQogICAgZWNobyAiZmF0YWw9JChncmVwIC1jICdGQVRBTCBFWENFUFRJT04nICJzaG90cy9sb2djYXQtJHRhZy50eHQiIHx8IHRydWUpIgogIH0gfCB0ZWUgInNob3RzL3RpbWluZy0kdGFnLnR4dCIKfQoKbWVhc3VyZSBhciBhci1FRwptZWFzdXJlIGVuIGVuLVVTCgpweXRob24zIC0gPDwnUFknCmltcG9ydCByZSxnbG9iCmFyPXJlLmNvbXBpbGUocidbXHUwNjAwLVx1MDZGRl0nKQpjams9cmUuY29tcGlsZShyJ1tcdTRlMDAtXHU5ZmZmXHUzMDQwLVx1MzBmZl0nKQpmb3IgZiBpbiBzb3J0ZWQoZ2xvYi5nbG9iKCdzaG90cy91aS0qLnhtbCcpKToKICAgIHQ9b3BlbihmLGVuY29kaW5nPSd1dGYtOCcsZXJyb3JzPSdpZ25vcmUnKS5yZWFkKCkKICAgIHByaW50KCIlczogYXJhYmljX2NoYXJzPSVkIGNqa19jaGFycz0lZCBlZGl0dGV4dD0lZCIgJSAoZixsZW4oYXIuZmluZGFsbCh0KSksbGVuKGNqay5maW5kYWxsKHQpKSx0LmNvdW50KCdhbmRyb2lkLndpZGdldC5FZGl0VGV4dCcpKSkKUFkKbHMgLWwgc2hvdHMKZXhpdCAwCg==' | base64 -d > /tmp/measure.sh
+          echo "measure.sh bytes: $(wc -c < /tmp/measure.sh)"
+          bash -n /tmp/measure.sh && echo "measure.sh syntax ok"
+
+      - name: Install it and measure the open
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash /tmp/measure.sh
+
+      - name: Keep the frames and the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v1-measure-shots
+          path: shots/**
