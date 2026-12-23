@@ -70,6 +70,12 @@ edit(J / "ui/pages/setting/SettingProviderPage.kt",
                     // advert for a third party, not a fact about this app, so it is not drawn.''')],
      "the discount tag is gone")
 
+# 3b. A banner drawn over every screen while the build is debuggable. It is the first thing a
+#     person sees at the top of the app, and it is in Chinese.
+edit(J / "RouteActivity.kt",
+     [('text = "[开发模式]"', 'text = "[Dev mode]"')],
+     "the dev banner speaks English")
+
 # 4. The check that matters: none of the strings above may still be in the tree, and the icon
 #    may not still be nameless. A patch that silently missed is worse than one that fails.
 bad = []
@@ -78,6 +84,7 @@ targets = {
     J / "ui/pages/chat/ChatPage.kt": ['"请先选择模型"'],
     J / "ui/pages/setting/SettingProviderPage.kt": ['"已添加"', '"10% 优惠"', "AiHubMix"],
     J / "ui/pages/setting/SettingPage.kt": ['"群号已复制"', "RikkaHub 一群", "抖音一群"],
+    J / "RouteActivity.kt": ['"[开发模式]"'],
 }
 for f, needles in targets.items():
     t = f.read_text(encoding="utf-8")
