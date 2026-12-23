@@ -92,6 +92,27 @@ jobs:
           python3 -c "import ast;ast.parse(open('/tmp/e/patch-e.py').read());print('patch-e syntax ok')"
           python3 /tmp/e/patch-e.py relay1 /tmp/e
 
+      # room link fixes - after the language patch, and after patch-firebase which ran above and
+      # touches none of these files. The four Kotlin files replace what patch-b and patch-e wrote;
+      # patch-g adds the six new strings as resources; patch-f names the drawer entry and the dev
+      # banner. patch-f runs last on purpose: it edits SettingPage.kt and RouteActivity.kt, which
+      # are two of the replaced files.
+      - name: Room link fixes - the language patch, then replace, then patch-f
+        run: |
+          set -e
+          echo "chinese patch bytes=$(wc -c < patches/chinese-english.patch)"
+          patch -p1 -d relay1 -i "$GITHUB_WORKSPACE/patches/chinese-english.patch"
+          for f in RoomLink.kt RoomLinkPage.kt SettingPage.kt RouteActivity.kt; do
+            echo "replacing $f bytes=$(wc -c < "patches/roomlink/$f")"
+          done
+          cp patches/roomlink/RoomLink.kt      relay1/app/src/main/java/me/rerere/rikkahub/data/RoomLink.kt
+          cp patches/roomlink/RoomLinkPage.kt  relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/roomlink/RoomLinkPage.kt
+          cp patches/roomlink/SettingPage.kt   relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPage.kt
+          cp patches/roomlink/RouteActivity.kt relay1/app/src/main/java/me/rerere/rikkahub/RouteActivity.kt
+          python3 patches/patch-g.py relay1
+          python3 patches/patch-f.py relay1
+          echo "room link fixes applied"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
