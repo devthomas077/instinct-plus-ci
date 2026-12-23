@@ -19,6 +19,15 @@ on:
         required: false
         type: boolean
         default: true
+      publish_public_release:
+        # Off unless someone says otherwise on this dispatch. A release asset sits behind a link
+        # that anybody can open without signing in, and one of those links is already on his
+        # phone: publishing is the only step here that hands the file to the open internet, so it
+        # never happens as a side effect of a build.
+        description: 'Publish the APK as a public release asset (default false: build and keep the artifact only)'
+        required: false
+        type: boolean
+        default: false
       skip_tests:
         # The gate is not removed: it stays, it runs by default, and skipping it is a visible,
         # recorded choice made per dispatch. Set only when the emulator suite is broken for a
@@ -240,7 +249,7 @@ jobs:
       # store by hand. This publishes it as a release asset instead, so the link names the version it
       # carries and the sha256 in the notes is the one the build printed.
       - name: Publish the APK as a prerelease asset
-        if: ${{ success() && inputs.publish != false }}
+        if: ${{ success() && inputs.publish != false && inputs.publish_public_release == true }}
         env:
           GH_TOKEN: ${{ github.token }}
           # The checkout in this job is instinct-plus-native, so `gh` would aim at that repo and
