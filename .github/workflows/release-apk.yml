@@ -248,8 +248,13 @@ jobs:
       # The workflow used to stop at an artifact: a file in a run that expires, moved to the relay
       # store by hand. This publishes it as a release asset instead, so the link names the version it
       # carries and the sha256 in the notes is the one the build printed.
+      #
+      # Switched off for good: a release asset is a download link that outlives the run, and this
+      # app is delivered in chat, not by a link. The artifacts are the delivery path, and they sit
+      # behind the repository's own access. The body is kept so this can be read, and turned back on
+      # deliberately by rewriting the condition by hand.
       - name: Publish the APK as a prerelease asset
-        if: ${{ success() && inputs.publish != false && inputs.publish_public_release == true }}
+        if: ${{ false }}
         env:
           GH_TOKEN: ${{ github.token }}
           # The checkout in this job is instinct-plus-native, so `gh` would aim at that repo and
