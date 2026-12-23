@@ -121,6 +121,14 @@ jobs:
           python3 patches/patch-f.py relay1
           echo "room link fixes applied"
 
+      # The debug screen is reachable (Settings -> About, long press), so its sample messages are
+      # user-facing text too. This runs after the room link step and before the counter, so the
+      # counter reads the tree with the debug screen already in English.
+      - name: Translate the debug screen's sample messages
+        run: |
+          set -e
+          python3 patches/patch-h.py relay1
+
       # The counter runs last on purpose: it has to read the tree every patch has finished with.
       # It prints how much it read and fails if it read nothing, because a check that counted
       # zero things is not a pass.
