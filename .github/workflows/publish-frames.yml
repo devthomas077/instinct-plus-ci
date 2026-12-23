@@ -67,8 +67,17 @@ jobs:
               "ui-port-before", "ui-scheme-before", "ui-host-before", "ui-retry-before",
               "ui-port-typed", "ui-scheme-typed", "ui-host-typed", "ui-retry-typed",
               "locale", "start", "resumed", "install", "probe", "arabic-check",
+              # The settings walk: the Settings screen and the room-link page it opens, in both
+              # locales, plus the control run's frame and the two small text files that say what
+              # the banner and the summary were. Added on request, name by name.
+              "ui-ar-EG-settings", "ui-en-US-settings", "ar-EG-settings", "en-US-settings",
+              "ui-ar-EG-roomlink", "ui-en-US-roomlink", "ar-EG-roomlink", "en-US-roomlink",
+              "control", "ui-control", "banner-line", "summary",
           }
           ALLOWED_SUFFIX = {".png", ".xml", ".txt"}
+
+          # Refused even if someone later adds the name to the list above. These are the chat.
+          DENIED_STEMS = {"deadlink", "ui-deadlink"}
 
           # A room link path, a long hex run (token or digest), a long base64 run, or a key.
           SECRETS = [
@@ -83,6 +92,10 @@ jobs:
           for p in files:
               rel = p.relative_to(root).as_posix()
               stem, suffix = p.stem, p.suffix.lower()
+              if stem in DENIED_STEMS:
+                  blocked.append((rel, "the chat screen is never published"))
+                  p.unlink()
+                  continue
               if suffix not in ALLOWED_SUFFIX or stem not in ALLOWED_STEMS:
                   blocked.append((rel, "not a screen on the allowed list"))
                   p.unlink()
