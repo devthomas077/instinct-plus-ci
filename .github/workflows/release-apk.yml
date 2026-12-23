@@ -18,7 +18,7 @@ on:
         description: 'Publish the APK as a release asset (false = gate and build only)'
         required: false
         type: boolean
-        default: true
+        default: false
       publish_public_release:
         # Off unless someone says otherwise on this dispatch. A release asset sits behind a link
         # that anybody can open without signing in, and one of those links is already on his
