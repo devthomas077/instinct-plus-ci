@@ -95,38 +95,44 @@ def edit1(rel, old, new, expect=1):
     f.write_text(t.replace(old, new), encoding="utf-8")
     print("patch-f: firebase -> %s" % rel)
 
-edit1("di/AppModule.kt",
-      "import com.google.firebase.Firebase\n",
-      "import com.google.firebase.Firebase\nimport com.google.firebase.FirebaseApp\n")
-edit1("di/AppModule.kt",
-      "    single {\n        Firebase.analytics\n    }\n",
-      "    single {\n"
-      "        check(FirebaseApp.getApps(get()).isNotEmpty()) { \"no FirebaseApp: analytics is off\" }\n"
-      "        Firebase.analytics\n    }\n")
-edit1("di/AppModule.kt",
-      "    single {\n        Firebase.crashlytics\n    }\n",
-      "    single {\n"
-      "        check(FirebaseApp.getApps(get()).isNotEmpty()) { \"no FirebaseApp: crashlytics is off\" }\n"
-      "        Firebase.crashlytics\n    }\n")
-edit1("di/ViewModelModule.kt",
-      "            analytics = get(),\n",
-      "            analytics = runCatching {\n"
-      "                get<com.google.firebase.analytics.FirebaseAnalytics>()\n"
-      "            }.getOrNull(),\n")
-edit1("ui/pages/chat/ChatVM.kt",
-      "    private val analytics: FirebaseAnalytics,\n",
-      "    private val analytics: FirebaseAnalytics?,\n")
-edit1("ui/pages/chat/ChatVM.kt", "analytics.logEvent(", "analytics?.logEvent(", expect=5)
-edit1("RikkaHubApp.kt",
-      "        super.onCreate()\n",
-      "        super.onCreate()\n"
-      "        try {\n"
-      "            if (com.google.firebase.FirebaseApp.getApps(this).isEmpty()) {\n"
-      "                com.google.firebase.FirebaseApp.initializeApp(this)\n"
-      "            }\n"
-      "        } catch (t: Throwable) {\n"
-      "            android.util.Log.w(\"RikkaHubApp\", \"FirebaseApp not initialized: \" + t.message)\n"
-      "        }\n")
+app_module = (J / "di/AppModule.kt").read_text(encoding="utf-8")
+if "no FirebaseApp: analytics is off" in app_module:
+    # patch-firebase already made this exact set of edits earlier in the same build. Running
+    # them again would add a duplicate import and then fail on a pattern it had rewritten.
+    print("patch-f: firebase is already guarded earlier in this build, skipping the seven edits")
+else:
+    edit1("di/AppModule.kt",
+          "import com.google.firebase.Firebase\n",
+          "import com.google.firebase.Firebase\nimport com.google.firebase.FirebaseApp\n")
+    edit1("di/AppModule.kt",
+          "    single {\n        Firebase.analytics\n    }\n",
+          "    single {\n"
+          "        check(FirebaseApp.getApps(get()).isNotEmpty()) { \"no FirebaseApp: analytics is off\" }\n"
+          "        Firebase.analytics\n    }\n")
+    edit1("di/AppModule.kt",
+          "    single {\n        Firebase.crashlytics\n    }\n",
+          "    single {\n"
+          "        check(FirebaseApp.getApps(get()).isNotEmpty()) { \"no FirebaseApp: crashlytics is off\" }\n"
+          "        Firebase.crashlytics\n    }\n")
+    edit1("di/ViewModelModule.kt",
+          "            analytics = get(),\n",
+          "            analytics = runCatching {\n"
+          "                get<com.google.firebase.analytics.FirebaseAnalytics>()\n"
+          "            }.getOrNull(),\n")
+    edit1("ui/pages/chat/ChatVM.kt",
+          "    private val analytics: FirebaseAnalytics,\n",
+          "    private val analytics: FirebaseAnalytics?,\n")
+    edit1("ui/pages/chat/ChatVM.kt", "analytics.logEvent(", "analytics?.logEvent(", expect=5)
+    edit1("RikkaHubApp.kt",
+          "        super.onCreate()\n",
+          "        super.onCreate()\n"
+          "        try {\n"
+          "            if (com.google.firebase.FirebaseApp.getApps(this).isEmpty()) {\n"
+          "                com.google.firebase.FirebaseApp.initializeApp(this)\n"
+          "            }\n"
+          "        } catch (t: Throwable) {\n"
+          "            android.util.Log.w(\"RikkaHubApp\", \"FirebaseApp not initialized: \" + t.message)\n"
+          "        }\n")
 
 # 4. The check that matters: none of the strings above may still be in the tree, and the icon
 #    may not still be nameless. A patch that silently missed is worse than one that fails.
