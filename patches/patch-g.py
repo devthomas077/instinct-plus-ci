@@ -3,11 +3,12 @@ import sys
 
 # Six strings for the room-link fixes: the new settings row, the "change link" action, the
 # expired-link message, the unreachable banner, and the line on the gate that says where a link
-# comes from. They are added as resources, not written into the code, in both languages.
+# comes from. That line names Instinct, because "whoever runs the server" is the user himself and
+# he cannot ask himself. They are added as resources, not written into the code, in both languages.
 
 root = pathlib.Path(sys.argv[1])
-EN = ['  <string name="room_link_where">The link comes from whoever runs the server. If you do not have it, ask them.</string>', '  <string name="room_link_expired">This link has expired or is not valid. Ask whoever runs the server for a new one.</string>', '  <string name="room_link_change">Change link</string>', '  <string name="room_link_banner">Cannot reach the server</string>', '  <string name="setting_page_room_link">Room link</string>', '  <string name="setting_page_room_link_desc">Change the room link this app connects to</string>']
-AR = ['  <string name="room_link_where">اللينك بيجي من صاحب السيرفر. لو مش معاك، اطلبه منه.</string>', '  <string name="room_link_expired">اللينك انتهى أو مش صالح. اطلب لينك جديد من صاحب السيرفر.</string>', '  <string name="room_link_change">غيّر اللينك</string>', '  <string name="room_link_banner">مش قادر أوصل للسيرفر</string>', '  <string name="setting_page_room_link">لينك الغرفة</string>', '  <string name="setting_page_room_link_desc">غيّر لينك الغرفة اللي التطبيق بيتصل بيه</string>']
+EN = ['  <string name="room_link_where">The link comes from Instinct. If you do not have one, ask for it in the chat and it will make one in a minute.</string>', '  <string name="room_link_expired">This link has expired or is not valid. Ask whoever runs the server for a new one.</string>', '  <string name="room_link_change">Change link</string>', '  <string name="room_link_banner">Cannot reach the server</string>', '  <string name="setting_page_room_link">Room link</string>', '  <string name="setting_page_room_link_desc">Change the room link this app connects to</string>']
+AR = ['  <string name="room_link_where">اللينك بيجي من إنستنكت. لو مش معاك، اطلبه منه في الشات وهيتعملك واحد في دقيقة.</string>', '  <string name="room_link_expired">اللينك انتهى أو مش صالح. اطلب لينك جديد من صاحب السيرفر.</string>', '  <string name="room_link_change">غيّر اللينك</string>', '  <string name="room_link_banner">مش قادر أوصل للسيرفر</string>', '  <string name="setting_page_room_link">لينك الغرفة</string>', '  <string name="setting_page_room_link_desc">غيّر لينك الغرفة اللي التطبيق بيتصل بيه</string>']
 
 def add(rel, lines):
     f = root / rel
