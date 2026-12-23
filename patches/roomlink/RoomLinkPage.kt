@@ -1,0 +1,167 @@
+package me.rerere.rikkahub.ui.pages.roomlink
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import me.rerere.ai.provider.Model
+import me.rerere.ai.provider.ProviderSetting
+import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.RoomLink
+import me.rerere.rikkahub.data.RoomLinkStore
+import me.rerere.rikkahub.data.datastore.SettingsStore
+import org.koin.compose.koinInject
+import kotlin.uuid.Uuid
+
+private val RELAY_PROVIDER_ID = Uuid.parse("7c3f1b52-0c1e-4c3e-9a3d-5b7f6a1d2e40")
+
+/**
+ * One paste, one check, then the app opens by itself for good. The link is never shown again in
+ * full, never logged, and the failure text is redacted before it reaches the screen.
+ *
+ * Every word on this screen comes from strings.xml: values/ is the English, values-ar/ is the
+ * Arabic. Nothing here is hard-coded in one language, because the first screen is the one that
+ * has to read correctly in both.
+ */
+@Composable
+fun RoomLinkPage(onConnected: () -> Unit) {
+    val context = LocalContext.current
+    val settingsStore = koinInject<SettingsStore>()
+    val scope = rememberCoroutineScope()
+    var link by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    // Hoisted out of the click lambda: stringResource may only be read in a composable scope.
+    val title = stringResource(R.string.room_link_title)
+    val body = stringResource(R.string.room_link_body)
+    val label = stringResource(R.string.room_link_label)
+    val msgHost = stringResource(R.string.room_link_error_host)
+    val msgPort = stringResource(R.string.room_link_error_port)
+    val msgScheme = stringResource(R.string.room_link_error_scheme)
+    val msgShape = stringResource(R.string.room_link_error_shape)
+    val msgBusy = stringResource(R.string.room_link_busy)
+    val msgWhere = stringResource(R.string.room_link_where)
+    val msgExpired = stringResource(R.string.room_link_expired)
+    val msgConnect = stringResource(R.string.room_link_connect)
+
+    Scaffold { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(24.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.headlineSmall)
+            Text(body, style = MaterialTheme.typography.bodyMedium)
+            Text(msgWhere, style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(
+                value = link,
+                onValueChange = {
+                    link = it
+                    error = null
+                },
+                label = { Text(label) },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            error?.let { message ->
+                Text(message, color = MaterialTheme.colorScheme.error)
+            }
+            Button(
+                enabled = !busy && link.isNotBlank(),
+                onClick = {
+                    busy = true
+                    error = null
+                    scope.launch {
+                        when (RoomLink.problem(link)) {
+                            "host" -> {
+                                error = msgHost
+                                busy = false
+                                return@launch
+                            }
+                            "port" -> {
+                                error = msgPort
+                                busy = false
+                                return@launch
+                            }
+                            "scheme" -> {
+                                error = msgScheme
+                                busy = false
+                                return@launch
+                            }
+                        }
+                        val base = RoomLink.normalise(link)
+                        if (base.isEmpty()) {
+                            error = msgShape
+                            busy = false
+                            return@launch
+                        }
+                        val result = withContext(Dispatchers.IO) { RoomLink.check(base) }
+                        if (result != RoomLink.OK) {
+                            error = if (RoomLink.expired(result)) {
+                                msgExpired
+                            } else {
+                                context.getString(R.string.room_link_error_failed, result)
+                            }
+                            busy = false
+                            return@launch
+                        }
+                        val modelId = withContext(Dispatchers.IO) { RoomLink.firstModel(base) }
+                        RoomLinkStore.save(context, base)
+                        val model = Model(
+                            id = Uuid.random(),
+                            modelId = modelId ?: "default",
+                            displayName = modelId ?: "relay",
+                        )
+                        settingsStore.update { settings ->
+                            val provider = ProviderSetting.OpenAI(
+                                id = RELAY_PROVIDER_ID,
+                                name = "Relay",
+                                baseUrl = base.trimEnd('/'),
+                                apiKey = "",
+                                enabled = true,
+                                builtIn = true,
+                                models = listOf(model),
+                            )
+                            settings.copy(
+                                providers = settings.providers
+                                    .filterNot { it.id == RELAY_PROVIDER_ID } + provider
+                            )
+                        }
+                        busy = false
+                        onConnected()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (busy) msgBusy else msgConnect)
+            }
+        }
+    }
+}
