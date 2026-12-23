@@ -8,18 +8,23 @@ import sys
 root = pathlib.Path(sys.argv[1])
 J = root / "app/src/main/java/me/rerere/rikkahub"
 
-def edit(path, pairs, label):
+def edit(path, pairs, label, optional=False):
+    """optional=True: if the Chinese text is already gone, someone else translated it and there
+    is nothing to do. Only a count above one is an error then."""
     f = pathlib.Path(path)
     if not f.exists():
         raise SystemExit("patch-f: missing file for %s: %s" % (label, f))
     s = f.read_text(encoding="utf-8")
     for old, new in pairs:
         n = s.count(old)
+        if n == 0 and optional:
+            print("patch-f: %s: already English in %s, skipping" % (label, f.name))
+            continue
         if n != 1:
             raise SystemExit("patch-f: %s is not a single anchor in %s: found %d" % (label, f.name, n))
         s = s.replace(old, new)
+        print("patch-f: %s -> %s" % (label, f.name))
     f.write_text(s, encoding="utf-8")
-    print("patch-f: %s -> %s" % (label, f.name))
 
 # 1. The settings entry in the drawer draws an icon with no description. When the drawer renders
 #    compact the label is not drawn and the entry has no name at all, next to a row that does
@@ -33,16 +38,16 @@ edit(J / "ui/pages/chat/ChatDrawer.kt",
 edit(J / "ui/pages/chat/ChatDrawer.kt",
      [('Icon(HugeIcons.ChartColumn, "统计数据")', 'Icon(HugeIcons.ChartColumn, "Statistics")'),
       ('Text("统计数据")', 'Text("Statistics")')],
-     "the statistics row speaks English")
+     "the statistics row speaks English", optional=True)
 
 edit(J / "ui/pages/chat/ChatPage.kt",
      [('toaster.show("请先选择模型", type = ToastType.Error)',
        'toaster.show("Select a model first", type = ToastType.Error)')],
-     "the no-model toast speaks English")
+     "the no-model toast speaks English", optional=True)
 
 edit(J / "ui/pages/setting/SettingProviderPage.kt",
      [('contentDescription = "已添加"', 'contentDescription = "Added"')],
-     "the added tick speaks English")
+     "the added tick speaks English", optional=True)
 
 # 3. Promo content from the upstream project: not his, not this app's, and it should not be
 #    translated into another language as if it were part of the product.
@@ -58,7 +63,7 @@ edit(J / "ui/pages/setting/SettingPage.kt",
 private val QQ_GROUPS = emptyList<QQGroup>()'''),
       ('Toast.makeText(context, "群号已复制", Toast.LENGTH_SHORT).show()',
        'Toast.makeText(context, "Group number copied", Toast.LENGTH_SHORT).show()')],
-     "the advertised chat groups are gone")
+     "the advertised chat groups are gone", optional=True)
 
 edit(J / "ui/pages/setting/SettingProviderPage.kt",
      [('''                    if (provider.name == "AiHubMix") {
@@ -68,7 +73,7 @@ edit(J / "ui/pages/setting/SettingProviderPage.kt",
                     }''',
        '''                    // The upstream project puts a "10% off" tag on one provider here. That is an
                     // advert for a third party, not a fact about this app, so it is not drawn.''')],
-     "the discount tag is gone")
+     "the discount tag is gone", optional=True)
 
 # 3b. A banner drawn over every screen while the build is debuggable. It is the first thing a
 #     person sees at the top of the app, and it is in Chinese.
