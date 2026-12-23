@@ -1,0 +1,69 @@
+name: v1-cn-shots
+
+# Measurement only: installs the x86_64 build from the v1-cn run and photographs the Speech
+# settings screen in English. It sends nothing anywhere and publishes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'the run whose apk-cn artifact holds the patched build'
+        required: true
+        default: '51311105213'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Take the APK from that run
+        uses: actions/download-artifact@v4
+        with:
+          name: apk-cn
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/apk
+
+      - name: Which APK did we get
+        run: |
+          set -e
+          find /tmp/apk -name '*.apk' -exec ls -l {} \;
+          APK=$(find /tmp/apk -name '*x86_64*release.apk' | head -1)
+          if [ -z "$APK" ]; then
+            echo "::error::there is no x86_64 release APK in this artifact"
+            exit 1
+          fi
+          echo "installing: $(basename "$APK") bytes=$(stat -c%s "$APK") sha256=$(sha256sum "$APK" | cut -d' ' -f1)"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+
+      - name: Give the emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Write the driving script
+        run: |
+          mkdir -p /tmp/s
+          echo 'c2V0IC11byBwaXBlZmFpbApta2RpciAtcCBzaG90cwpQS0c9bWUucmVyZXJlLnJpa2thaHViCjogPiBzaG90cy9hbGwubG9nCnRzKCl7IGVjaG8gIlskKGRhdGUgLXUgKyVIOiVNOiVTKV0gJCoiIHwgdGVlIC1hIHNob3RzL2FsbC5sb2c7IH0KYWRiIHdhaXQtZm9yLWRldmljZQp0cyAiZGV2aWNlIHJlYWR5IgphZGIgaW5zdGFsbCAtciAiJEFQSyIgMj4mMSB8IHRlZSAtYSBzaG90cy9hbGwubG9nCmFkYiBzaGVsbCBwbSBsaXN0IHBhY2thZ2VzIHwgZ3JlcCAtcSAiJFBLRyIgfHwgeyBlY2hvICI6OmVycm9yOjpub3QgaW5zdGFsbGVkIjsgZXhpdCAxOyB9CkFDVD0kKGFkYiBzaGVsbCBjbWQgcGFja2FnZSByZXNvbHZlLWFjdGl2aXR5IC0tYnJpZWYgIiRQS0ciIDI+L2Rldi9udWxsIHwgdGFpbCAtMSB8IHRyIC1kICdccicpOyBBQ1Q9JHtBQ1QjKi99CnRzICJhY3Rpdml0eT0kQUNUIgoKZHVtcCgpeyBhZGIgc2hlbGwgdWlhdXRvbWF0b3IgZHVtcCAvc2RjYXJkL3VpLnhtbCA+IC9kZXYvbnVsbCAyPiYxIHx8IHRydWU7IGFkYiBzaGVsbCBjYXQgL3NkY2FyZC91aS54bWwgPiAic2hvdHMvdWktJDEueG1sIiAyPi9kZXYvbnVsbCB8fCB0cnVlOyBuPSQod2MgLWMgPCAic2hvdHMvdWktJDEueG1sIiAyPi9kZXYvbnVsbCB8fCBlY2hvIDApOyBpZiBbICIkbiIgLWx0IDQwMCBdOyB0aGVuIHNsZWVwIDI7IGFkYiBzaGVsbCB1aWF1dG9tYXRvciBkdW1wIC9zZGNhcmQvdWkueG1sID4gL2Rldi9udWxsIDI+JjEgfHwgdHJ1ZTsgYWRiIHNoZWxsIGNhdCAvc2RjYXJkL3VpLnhtbCA+ICJzaG90cy91aS0kMS54bWwiIDI+L2Rldi9udWxsIHx8IHRydWU7IGZpOyB9CnNob3QoKXsgc2xlZXAgMTsgYWRiIGV4ZWMtb3V0IHNjcmVlbmNhcCAtcCA+ICJzaG90cy8kMS5wbmciOyB9CnNheSgpeyBlY2hvICItLS0gbGFiZWxzICQxOiAkKHdjIC1jIDwgInNob3RzL3VpLSQxLnhtbCIgMj4vZGV2L251bGwgfHwgZWNobyAwKSBieXRlcyIgfCB0ZWUgLWEgc2hvdHMvYWxsLmxvZzsgcHl0aG9uMyAvdG1wL3MvbGFiZWxzLnB5ICJzaG90cy91aS0kMS54bWwiIDI+L2Rldi9udWxsIHwgdGVlIC1hIHNob3RzL2FsbC5sb2c7IH0KdGFwZm9yKCl7IGY9InNob3RzL3VpLSQxLnhtbCI7IHNoaWZ0OyBmb3IgdHJ5IGluIDEgMjsgZG8geHk9JChweXRob24zIC90bXAvcy90YXAucHkgIiRmIiAiJEAiIDI+L2Rldi9udWxsKSAmJiB7IGFkYiBzaGVsbCBpbnB1dCB0YXAgJHh5OyB0cyAidGFwcGVkICR4eSBmb3I6ICQqIjsgc2xlZXAgNDsgcmV0dXJuIDA7IH07IFsgJHRyeSA9IDEgXSAmJiB7IHNsZWVwIDI7IGR1bXAgIiR7ZiNzaG90cy91aS19IiA+IC9kZXYvbnVsbCAyPiYxIHx8IHRydWU7IH07IGRvbmU7IHRzICJNSVNTOiAkKiI7IHJldHVybiAxOyB9CnRhcHNjcm9sbCgpeyBmPSJzaG90cy91aS0kMS54bWwiOyBzaGlmdDsgZm9yIGkgaW4gMSAyIDMgNCA1OyBkbyB4eT0kKHB5dGhvbjMgL3RtcC9zL3RhcC5weSAiJGYiICIkQCIgMj4vZGV2L251bGwpICYmIHsgYWRiIHNoZWxsIGlucHV0IHRhcCAkeHk7IHRzICJ0YXBwZWQgJHh5IGZvcjogJCogKHNjcm9sbCAkaSkiOyBzbGVlcCA0OyByZXR1cm4gMDsgfTsgYWRiIHNoZWxsIGlucHV0IHN3aXBlIDU0MCAxNzAwIDU0MCA5MDAgMjUwOyBzbGVlcCAyOyBkdW1wICIkMSI7IGRvbmU7IHRzICJNSVNTIGFmdGVyIDUgc2Nyb2xsczogJCoiOyByZXR1cm4gMTsgfQpjbGVhcl9wcm9tbygpeyBmb3IgaSBpbiAxIDIgMzsgZG8gaWYgZ3JlcCAtcSAiR29vZ2xlIENhbGVuZGFyIiAic2hvdHMvdWktJDEueG1sIiAyPi9kZXYvbnVsbDsgdGhlbiBhZGIgc2hlbGwgaW5wdXQga2V5ZXZlbnQgNDsgc2xlZXAgMjsgZHVtcCAiJDEiOyBlbHNlIHJldHVybiAwOyBmaTsgZG9uZTsgfQoKYWRiIHNoZWxsIGNtZCBsb2NhbGUgc2V0LWFwcC1sb2NhbGVzICIkUEtHIiAtLWxvY2FsZXMgZW4tVVMgPiAvZGV2L251bGwgMj4mMSB8fCB0cnVlCmFkYiBzaGVsbCBhbSBmb3JjZS1zdG9wICIkUEtHIiB8fCB0cnVlOyBzbGVlcCAyCmFkYiBsb2djYXQgLWMgfHwgdHJ1ZQphZGIgc2hlbGwgYW0gc3RhcnQgLVcgLW4gIiRQS0cvJEFDVCIgPiBzaG90cy9zdGFydC50eHQgMj4mMSB8fCB0cnVlCnNsZWVwIDEwCmR1bXAgaG9tZTsgY2xlYXJfcHJvbW8gaG9tZTsgc2F5IGhvbWU7IHNob3QgaG9tZQoKaWYgISB0YXBmb3IgaG9tZSAiQ29udmVyc2F0aW9uIGxpc3QiICJPcGVuIG5hdmlnYXRpb24iICJNZW51IjsgdGhlbiBhZGIgc2hlbGwgaW5wdXQgdGFwIDI0IDU2OyBzbGVlcCAyOyBkdW1wIGhvbWU7IGZpCmR1bXAgZHJhd2VyOyBzYXkgZHJhd2VyOyBzaG90IGRyYXdlcgpncmVwIC1xICJTZXR0aW5ncyIgc2hvdHMvdWktZHJhd2VyLnhtbCB8fCB7IGVjaG8gIjo6ZXJyb3I6OnRoZSBkcmF3ZXIgaGFzIG5vIFNldHRpbmdzIGVudHJ5IGF0IGFsbCI7IGV4aXQgMTsgfQp0YXBmb3IgZHJhd2VyICJTZXR0aW5ncyIgfHwgeyBlY2hvICI6OmVycm9yOjpTZXR0aW5ncyBpcyBub3QgdGFwcGFibGUgaW4gdGhlIGRyYXdlciI7IGV4aXQgMTsgfQpkdW1wIHNldHRpbmdzOyBzYXkgc2V0dGluZ3M7IHNob3Qgc2V0dGluZ3MKZ3JlcCAtcSAiU3BlZWNoIiBzaG90cy91aS1zZXR0aW5ncy54bWwgfHwgdHMgIlNwZWVjaCBpcyBub3Qgb24gdGhlIGZpcnN0IHNjcmVlbjsgc2Nyb2xsaW5nIgoKdGFwc2Nyb2xsIHNldHRpbmdzICJTcGVlY2giIHx8IHsgZWNobyAiOjplcnJvcjo6bm8gU3BlZWNoIHJvdyBpbiBTZXR0aW5ncyBhZnRlciBzY3JvbGxpbmciOyBleGl0IDE7IH0KZHVtcCBzcGVlY2g7IHNheSBzcGVlY2g7IHNob3Qgc3BlZWNoCnNsZWVwIDI7IGR1bXAgc3BlZWNoMjsgc2F5IHNwZWVjaDI7IHNob3Qgc3BlZWNoMgoKZ3JlcCAtcWkgIlNwZWVjaCIgc2hvdHMvdWktc3BlZWNoLnhtbCB8fCB7IGVjaG8gIjo6ZXJyb3I6OnRoZSBzcGVlY2ggc2NyZWVuIGRpZCBub3Qgb3BlbiI7IGV4aXQgMTsgfQphZGIgbG9nY2F0IC1kID4gc2hvdHMvbG9nY2F0LnR4dCB8fCB0cnVlCnRzICJmYXRhbD0kKGdyZXAgLWMgJ0ZBVEFMIEVYQ0VQVElPTicgc2hvdHMvbG9nY2F0LnR4dCB8fCB0cnVlKSIKdHMgImRvbmUiCmxzIC1sIHNob3RzIHwgdGVlIC1hIHNob3RzL2FsbC5sb2cKZXhpdCAwCg==' | base64 -d > /tmp/s/shots2.sh
+          echo 'aW1wb3J0IHJlLCBzeXMKaW1wb3J0IHhtbC5ldHJlZS5FbGVtZW50VHJlZSBhcyBFVAoKcGF0aCwgcGF0cyA9IHN5cy5hcmd2WzFdLCBbcCBmb3IgcCBpbiBzeXMuYXJndlsyOl0gaWYgcF0KCmRlZiBjZW50cmUoYik6CiAgICBtID0gcmUubWF0Y2gociJcWyhcZCspLChcZCspXF1cWyhcZCspLChcZCspXF0iLCBiIG9yICIiKQogICAgaWYgbm90IG06CiAgICAgICAgcmV0dXJuIE5vbmUKICAgIHgxLCB5MSwgeDIsIHkyID0gbWFwKGludCwgbS5ncm91cHMoKSkKICAgIGlmIHgyIDw9IHgxIG9yIHkyIDw9IHkxOgogICAgICAgIHJldHVybiBOb25lCiAgICByZXR1cm4gKCh4MSArIHgyKSAvLyAyLCAoeTEgKyB5MikgLy8gMikKCm5vZGVzID0gW10KdHJ5OgogICAgdHJlZSA9IEVULnBhcnNlKHBhdGgpCmV4Y2VwdCBFeGNlcHRpb246CiAgICBzeXMuZXhpdCgxKQpmb3IgbiBpbiB0cmVlLml0ZXIoIm5vZGUiKToKICAgIHQgPSAobi5nZXQoInRleHQiKSBvciAiIikuc3RyaXAoKQogICAgZCA9IChuLmdldCgiY29udGVudC1kZXNjIikgb3IgIiIpLnN0cmlwKCkKICAgIGMgPSBjZW50cmUobi5nZXQoImJvdW5kcyIpKQogICAgaWYgYzoKICAgICAgICBub2Rlcy5hcHBlbmQoKHQsIGQsIGMpKQoKZm9yIHBhdCBpbiBwYXRzOgogICAgbG93ID0gcGF0Lmxvd2VyKCkKICAgIGZvciB0LCBkLCBjIGluIG5vZGVzOgogICAgICAgIGlmIGxvdyA9PSB0Lmxvd2VyKCkgb3IgbG93ID09IGQubG93ZXIoKToKICAgICAgICAgICAgcHJpbnQoIiVkICVkIiAlIGMpOyBzeXMuZXhpdCgwKQogICAgZm9yIHQsIGQsIGMgaW4gbm9kZXM6CiAgICAgICAgaWYgbG93IGluIHQubG93ZXIoKSBvciBsb3cgaW4gZC5sb3dlcigpOgogICAgICAgICAgICBwcmludCgiJWQgJWQiICUgYyk7IHN5cy5leGl0KDApCnN5cy5leGl0KDEpCg==' | base64 -d > /tmp/s/tap.py
+          echo 'aW1wb3J0IHN5cwppbXBvcnQgeG1sLmV0cmVlLkVsZW1lbnRUcmVlIGFzIEVUCnBhdGggPSBzeXMuYXJndlsxXQpzZWVuID0gW10KdHJ5OgogICAgdHJlZSA9IEVULnBhcnNlKHBhdGgpCmV4Y2VwdCBFeGNlcHRpb246CiAgICBwcmludCgiY2Fubm90IHBhcnNlIiwgcGF0aCk7IHN5cy5leGl0KDApCmZvciBuIGluIHRyZWUuaXRlcigibm9kZSIpOgogICAgdCA9IChuLmdldCgidGV4dCIpIG9yICIiKS5zdHJpcCgpCiAgICBkID0gKG4uZ2V0KCJjb250ZW50LWRlc2MiKSBvciAiIikuc3RyaXAoKQogICAgaWYgdCBvciBkOgogICAgICAgIHNlZW4uYXBwZW5kKCh0IG9yIGQpICsgKCIgW2Rlc2NdIiBpZiBkIGFuZCBub3QgdCBlbHNlICIiKSkKcHJpbnQoIiB8ICIuam9pbihzZWVuWzo0MF0pKQo=' | base64 -d > /tmp/s/labels.py
+          bash -n /tmp/s/shots2.sh && echo "shots2.sh syntax ok"
+
+      - name: Walk to the speech settings and photograph it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash /tmp/s/shots2.sh
+
+      - name: Keep the frames and the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v1-cn-shots
+          path: shots/**
