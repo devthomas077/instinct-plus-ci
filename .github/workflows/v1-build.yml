@@ -91,15 +91,6 @@ jobs:
           echo "patch-e.py bytes: $(wc -c < /tmp/e/patch-e.py) RoomLinkPage.kt bytes: $(wc -c < /tmp/e/RoomLinkPage.kt)"
           python3 -c "import ast;ast.parse(open('/tmp/e/patch-e.py').read());print('patch-e syntax ok')"
           python3 /tmp/e/patch-e.py relay1 /tmp/e
-      - name: Patch - a measuring build that never ships
-        run: |
-          mkdir -p /tmp/d
-          echo 'cGFja2FnZSBtZS5yZXJlcmUucmlra2FodWIKCmltcG9ydCBhbmRyb2lkLmNvbnRlbnQuQ29udGVudFByb3ZpZGVyCmltcG9ydCBhbmRyb2lkLmNvbnRlbnQuQ29udGVudFZhbHVlcwppbXBvcnQgYW5kcm9pZC5kYXRhYmFzZS5DdXJzb3IKaW1wb3J0IGFuZHJvaWQubmV0LlVyaQppbXBvcnQgbWUucmVyZXJlLnJpa2thaHViLmRhdGEuUm9vbUxpbmtTdG9yZQoKLyoqCiAqIE1lYXN1cmluZyBidWlsZCBvbmx5LgogKgogKiBUaGUgYXBwIG9wZW5zIG9uIHRoZSByb29tLWxpbmsgZ2F0ZSBhbmQgc3RheXMgdGhlcmUgdW50aWwgYSByZWFsIGxpbmsgaGFzIGJlZW4gY2hlY2tlZCBvbmNlLgogKiBBIG1hY2hpbmUgdGhhdCBoYXMgbm8gcm9vbSBsaW5rIHRoZXJlZm9yZSBjYW5ub3QgcGhvdG9ncmFwaCBhbnl0aGluZyBiZWhpbmQgdGhlIGdhdGUuIFRoaXMKICogcHJvdmlkZXIgcnVucyBiZWZvcmUgdGhlIGZpcnN0IHNjcmVlbiBhbmQga2VlcHMgYSBwbGFjZWhvbGRlciBsaW5rLCBzbyB0aG9zZSBzY3JlZW5zIGNhbiBiZQogKiBwaG90b2dyYXBoZWQuIEl0IGlzIG5vdCBhIHdvcmtpbmcgbGluazogaXQgaXMgYSBzaGFwZSB0aGUgZ2F0ZSBhY2NlcHRzIHNvIHRoZSBhcHAgbW92ZXMgb24uCiAqCiAqIFRoaXMgZmlsZSBsaXZlcyBpbiBhcHAvc3JjL21lYXN1cmUgYW5kIGlzIGNvbXBpbGVkIGludG8gdGhlIGBtZWFzdXJlYCBidWlsZCB0eXBlIG9ubHkuIEl0IGlzCiAqIG5vdCBwYXJ0IG9mIGFueSByZWxlYXNlIGJ1aWxkLgogKi8KY2xhc3MgTWVhc3VyZVNlZWQgOiBDb250ZW50UHJvdmlkZXIoKSB7CiAgICBvdmVycmlkZSBmdW4gb25DcmVhdGUoKTogQm9vbGVhbiB7CiAgICAgICAgdmFsIGN0eCA9IGNvbnRleHQgPzogcmV0dXJuIHRydWUKICAgICAgICBpZiAoUm9vbUxpbmtTdG9yZS5sb2FkKGN0eCkgPT0gbnVsbCkgewogICAgICAgICAgICBSb29tTGlua1N0b3JlLnNhdmUoY3R4LCAiaHR0cHM6Ly9yZWxheS50aG9tYXMwbWFnZWQud29ya2Vycy5kZXYvci9tZWFzdXJlLXBsYWNlaG9sZGVyLyIpCiAgICAgICAgfQogICAgICAgIHJldHVybiB0cnVlCiAgICB9CgogICAgb3ZlcnJpZGUgZnVuIHF1ZXJ5KAogICAgICAgIHVyaTogVXJpLAogICAgICAgIHByb2plY3Rpb246IEFycmF5PG91dCBTdHJpbmc+PywKICAgICAgICBzZWxlY3Rpb246IFN0cmluZz8sCiAgICAgICAgc2VsZWN0aW9uQXJnczogQXJyYXk8b3V0IFN0cmluZz4/LAogICAgICAgIHNvcnRPcmRlcjogU3RyaW5nPywKICAgICk6IEN1cnNvcj8gPSBudWxsCgogICAgb3ZlcnJpZGUgZnVuIGdldFR5cGUodXJpOiBVcmkpOiBTdHJpbmc/ID0gbnVsbAoKICAgIG92ZXJyaWRlIGZ1biBpbnNlcnQodXJpOiBVcmksIHZhbHVlczogQ29udGVudFZhbHVlcz8pOiBVcmk/ID0gbnVsbAoKICAgIG92ZXJyaWRlIGZ1biBkZWxldGUodXJpOiBVcmksIHNlbGVjdGlvbjogU3RyaW5nPywgc2VsZWN0aW9uQXJnczogQXJyYXk8b3V0IFN0cmluZz4/KTogSW50ID0gMAoKICAgIG92ZXJyaWRlIGZ1biB1cGRhdGUoCiAgICAgICAgdXJpOiBVcmksCiAgICAgICAgdmFsdWVzOiBDb250ZW50VmFsdWVzPywKICAgICAgICBzZWxlY3Rpb246IFN0cmluZz8sCiAgICAgICAgc2VsZWN0aW9uQXJnczogQXJyYXk8b3V0IFN0cmluZz4/LAogICAgKTogSW50ID0gMAp9Cg==' | base64 -d > /tmp/d/MeasureSeed.kt
-          echo 'PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+CiAgICA8IS0tIE1lYXN1cmluZyBidWlsZCBvbmx5OiBub3RoaW5nIGhlcmUgaXMgcGFydCBvZiBhIHJlbGVhc2UgYnVpbGQuIC0tPgogICAgPGFwcGxpY2F0aW9uPgogICAgICAgIDxwcm92aWRlcgogICAgICAgICAgICBhbmRyb2lkOm5hbWU9Im1lLnJlcmVyZS5yaWtrYWh1Yi5NZWFzdXJlU2VlZCIKICAgICAgICAgICAgYW5kcm9pZDphdXRob3JpdGllcz0ibWUucmVyZXJlLnJpa2thaHViLm1lYXN1cmUuc2VlZCIKICAgICAgICAgICAgYW5kcm9pZDpleHBvcnRlZD0iZmFsc2UiIC8+CiAgICA8L2FwcGxpY2F0aW9uPgo8L21hbmlmZXN0Pgo=' | base64 -d > /tmp/d/AndroidManifest.xml
-          echo 'aW1wb3J0IHBhdGhsaWIKaW1wb3J0IHN5cwppbXBvcnQgeG1sLmV0cmVlLkVsZW1lbnRUcmVlIGFzIEVUCgojIEEgYnVpbGQgdHlwZSB0aGF0IGV4aXN0cyBmb3Igb25lIGpvYjogcGhvdG9ncmFwaCB0aGUgc2NyZWVucyBiZWhpbmQgdGhlIHJvb20tbGluayBnYXRlIG9uIGEKIyBtYWNoaW5lIHRoYXQgaGFzIG5vIHJvb20gbGluay4gTm90aGluZyBpcyBhZGRlZCB0byB0aGUgc2hhcmVkIGNvZGUuIFRoZSBvbmx5IHRoaW5nIHRoYXQgb3BlbnMKIyB0aGUgZ2F0ZSBpcyBhIHByb3ZpZGVyIHRoYXQgbGl2ZXMgaW4gYXBwL3NyYy9tZWFzdXJlLCB3aGljaCB0aGUgcmVsZWFzZSBidWlsZCBuZXZlciBjb21waWxlcy4KCnJvb3QgPSBwYXRobGliLlBhdGgoc3lzLmFyZ3ZbMV0pCmZpbGVzID0gcGF0aGxpYi5QYXRoKHN5cy5hcmd2WzJdKQoKZ3JhZGxlID0gcm9vdCAvICJhcHAvYnVpbGQuZ3JhZGxlLmt0cyIKdGV4dCA9IGdyYWRsZS5yZWFkX3RleHQoZW5jb2Rpbmc9InV0Zi04IikKCmFuY2hvciA9ICIgICAgICAgIGRlYnVnIHtcbiIKaWYgdGV4dC5jb3VudChhbmNob3IpICE9IDE6CiAgICByYWlzZSBTeXN0ZW1FeGl0KCJwYXRjaC1kOiB0aGUgZGVidWcgYnVpbGQgdHlwZSBpcyBub3QgYSBzaW5nbGUgYW5jaG9yOiAiICsgc3RyKHRleHQuY291bnQoYW5jaG9yKSkpCgpibG9jayA9ICgKICAgICIgICAgICAgIGNyZWF0ZShcIm1lYXN1cmVcIikge1xuIgogICAgIiAgICAgICAgICAgIC8vIE1lYXN1cmluZyBvbmx5LiBJdCBpcyByZWxlYXNlLWxpa2UgKHNhbWUgb3B0aW1pc2F0aW9uLCBzYW1lIHNpZ25pbmcpIHNvIHRoZVxuIgogICAgIiAgICAgICAgICAgIC8vIHNjcmVlbnMgbG9vayBsaWtlIHRoZSBzaGlwcGluZyBhcHAsIGJ1dCBpdHMgcGFja2FnZSBuYW1lIGlzIGRpZmZlcmVudCBhbmQgdGhlXG4iCiAgICAiICAgICAgICAgICAgLy8gY2xhc3MgdGhhdCBvcGVucyB0aGUgZ2F0ZSBpcyBjb21waWxlZCBmcm9tIHNyYy9tZWFzdXJlLCBuZXZlciBpbnRvIGEgcmVsZWFzZS5cbiIKICAgICIgICAgICAgICAgICBpbml0V2l0aChnZXRCeU5hbWUoXCJyZWxlYXNlXCIpKVxuIgogICAgIiAgICAgICAgICAgIGFwcGxpY2F0aW9uSWRTdWZmaXggPSBcIi5tZWFzdXJlXCJcbiIKICAgICIgICAgICAgICAgICB2ZXJzaW9uTmFtZVN1ZmZpeCA9IFwiLW1lYXN1cmVcIlxuIgogICAgIiAgICAgICAgICAgIC8vIFRoZSBsaWJyYXJ5IG1vZHVsZXMgaGF2ZSBkZWJ1ZyBhbmQgcmVsZWFzZSBvbmx5OyB0aGUgbWVhc3VyaW5nIGJ1aWxkIHVzZXMgdGhlaXJcbiIKICAgICIgICAgICAgICAgICAvLyByZWxlYXNlIHZhcmlhbnQgaW5zdGVhZCBvZiBhZGRpbmcgYSB0aGlyZCBidWlsZCB0eXBlIHRvIGVsZXZlbiBtb2R1bGVzLlxuIgogICAgIiAgICAgICAgICAgIG1hdGNoaW5nRmFsbGJhY2tzICs9IGxpc3RPZihcInJlbGVhc2VcIilcbiIKICAgICIgICAgICAgIH1cbiIKKQp0ZXh0ID0gdGV4dC5yZXBsYWNlKGFuY2hvciwgYmxvY2sgKyBhbmNob3IpCmdyYWRsZS53cml0ZV90ZXh0KHRleHQsIGVuY29kaW5nPSJ1dGYtOCIpCnByaW50KCJwYXRjaC1kOiBidWlsZCB0eXBlIG1lYXN1cmUgYWRkZWQgdG8gYXBwL2J1aWxkLmdyYWRsZS5rdHMiKQoKZHN0ID0gcm9vdCAvICJhcHAvc3JjL21lYXN1cmUiCihkc3QgLyAiamF2YS9tZS9yZXJlcmUvcmlra2FodWIiKS5ta2RpcihwYXJlbnRzPVRydWUsIGV4aXN0X29rPVRydWUpCihkc3QgLyAiamF2YS9tZS9yZXJlcmUvcmlra2FodWIvTWVhc3VyZVNlZWQua3QiKS53cml0ZV90ZXh0KAogICAgKGZpbGVzIC8gIk1lYXN1cmVTZWVkLmt0IikucmVhZF90ZXh0KGVuY29kaW5nPSJ1dGYtOCIpLCBlbmNvZGluZz0idXRmLTgiCikKbWFuaWZlc3QgPSBmaWxlcyAvICJBbmRyb2lkTWFuaWZlc3QueG1sIgpFVC5wYXJzZShtYW5pZmVzdCkKKGRzdCAvICJBbmRyb2lkTWFuaWZlc3QueG1sIikud3JpdGVfdGV4dChtYW5pZmVzdC5yZWFkX3RleHQoZW5jb2Rpbmc9InV0Zi04IiksIGVuY29kaW5nPSJ1dGYtOCIpCnByaW50KCJwYXRjaC1kOiBhcHAvc3JjL21lYXN1cmUvTWVhc3VyZVNlZWQua3QgYW5kIEFuZHJvaWRNYW5pZmVzdC54bWwgd3JpdHRlbiIpCgojIFRoZSBndWFyZCB0aGF0IG1hdHRlcnM6IHRoZSBnYXRlLW9wZW5pbmcgY2xhc3MgbWF5IGV4aXN0IGluIGV4YWN0bHkgb25lIHNvdXJjZSBzZXQuCmJhZCA9IFtzdHIocC5yZWxhdGl2ZV90byhyb290KSkgZm9yIHAgaW4gKHJvb3QgLyAiYXBwL3NyYyIpLnJnbG9iKCJNZWFzdXJlU2VlZC5rdCIpCiAgICAgICBpZiAic3JjL21lYXN1cmUiIG5vdCBpbiBzdHIocCldCmlmIGJhZDoKICAgIHJhaXNlIFN5c3RlbUV4aXQoInBhdGNoLWQ6IE1lYXN1cmVTZWVkLmt0IGlzIG91dHNpZGUgc3JjL21lYXN1cmU6ICIgKyAiLCAiLmpvaW4oYmFkKSkKcHJpbnQoInBhdGNoLWQ6IE1lYXN1cmVTZWVkLmt0IGV4aXN0cyBvbmx5IHVuZGVyIGFwcC9zcmMvbWVhc3VyZSIpCg==' | base64 -d > /tmp/d/patch-d.py
-          echo "patch-d.py bytes: $(wc -c < /tmp/d/patch-d.py) seed bytes: $(wc -c < /tmp/d/MeasureSeed.kt) manifest bytes: $(wc -c < /tmp/d/AndroidManifest.xml)"
-          python3 -c "import ast;ast.parse(open('/tmp/d/patch-d.py').read());print('patch-d syntax ok')"
-          python3 /tmp/d/patch-d.py relay1 /tmp/d
 
       - uses: actions/setup-java@v4
         with:
@@ -163,7 +154,7 @@ jobs:
           grep -n 'signingConfig = signingConfigs' relay1/app/build.gradle.kts
           cd relay1
           chmod +x gradlew
-          ./gradlew ":app:assembleGithubDebug" ":app:assembleGithubRelease" ":app:assembleGithubMeasure" --console=plain --no-daemon > build.log 2>&1 || {
+          ./gradlew ":app:assembleGithubDebug" ":app:assembleGithubRelease" --console=plain --no-daemon > build.log 2>&1 || {
             echo "::error::gradle failed"; tail -60 build.log; exit 1; }
           tail -5 build.log
           echo "--- every APK this run produced:"
@@ -198,45 +189,7 @@ jobs:
           done
           if [ "$FAIL" != 0 ]; then exit 1; fi
           echo "dex audit: no token after /r/ or /b/ in any APK"
-      - name: Audit the release for the measuring bypass
-        if: always()
-        run: |
-          set -uo pipefail
-          echo "--- the measuring build carries the seed; no release may"
-          FAIL=0
-          N=0
-          for APK in $(find relay1 -name 'rikkahub-v1-*.apk' | sort); do
-            N=$((N+1))
-            D=/tmp/audit-bypass; rm -rf "$D"; mkdir -p "$D"
-            unzip -o -q "$APK" 'classes*.dex' -d "$D" || true
-            DEX=$(ls "$D"/classes*.dex 2>/dev/null | wc -l | tr -d ' ')
-            SEED=$( (cat "$D"/classes*.dex 2>/dev/null | strings -n 4 | grep -c 'MeasureSeed' || true) )
-            PH=$( (cat "$D"/classes*.dex 2>/dev/null | strings -n 4 | grep -c 'measure-placeholder' || true) )
-            echo "$(basename "$APK") dex=$DEX MeasureSeed=$SEED measure-placeholder=$PH"
-            if [ "$DEX" = "0" ]; then
-              echo "::error::$(basename "$APK") has no classes.dex to read - the check never ran"
-              FAIL=1
-            fi
-            case "$(basename "$APK")" in
-              *-release.apk)
-                if [ "$SEED" != "0" ] || [ "$PH" != "0" ]; then
-                  echo "::error::$(basename "$APK") is a release build and carries the measuring bypass"
-                  FAIL=1
-                fi ;;
-              *-measure.apk)
-                if [ "$PH" = "0" ]; then
-                  echo "::error::$(basename "$APK") is the measuring build but carries no seed"
-                  FAIL=1
-                fi ;;
-            esac
-          done
-          echo "apks_examined=$N"
-          if [ "$N" = "0" ]; then
-            echo "::error::no APK was examined - a check that read nothing is not a pass"
-            exit 1
-          fi
-          if [ "$FAIL" != 0 ]; then exit 1; fi
-          echo "audit: no measuring bypass in any release APK"
+
       - name: Can the CI key write to the private repo
         if: always()
         env:
