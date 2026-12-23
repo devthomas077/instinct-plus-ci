@@ -129,6 +129,13 @@ jobs:
           set -e
           python3 patches/patch-h.py relay1
 
+      # A provider that cannot run tools gets none: the app says the date and time in words
+      # instead of sending a tool the router will not run. Runs before the counter like the rest.
+      - name: No tools for a provider that cannot run them
+        run: |
+          set -e
+          python3 patches/patch-i.py relay1
+
       # The counter runs last on purpose: it has to read the tree every patch has finished with.
       # It prints how much it read and fails if it read nothing, because a check that counted
       # zero things is not a pass.
