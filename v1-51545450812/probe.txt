@@ -1,0 +1,6 @@
+--- measured on the device, not written by hand
+Night mode: no
+ui_night_mode=1
+colorMode=(not stored)
+frame=dark.raw mean_luma=26.2 320x640
+frame=light.raw mean_luma=244.1 320x640
