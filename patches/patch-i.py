@@ -41,10 +41,10 @@ edit(A / "provider/ProviderSetting.kt",
 
 # 2. The provider the room link creates is that kind of provider.
 edit(J / "ui/pages/roomlink/RoomLinkPage.kt",
-     '                                builtIn = true,\n                                models = listOf(model),\n',
-     '                                builtIn = true,\n'
-     '                                models = listOf(model),\n'
-     '                                supportsTools = false,\n',
+     '                                    builtIn = true,\n                                    models = listOf(model),\n',
+     '                                    builtIn = true,\n'
+     '                                    models = listOf(model),\n'
+     '                                    supportsTools = false,\n',
      "RoomLinkPage marks the relay provider")
 
 # 3. No tools are built for it, whatever the assistant has switched on.
