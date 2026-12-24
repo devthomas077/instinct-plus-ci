@@ -291,7 +291,7 @@ jobs:
           # that has already started answering. A limit on the whole reply would cut a healthy long
           # answer, so only the wait for the FIRST element is bounded, and it fails as an IOException
           # so the retry policy treats it like any network failure.
-          echo 'cGFja2FnZSBtZS5yZXJlcmUuYWkudXRpbAoKaW1wb3J0IGtvdGxpbnguY29yb3V0aW5lcy5UaW1lb3V0Q2FuY2VsbGF0aW9uRXhjZXB0aW9uCmltcG9ydCBrb3RsaW54LmNvcm91dGluZXMuY2hhbm5lbHMuQ2xvc2VkUmVjZWl2ZUNoYW5uZWxFeGNlcHRpb24KaW1wb3J0IGtvdGxpbnguY29yb3V0aW5lcy5jaGFubmVscy5wcm9kdWNlCmltcG9ydCBrb3RsaW54LmNvcm91dGluZXMuY29yb3V0aW5lU2NvcGUKaW1wb3J0IGtvdGxpbnguY29yb3V0aW5lcy5mbG93LkZsb3cKaW1wb3J0IGtvdGxpbnguY29yb3V0aW5lcy5mbG93LmZsb3cKaW1wb3J0IGtvdGxpbnguY29yb3V0aW5lcy53aXRoVGltZW91dAppbXBvcnQgamF2YS5pby5JT0V4Y2VwdGlvbgoKLyoqCiAqIFRoZSBwcm92aWRlciBhY2NlcHRlZCB0aGUgcmVxdWVzdCBhbmQgdGhlbiBzYWlkIG5vdGhpbmcgZm9yIHRoZSB3aG9sZSBsaW1pdC4gSXQgaXMgYW4gSU9FeGNlcHRpb24KICogc28gaXQgdHJhdmVscyB0aGUgbmV0d29yayBwYXRoLCBidXQgaXQgaXMgbmFtZWQgc28gdGhlIHJldHJ5IHBvbGljeSBjYW4gdGVsbCBpdCBhcGFydDogYXNraW5nIHRoZQogKiBzYW1lIHNpbGVudCBwcm92aWRlciBhZ2FpbiByZXBlYXRzIHRoZSBzYW1lIHNpbGVuY2UsIGFuZCB0aGUgc3R1ZGVudCBwYXlzIGZvciBpdCB0d2ljZS4KICovCmNsYXNzIEZpcnN0VG9rZW5UaW1lb3V0RXhjZXB0aW9uKG1pbGxpczogTG9uZykgOgogICAgSU9FeGNlcHRpb24oIm5vIGZpcnN0IHRva2VuIHdpdGhpbiAke21pbGxpc30gbXMiKQoKLyoqCiAqIEJvdW5kcyB0aGUgd2FpdCBmb3IgdGhlIEZJUlNUIGVsZW1lbnQgb2YgYSBzdHJlYW0sIGFuZCBub3RoaW5nIGVsc2UuCiAqCiAqIEEgcHJvdmlkZXIgdGhhdCBhY2NlcHRzIHRoZSByZXF1ZXN0IGFuZCB0aGVuIHNlbmRzIG5vIGJ5dGUgbGVhdmVzIHRoZSBzY3JlZW4gZW1wdHkgd2l0aCBubyB1cHBlcgogKiBsaW1pdCwgYmVjYXVzZSBhIHNvY2tldCByZWFkIHRpbWVvdXQgb25seSBmaXJlcyBvbiBhIHNvY2tldCB0aGF0IGhhcyBhbHJlYWR5IHN0YXJ0ZWQgYW5zd2VyaW5nLgogKiBBIGxpbWl0IG9uIHRoZSB3aG9sZSByZXBseSB3b3VsZCBjdXQgYSBoZWFsdGh5IGxvbmcgYW5zd2VyLCBzbyBvbmx5IHRoZSBmaXJzdCBlbGVtZW50IGlzIGJvdW5kZWQuCiAqLwpmdW4gPFQ+IEZsb3c8VD4uZmlyc3RXaXRoaW4obWlsbGlzOiBMb25nKTogRmxvdzxUPiA9IGZsb3cgewogICAgY29yb3V0aW5lU2NvcGUgewogICAgICAgIHZhbCBjaGFubmVsID0gcHJvZHVjZSB7IGNvbGxlY3QgeyBzZW5kKGl0KSB9IH0KICAgICAgICB2YWwgZmlyc3QgPSB0cnkgewogICAgICAgICAgICB3aXRoVGltZW91dChtaWxsaXMpIHsgY2hhbm5lbC5yZWNlaXZlKCkgfQogICAgICAgIH0gY2F0Y2ggKGU6IFRpbWVvdXRDYW5jZWxsYXRpb25FeGNlcHRpb24pIHsKICAgICAgICAgICAgY2hhbm5lbC5jYW5jZWwoKQogICAgICAgICAgICB0aHJvdyBGaXJzdFRva2VuVGltZW91dEV4Y2VwdGlvbihtaWxsaXMpCiAgICAgICAgfSBjYXRjaCAoZTogQ2xvc2VkUmVjZWl2ZUNoYW5uZWxFeGNlcHRpb24pIHsKICAgICAgICAgICAgcmV0dXJuQGNvcm91dGluZVNjb3BlCiAgICAgICAgfQogICAgICAgIGVtaXQoZmlyc3QpCiAgICAgICAgZm9yICh2YWx1ZSBpbiBjaGFubmVsKSBlbWl0KHZhbHVlKQogICAgfQp9Cg==' | base64 -d > relay1/ai/src/main/java/me/rerere/ai/util/FirstToken.kt
+          echo 'cGFja2FnZSBtZS5yZXJlcmUuYWkudXRpbAoKaW1wb3J0IGtvdGxpbnguY29yb3V0aW5lcy5UaW1lb3V0Q2FuY2VsbGF0aW9uRXhjZXB0aW9uCmltcG9ydCBrb3RsaW54LmNvcm91dGluZXMuY2hhbm5lbHMuQ2xvc2VkUmVjZWl2ZUNoYW5uZWxFeGNlcHRpb24KaW1wb3J0IGtvdGxpbnguY29yb3V0aW5lcy5jaGFubmVscy5wcm9kdWNlCmltcG9ydCBrb3RsaW54LmNvcm91dGluZXMuY29yb3V0aW5lU2NvcGUKaW1wb3J0IGtvdGxpbnguY29yb3V0aW5lcy5mbG93LkZsb3cKaW1wb3J0IGtvdGxpbnguY29yb3V0aW5lcy5mbG93LmZsb3cKaW1wb3J0IGtvdGxpbnguY29yb3V0aW5lcy53aXRoVGltZW91dAppbXBvcnQgamF2YS5pby5JT0V4Y2VwdGlvbgoKLyoqCiAqIFRoZSBwcm92aWRlciBhY2NlcHRlZCB0aGUgcmVxdWVzdCBhbmQgdGhlbiBzYWlkIG5vdGhpbmcgZm9yIHRoZSB3aG9sZSBsaW1pdC4gSXQgaXMgYW4gSU9FeGNlcHRpb24KICogc28gaXQgdHJhdmVscyB0aGUgbmV0d29yayBwYXRoLCBidXQgaXQgaXMgbmFtZWQgc28gdGhlIHJldHJ5IHBvbGljeSBjYW4gdGVsbCBpdCBhcGFydDogYXNraW5nIHRoZQogKiBzYW1lIHNpbGVudCBwcm92aWRlciBhZ2FpbiByZXBlYXRzIHRoZSBzYW1lIHNpbGVuY2UsIGFuZCB0aGUgc3R1ZGVudCBwYXlzIGZvciBpdCB0d2ljZS4KICovCmNsYXNzIEZpcnN0VG9rZW5UaW1lb3V0RXhjZXB0aW9uKG1pbGxpczogTG9uZykgOgogICAgSU9FeGNlcHRpb24oIm5vIGZpcnN0IHRva2VuIHdpdGhpbiAke21pbGxpc30gbXMiKQoKLyoqCiAqIEJvdW5kcyB0aGUgd2FpdCBmb3IgdGhlIEZJUlNUIGVsZW1lbnQgb2YgYSBzdHJlYW0sIGFuZCBub3RoaW5nIGVsc2UuCiAqCiAqIEEgcHJvdmlkZXIgdGhhdCBhY2NlcHRzIHRoZSByZXF1ZXN0IGFuZCB0aGVuIHNlbmRzIG5vIGJ5dGUgbGVhdmVzIHRoZSBzY3JlZW4gZW1wdHkgd2l0aCBubyB1cHBlcgogKiBsaW1pdCwgYmVjYXVzZSBhIHNvY2tldCByZWFkIHRpbWVvdXQgb25seSBmaXJlcyBvbiBhIHNvY2tldCB0aGF0IGhhcyBhbHJlYWR5IHN0YXJ0ZWQgYW5zd2VyaW5nLgogKiBBIGxpbWl0IG9uIHRoZSB3aG9sZSByZXBseSB3b3VsZCBjdXQgYSBoZWFsdGh5IGxvbmcgYW5zd2VyLCBzbyBvbmx5IHRoZSBmaXJzdCBlbGVtZW50IGlzIGJvdW5kZWQuCiAqLwpmdW4gPFQ+IEZsb3c8VD4uZmlyc3RXaXRoaW4obWlsbGlzOiBMb25nKTogRmxvdzxUPiA9IGZsb3cgewogICAgY29yb3V0aW5lU2NvcGUgewogICAgICAgIHZhbCBjaGFubmVsID0gcHJvZHVjZSB7IHRoaXNAZmlyc3RXaXRoaW4uY29sbGVjdCB7IHNlbmQoaXQpIH0gfQogICAgICAgIHZhbCBmaXJzdCA9IHRyeSB7CiAgICAgICAgICAgIHdpdGhUaW1lb3V0KG1pbGxpcykgeyBjaGFubmVsLnJlY2VpdmUoKSB9CiAgICAgICAgfSBjYXRjaCAoZTogVGltZW91dENhbmNlbGxhdGlvbkV4Y2VwdGlvbikgewogICAgICAgICAgICBjaGFubmVsLmNhbmNlbCgpCiAgICAgICAgICAgIHRocm93IEZpcnN0VG9rZW5UaW1lb3V0RXhjZXB0aW9uKG1pbGxpcykKICAgICAgICB9IGNhdGNoIChlOiBDbG9zZWRSZWNlaXZlQ2hhbm5lbEV4Y2VwdGlvbikgewogICAgICAgICAgICByZXR1cm5AY29yb3V0aW5lU2NvcGUKICAgICAgICB9CiAgICAgICAgZW1pdChmaXJzdCkKICAgICAgICBmb3IgKHZhbHVlIGluIGNoYW5uZWwpIGVtaXQodmFsdWUpCiAgICB9Cn0K' | base64 -d > relay1/ai/src/main/java/me/rerere/ai/util/FirstToken.kt
           wc -c relay1/ai/src/main/java/me/rerere/ai/util/FirstToken.kt
           python3 - <<'PY'
           import io
@@ -484,7 +484,8 @@ jobs:
           patch(L,
               "import androidx.compose.animation.AnimatedVisibility\n",
               "import androidx.compose.animation.AnimatedVisibility\n"
-              "import androidx.compose.ui.res.stringResource\n",
+              "import androidx.compose.ui.res.stringResource\n"
+              "import me.rerere.rikkahub.R\n",
               "the string import")
 
           patch(L,
@@ -643,6 +644,41 @@ jobs:
           n=$(grep -c 'message.finishNote + "]"' relay1/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt || true); echo "the reason is printed in the bubble: $n"; test "$n" = "1"
           n=$(grep -c 'fastModelId = auditModel' relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/roomlink/RoomLinkPage.kt || true); echo "the quick model is seeded: $n"; test "$n" = "1"
           echo 'proved: the audit build answers the chat from inside the app, and only the audit build'
+
+      - name: The model that answers is not the part that gets cut
+        run: |
+          set -e
+          # The title bar held "assistant / model (provider)" in one 124-pixel line and cut it in
+          # the middle of the model name. The model that answers is what the reader needs to see, so
+          # it comes first and the assistant name is the part that can be shortened.
+          python3 - <<'PY'
+          import io
+
+          def patch(path, old, new, label):
+              s = io.open(path, encoding='utf-8').read()
+              n = s.count(old)
+              print("anchors[%s]: %d" % (label, n))
+              assert n == 1, "anchor %s matched %d times in %s" % (label, n, path)
+              io.open(path, 'w', encoding='utf-8').write(s.replace(old, new, 1))
+
+          P = "relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt"
+
+          patch(P,
+              "                            text = \"${assistant.name.ifBlank { stringResource(R.string.assistant_page_default_assistant) }} / ${chatModel.displayName} (${provider.name})\",\n"
+              "                            overflow = TextOverflow.Ellipsis,\n"
+              "                            maxLines = 1,\n",
+              "                            // The model that answers comes first: the assistant name is the\n"
+              "                            // part that can be shortened, and a cut model name says nothing\n"
+              "                            // about who answered. Two lines give it the room to fit.\n"
+              "                            text = \"${chatModel.displayName} (${provider.name}) / ${assistant.name.ifBlank { stringResource(R.string.assistant_page_default_assistant) }}\",\n"
+              "                            overflow = TextOverflow.Ellipsis,\n"
+              "                            maxLines = 2,\n",
+              "the title line")
+          PY
+          P=relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt
+          n=$(grep -c 'maxLines = 2,' "$P" || true); echo "the title gets two lines: $n"; test "$n" -ge "1"
+          n=$(grep -c '${chatModel.displayName} (${provider.name}) / ' "$P" || true); echo "the model comes first: $n"; test "$n" = "1"
+          echo 'proved: the model name is the part that survives a narrow title bar'
 
       - name: A fraction reads left to right, even in an Arabic line
         run: |
