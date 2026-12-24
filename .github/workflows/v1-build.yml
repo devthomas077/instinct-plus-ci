@@ -281,10 +281,14 @@ jobs:
           cd relay1
           ./gradlew ":app:tasks" --all --console=plain --no-daemon > unit-tasks.log 2>&1 || true
           echo "unit: every unit-test task :app offers:"
-          grep -E '^test[A-Za-z0-9]*UnitTest' unit-tasks.log | awk '{print "  " $1}' || true
-          TASK=$(grep -E '^test[A-Za-z0-9]*UnitTest' unit-tasks.log | grep -i 'githubrelease' | head -1 | awk '{print $1}')
+          LIST=$(grep -E '^test[A-Za-z0-9]*UnitTest' unit-tasks.log || true)
+          echo "$LIST" | awk '{print "  " $1}'
+          # The release build type has no unit-test task in this project (only the debug variants
+          # appear), and the shell runs with -e, so every lookup ends in "|| true": a lookup that
+          # finds nothing must fall through, not kill the step before it can say why.
+          TASK=$(echo "$LIST" | grep -i 'github' | head -1 | awk '{print $1}' || true)
           if [ -z "$TASK" ]; then
-            TASK=$(grep -E '^test[A-Za-z0-9]*UnitTest' unit-tasks.log | head -1 | awk '{print $1}')
+            TASK=$(echo "$LIST" | head -1 | awk '{print $1}' || true)
           fi
           echo "unit: running task ${TASK:-none}"
           if [ -z "$TASK" ]; then
