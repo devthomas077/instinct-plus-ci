@@ -1,0 +1,32 @@
+name: default-model-bit
+
+# One bit, and nothing else: does the app's default model id start with "wai:"?
+# The id itself is a repository secret and never reaches a log. The question this answers is
+# whether the streaming fix covers the model the app actually opens with: a "wai:" model still
+# emits a single delta, so a person would see no difference at all.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Print one bit about the default model id
+        env:
+          MODEL: ${{ secrets.RELAY_MODEL_ID }}
+        run: |
+          set -e
+          if [ -z "$MODEL" ]; then
+            echo "model_set=no"
+            echo "default_is_wai: unknown"
+            exit 0
+          fi
+          echo "model_set=yes"
+          case "$MODEL" in
+            wai:*) echo "default_is_wai: true" ;;
+            *)     echo "default_is_wai: false" ;;
+          esac
