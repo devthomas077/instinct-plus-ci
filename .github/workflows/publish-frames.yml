@@ -1,0 +1,194 @@
+name: publish-frames
+
+# One run's frames and logs, made readable by anyone with no token: they are copied onto the
+# public "frames" branch of this repository, where a raw URL opens them in a browser. The branch
+# is public, so a guard runs first: only screens on an allow-list, and no secret in any of them.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run id whose call-frames artifact to publish'
+        required: true
+      folder:
+        description: 'Folder to publish into on the frames branch'
+        required: true
+        default: 'call-latest'
+      artifact:
+        description: 'Artifact name to publish'
+        required: true
+        default: 'call-frames'
+      red:
+        # A run that did not pass still photographed something, and a guard that refuses to publish
+        # it also refuses to let anyone look. So a red run has its own path: it publishes only into
+        # a folder whose name starts with red-, so no green folder can ever hold a red run's frames,
+        # and nothing that reads the green folders has to know this path exists.
+        description: 'publish a run that did not pass, into a red-<run_id> folder only (true/false)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Refuse unless that run is green, or the folder says this is a red run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          # The frames branch is public, so the first question is not "what is in the artifact" but
+          # "did the run that produced it pass". A red run's frames are a photograph of a failure,
+          # and a folder named after a green run would make them look like a pass.
+          URL="${{ github.api_url }}/repos/${{ github.repository }}/actions/runs/${{ inputs.run_id }}"
+          code=$(curl -sS -o /tmp/run.json -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" "$URL")
+          echo "run api=$code"
+          test "$code" = "200"
+          python3 -c "import json,sys;d=json.load(open('/tmp/run.json'));print('run',d.get('id'),'status',d.get('status'),'conclusion',d.get('conclusion'))"
+          if [ "${{ inputs.red }}" = "true" ]; then
+            # Diagnosis only, and the folder name is what says so.
+            case "${{ inputs.folder }}" in
+              red-*) ;;
+              *) echo "::error::a run that did not pass is published only into a red-<run_id> folder, not '${{ inputs.folder }}'"; exit 1 ;;
+            esac
+            python3 -c "import json,sys;d=json.load(open('/tmp/run.json'));sys.exit(0 if d.get('status')=='completed' else 1)" \
+              || { echo "::error::that run has not finished, so there is nothing to diagnose yet"; exit 1; }
+            echo "red run: published for diagnosis into ${{ inputs.folder }}, and nothing reads it as a reference"
+          else
+            python3 -c "import json,sys;d=json.load(open('/tmp/run.json'));sys.exit(0 if (d.get('status')=='completed' and d.get('conclusion')=='success') else 1)" \
+              || { echo "::error::that run is not green; frames from a run that did not pass are published"; exit 1; }
+            echo "the run that made these frames passed"
+          fi
+
+      - name: Take the artifact off the run
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: artifact
+
+      # The frames branch is public, so nothing leaves here without being checked first. The rule
+      # is an allow-list of screens, not "publish everything": the gate before anything is
+      # connected, the navigation and settings walk, and the look. The chat and any screen shown
+      # after a link is stored can carry the room token or the user's own words, so they are not
+      # on the list. On top of that, every allowed text file is scanned for a room link, a long
+      # hex or base64 run, or a key. A blocked file is dropped from the artifact and named; the
+      # run carries on with the rest.
+      - name: "Guard: only allowed screens, and no secret in any of them"
+        run: |
+          set -e
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          root = pathlib.Path("artifact")
+          files = sorted(p for p in root.rglob("*") if p.is_file())
+          print(f"guard: read {len(files)} files from the artifact")
+          if not files:
+              print("::error::the guard read zero files, so it proves nothing")
+              sys.exit(1)
+
+          # Screens that may appear on a public branch. Anything else - the chat, the reply, the
+          # share sheet, anything after a link is stored, any log - is not here on purpose.
+          ALLOWED_STEMS = {
+              # A new name is added here only after a person has looked at that screen once.
+              "v1-open", "v1-dark", "v1-light", "v1-arabic-light",
+              "v1-bad-port", "v1-bad-scheme", "v1-bad-host", "v1-bad-retry",
+              "ui-open", "ui-dark", "ui-light",
+              "ui-port", "ui-scheme", "ui-host", "ui-retry",
+              "ui-port-before", "ui-scheme-before", "ui-host-before", "ui-retry-before",
+              "ui-port-typed", "ui-scheme-typed", "ui-host-typed", "ui-retry-typed",
+              "locale", "start", "resumed", "install", "probe", "arabic-check",
+              # The settings walk: the Settings screen and the room-link page it opens, in both
+              # locales, plus the control run's frame and the two small text files that say what
+              # the banner and the summary were. Added on request, name by name.
+              "ui-ar-EG-settings", "ui-en-US-settings", "ar-EG-settings", "en-US-settings",
+              "ui-ar-EG-roomlink", "ui-en-US-roomlink", "ar-EG-roomlink", "en-US-roomlink",
+              "control", "ui-control", "banner-line", "summary",
+              # The four screens behind the gate that the audit walked to with its own taps. Each
+              # one was read textually first - its texts: line in the run log - and only then
+              # photographed, and none of them carries a message, a name or a token: the gate is
+              # bypassed, so the chat is empty and the list has no conversations in it.
+              "v1-drawer", "v1-settings", "v1-theme", "v1-models",
+              # The same four screens as text, so the folder carries the words next to the picture.
+              "ui-drawer", "ui-settings", "ui-theme", "ui-models",
+              # The rest of the settings page, the preferences page, the quick start page scrolled,
+              # and the three replies: the bubble, the one with the cut-off line, and the one with a
+              # tool call. Each was read as text first, and none of them carries a message from a
+              # real conversation, a name or a token: the gate is bypassed and the provider answers
+              # from inside the app.
+              "v1-settings-bottom", "v1-prefs", "v1-models-bottom",
+              "v1-reply", "v1-reply-error", "v1-reply-tool",
+              "ui-settings-bottom", "ui-prefs", "ui-models-bottom",
+              "ui-reply", "ui-reply-error", "ui-reply-tool",
+              # The measured time from the send tap to the first character, as text.
+              "timing",
+          }
+          ALLOWED_SUFFIX = {".png", ".xml", ".txt"}
+
+          # Refused even if someone later adds the name to the list above. These are the chat.
+          DENIED_STEMS = {"deadlink", "ui-deadlink"}
+
+          # A room link path, a long hex run (token or digest), a long base64 run, or a key.
+          SECRETS = [
+              ("room link", re.compile(r"/r/[A-Za-z0-9_\-]{8,}")),
+              ("long hex", re.compile(r"\b[0-9a-fA-F]{32,}\b")),
+              ("long base64", re.compile(r"\b[A-Za-z0-9+/]{40,}={0,2}")),
+              ("token word", re.compile(r"room_token|ROOM_TOKEN|Bearer\s+\S|ghp_|github_pat_|sk-[A-Za-z0-9]{16,}")),
+          ]
+
+          blocked = []
+          kept = 0
+          for p in files:
+              rel = p.relative_to(root).as_posix()
+              stem, suffix = p.stem, p.suffix.lower()
+              if stem in DENIED_STEMS:
+                  blocked.append((rel, "the chat screen is never published"))
+                  p.unlink()
+                  continue
+              if suffix not in ALLOWED_SUFFIX or stem not in ALLOWED_STEMS:
+                  blocked.append((rel, "not a screen on the allowed list"))
+                  p.unlink()
+                  continue
+              if suffix in {".xml", ".txt"}:
+                  txt = p.read_text(encoding="utf-8", errors="ignore")
+                  hit = next((name for name, rx in SECRETS if rx.search(txt)), None)
+                  if hit:
+                      blocked.append((rel, f"contains what looks like a {hit}"))
+                      p.unlink()
+                      continue
+              kept += 1
+
+          for rel, why in blocked:
+              print(f"::warning::guard blocked {rel}: {why}")
+          print(f"guard: {kept} allowed, {len(blocked)} blocked, out of {len(files)}")
+          if kept == 0:
+              print("::error::the guard allowed nothing, so there is nothing to publish")
+              sys.exit(1)
+          left = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+          print("guard: publishing -> " + ", ".join(left))
+          PY
+
+      - name: Check out the public frames branch
+        uses: actions/checkout@v4
+        with:
+          ref: frames
+          path: repo
+
+      - name: Copy it in and push
+        run: |
+          cd repo
+          mkdir -p "${{ inputs.folder }}"
+          cp -r ../artifact/. "${{ inputs.folder }}/"
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -m "frames: run ${{ inputs.run_id }}" || echo "nothing new to commit"
+          git push origin HEAD:frames
+
+      - name: What is public now
+        run: find "repo/${{ inputs.folder }}" -type f | sort
