@@ -1,0 +1,5 @@
+timing[reply]: 2709 ms
+timing[reply-error]: 2215 ms
+timing[reply-tool]: 2173 ms
+timing[slow]: 11926 ms
+timing[hang]: nothing on the screen 120 s after the send tap
