@@ -112,7 +112,17 @@ fun RoomLinkPage(onConnected: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(10.dp))
+            // Where the link comes from, said on the screen. It was measured on the frame at 08:34
+            // and lost in the redesign an hour later, because nothing checked that it was still
+            // there. The string never left the resources; only its place on the screen did.
+            Text(
+                text = msgWhere,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(18.dp))
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
