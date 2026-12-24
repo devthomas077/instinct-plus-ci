@@ -1,0 +1,2 @@
+FATAL EXCEPTION=0
+frames=6 distinct_png=6 distinct_dumps=5 errors=0
