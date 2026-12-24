@@ -1,0 +1,7 @@
+finish_note[reply]: count=0 last=none
+finish_note[reply-error]: count=1 last=الرد اتقطع [error]
+finish_note[reply-tool]: count=1 last=الرد اتقطع [error]
+timing[hang]: 28848 ms
+finish_note[reply-hang]: count=0 last=none
+FATAL EXCEPTION=0
+frames=15 distinct_png=15 distinct_dumps=22 errors=2
