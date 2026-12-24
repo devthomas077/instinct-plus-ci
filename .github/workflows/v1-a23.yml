@@ -94,7 +94,7 @@ jobs:
           ARGS=""
           for s in open:ui-open.xml port:ui-port.xml scheme:ui-scheme.xml host:ui-host.xml expired:ui-retry.xml; do
             f="frames/${s#*:}"
-            [ -f "$f" ] && ARGS="$ARGS $s"
+            [ -f "$f" ] && ARGS="$ARGS ${s%%:*}:$f"
           done
           echo "captured:$ARGS"
           python3 /tmp/g/ui-strings-guard.py --require-states open,port,scheme,host,expired $ARGS
