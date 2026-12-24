@@ -1,4 +1,4 @@
-import pathlib, sys
+import pathlib, re, sys
 
 # The router our app talks to answers words; it does not run tools. Sending it a tool made the
 # model apologise for a tool it could not use before it said anything else. So a provider can say
@@ -40,12 +40,25 @@ edit(A / "provider/ProviderSetting.kt",
      "ProviderSetting.OpenAI.supportsTools")
 
 # 2. The provider the room link creates is that kind of provider.
-edit(J / "ui/pages/roomlink/RoomLinkPage.kt",
-     '                                    builtIn = true,\n                                    models = listOf(model),\n',
-     '                                    builtIn = true,\n'
-     '                                    models = listOf(model),\n'
-     '                                    supportsTools = false,\n',
-     "RoomLinkPage marks the relay provider")
+#    The anchor is matched by its WORDS, not by its indentation: this file gets redesigned, and a
+#    design change must not break a patch that has nothing to do with the design. If the words move
+#    or disappear the patch says so and stops, instead of failing with "found 0".
+roomlink = J / "ui/pages/roomlink/RoomLinkPage.kt"
+txt = roomlink.read_text(encoding="utf-8")
+if "supportsTools = false" in txt:
+    print("patch-i: RoomLinkPage already marks the relay provider")
+else:
+    m = re.search(r"^(\s*)builtIn = true,[ \t]*\r?\n(\s*)models = listOf\(model\),[ \t]*$",
+                  txt, re.M)
+    if not m:
+        raise SystemExit("patch-i: RoomLinkPage: the provider block is not where it was "
+                         "(builtIn = true, followed by models = listOf(model),). "
+                         "The anchor changed, so this patch refuses to guess.")
+    indent = m.group(1)
+    line = m.group(0)
+    roomlink.write_text(txt.replace(line, line + "\n" + indent + "supportsTools = false,", 1),
+                        encoding="utf-8")
+    print("patch-i: RoomLinkPage marks the relay provider")
 
 # 3. No tools are built for it, whatever the assistant has switched on.
 ensure_import(J / "data/ai/tools/ChatToolFactory.kt",
