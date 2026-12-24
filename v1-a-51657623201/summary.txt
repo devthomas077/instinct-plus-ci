@@ -1,0 +1,6 @@
+finish_note[reply]: none
+finish_note[reply-error]: الرد اتقطع [error]
+finish_note[reply-tool]: الرد اتقطع [error]
+timing[hang]: 185585 ms
+FATAL EXCEPTION=0
+frames=13 distinct_png=13 distinct_dumps=19 errors=0
