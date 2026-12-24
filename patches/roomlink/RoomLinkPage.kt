@@ -2,8 +2,10 @@ package me.rerere.rikkahub.ui.pages.roomlink
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -11,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,10 +21,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -72,95 +78,128 @@ fun RoomLinkPage(onConnected: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(24.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
-            Text(body, style = MaterialTheme.typography.bodyMedium)
-            Text(msgWhere, style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(
-                value = link,
-                onValueChange = {
-                    link = it
-                    error = null
-                },
-                label = { Text(label) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth(),
+            // The mark, set as a wordmark: the first screen should look like this product and not
+            // like a form that happens to be in it. No image asset and no new string.
+            Text(
+                text = "I+",
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.primary,
             )
-            error?.let { message ->
-                Text(message, color = MaterialTheme.colorScheme.error)
-            }
-            Button(
-                enabled = !busy && link.isNotBlank(),
-                onClick = {
-                    busy = true
-                    error = null
-                    scope.launch {
-                        when (RoomLink.problem(link)) {
-                            "host" -> {
-                                error = msgHost
-                                busy = false
-                                return@launch
-                            }
-                            "port" -> {
-                                error = msgPort
-                                busy = false
-                                return@launch
-                            }
-                            "scheme" -> {
-                                error = msgScheme
-                                busy = false
-                                return@launch
-                            }
-                        }
-                        val base = RoomLink.normalise(link)
-                        if (base.isEmpty()) {
-                            error = msgShape
-                            busy = false
-                            return@launch
-                        }
-                        val result = withContext(Dispatchers.IO) { RoomLink.check(base) }
-                        if (result != RoomLink.OK) {
-                            error = if (RoomLink.expired(result)) {
-                                msgExpired
-                            } else {
-                                context.getString(R.string.room_link_error_failed, result)
-                            }
-                            busy = false
-                            return@launch
-                        }
-                        val modelId = withContext(Dispatchers.IO) { RoomLink.firstModel(base) }
-                        RoomLinkStore.save(context, base)
-                        val model = Model(
-                            id = Uuid.random(),
-                            modelId = modelId ?: "default",
-                            displayName = modelId ?: "relay",
-                        )
-                        settingsStore.update { settings ->
-                            val provider = ProviderSetting.OpenAI(
-                                id = RELAY_PROVIDER_ID,
-                                name = "Relay",
-                                baseUrl = base.trimEnd('/'),
-                                apiKey = "",
-                                enabled = true,
-                                builtIn = true,
-                                models = listOf(model),
-                            )
-                            settings.copy(
-                                providers = settings.providers
-                                    .filterNot { it.id == RELAY_PROVIDER_ID } + provider
-                            )
-                        }
-                        busy = false
-                        onConnected()
-                    }
-                },
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(28.dp))
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (busy) msgBusy else msgConnect)
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                OutlinedTextField(
+                    value = link,
+                    onValueChange = {
+                        link = it
+                        error = null
+                    },
+                    label = { Text(label) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                error?.let { message ->
+                    Text(message, color = MaterialTheme.colorScheme.error)
+                }
+                Button(
+                    enabled = !busy && link.isNotBlank(),
+                    onClick = {
+                        busy = true
+                        error = null
+                        scope.launch {
+                            when (RoomLink.problem(link)) {
+                                "host" -> {
+                                    error = msgHost
+                                    busy = false
+                                    return@launch
+                                }
+                                "port" -> {
+                                    error = msgPort
+                                    busy = false
+                                    return@launch
+                                }
+                                "scheme" -> {
+                                    error = msgScheme
+                                    busy = false
+                                    return@launch
+                                }
+                            }
+                            val base = RoomLink.normalise(link)
+                            if (base.isEmpty()) {
+                                error = msgShape
+                                busy = false
+                                return@launch
+                            }
+                            val result = withContext(Dispatchers.IO) { RoomLink.check(base) }
+                            if (result != RoomLink.OK) {
+                                error = if (RoomLink.expired(result)) {
+                                    msgExpired
+                                } else {
+                                    context.getString(R.string.room_link_error_failed, result)
+                                }
+                                busy = false
+                                return@launch
+                            }
+                            val modelId = withContext(Dispatchers.IO) { RoomLink.firstModel(base) }
+                            RoomLinkStore.save(context, base)
+                            val model = Model(
+                                id = Uuid.random(),
+                                modelId = modelId ?: "default",
+                                displayName = modelId ?: "relay",
+                            )
+                            settingsStore.update { settings ->
+                                val provider = ProviderSetting.OpenAI(
+                                    id = RELAY_PROVIDER_ID,
+                                    name = "Relay",
+                                    baseUrl = base.trimEnd('/'),
+                                    apiKey = "",
+                                    enabled = true,
+                                    builtIn = true,
+                                    models = listOf(model),
+                                )
+                                settings.copy(
+                                    providers = settings.providers
+                                        .filterNot { it.id == RELAY_PROVIDER_ID } + provider
+                                )
+                            }
+                            busy = false
+                            onConnected()
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Text(if (busy) msgBusy else msgConnect)
+                }
+                }
             }
         }
     }
