@@ -123,8 +123,10 @@ jobs:
               # from inside the app.
               "v1-settings-bottom", "v1-prefs", "v1-models-bottom",
               "v1-reply", "v1-reply-error", "v1-reply-tool", "v1-reply-hang",
+              "v1-reply-wait", "v1-reply-slow", "v1-reply-retry",
               "ui-settings-bottom", "ui-prefs", "ui-models-bottom",
               "ui-reply", "ui-reply-error", "ui-reply-tool", "ui-reply-hang",
+              "ui-reply-wait", "ui-reply-slow", "ui-reply-retry",
               # The measured time from the send tap to the first character, as text.
               "timing",
           }
