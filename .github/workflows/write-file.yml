@@ -51,6 +51,8 @@ jobs:
           cd w
           git config user.name instinct-ci && git config user.email ci@thomas0maged.invalid
           git add -A && git status --short && git diff --cached --stat
-          git commit -m "$MSG"; git push "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/devthomas077/instinct-plus-ci.git" "HEAD:$BR"
+          # Push over the deploy key, not the token: GITHUB_TOKEN is refused when the file is under
+          # .github/workflows/, and the deploy key is not.
+          git commit -m "$MSG"; git push origin "HEAD:$BR"
 
           echo "PUSHED $(git rev-parse HEAD)"
