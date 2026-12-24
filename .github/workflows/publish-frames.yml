@@ -122,9 +122,9 @@ jobs:
               # real conversation, a name or a token: the gate is bypassed and the provider answers
               # from inside the app.
               "v1-settings-bottom", "v1-prefs", "v1-models-bottom",
-              "v1-reply", "v1-reply-error", "v1-reply-tool",
+              "v1-reply", "v1-reply-error", "v1-reply-tool", "v1-reply-hang",
               "ui-settings-bottom", "ui-prefs", "ui-models-bottom",
-              "ui-reply", "ui-reply-error", "ui-reply-tool",
+              "ui-reply", "ui-reply-error", "ui-reply-tool", "ui-reply-hang",
               # The measured time from the send tap to the first character, as text.
               "timing",
           }
