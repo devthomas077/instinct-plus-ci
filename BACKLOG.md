@@ -50,3 +50,17 @@ Every row says the name, the category **as a meaning**, and what the size means 
   name, the artifact name and the step summary; arm64 keeps one attempt; two failures close it.
 - **Still open:** 4 of 6 is not a rate anyone can call proof. If the audit job fails this often,
   every green is a coin that happened to land, and the number has to be reported with the pass.
+
+## B5. Audit-only code is only compiled by an audit run, so its errors hide until the expensive run (25 Dec 05:14)
+- Three times now a Kotlin error in `ui_audit` code has been found by a full audit run, not by a
+  build: `#55` (a missing `import R`, an unresolved `collect` receiver) and `#67`
+  (`AuditRelay.kt:44:22 Unresolved reference 'rem' for operator '%' on receiver of type 'Unit'` -
+  `synchronized(this) { modelCalls += 1 }` returns Unit, and `Unit % 2` is not a number).
+- The reason is structural: the audit block and `AuditRelay.kt` are written into the tree only when
+  `ui_audit=true`, so a delivery build cannot see them at all. That is deliberate for the delivery
+  APK (nothing to bypass), but it means the audit tree is compiled for the first time in the run
+  that costs twenty minutes.
+- Proposal (not done): the normal build adds one step that compiles the audit variant of the app
+  module - `./gradlew :app:compileGithubDebugKotlin` on a tree with the audit patch applied - so an
+  error in audit-only code shows up in the cheap build instead of the expensive one. The delivery
+  APK is untouched; it is a second, throwaway compilation.
