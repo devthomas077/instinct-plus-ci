@@ -33,7 +33,10 @@ on:
         # apk cannot skip the gate: the audit run is a different run with a different apk.
         description: 'build the uiAudit variant (opens past the gate)'
         required: false
-        default: 'false'
+        # Default TRUE: a run that skips the audit still reports success, and a green run that
+        # proves nothing about the screens is the failure this workflow exists to prevent.
+        # Turning it off is now a deliberate choice, not a forgotten field.
+        default: 'true'
       arm64:
         # The same photographs on the architecture the apk is delivered for. It is asked for, not
         # paid for: an arm64 runner has no KVM, so this job can spend ninety minutes on an emulator
@@ -1359,6 +1362,22 @@ jobs:
           # name alone does not survive into a report. It is written where the run keeps it.
           echo "attempt: ${{ github.job }}" >> "$GITHUB_STEP_SUMMARY"
           echo "attempt: ${{ github.job }}"
+
+  audit-skipped-note:
+    needs: build
+    if: ${{ always() && inputs.ui_audit != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say out loud that the audit was skipped
+        run: |
+          echo "::warning::audit_skipped: ui_audit=${{ inputs.ui_audit }} - this run proves the APK builds, not that any screen behind the gate works"
+          {
+            echo "### audit_skipped"
+            echo ""
+            echo "ui_audit=${{ inputs.ui_audit }}. The build ran; the audit did not."
+            echo "This run proves the APK builds. It proves nothing about the screens."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   audit:
     needs: build
