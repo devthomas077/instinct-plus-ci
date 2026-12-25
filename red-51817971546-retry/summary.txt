@@ -1,0 +1,12 @@
+reach: learn mode NOT REACHED=0 of 4 destinations (assistant-settings is proved by its own marker)
+finish_note[reply]: count=0 last=none
+finish_note[reply-error]: count=0 last=none
+finish_note[reply-tool]: count=0 last=none
+::error::normal: cannot read frames/ui-reply.xml: [Errno 2] No such file or directory: 'frames/ui-reply.xml'
+reply-notes-check: exit=2 (0 = the rule holds on all three frames)
+FATAL EXCEPTION=0
+duplicate_png: frames/v1-dark.png = frames/v1-provider.png frames/v1-drawer.png = frames/v1-models-bottom.png frames/v1-models-bottom.png = frames/v1-models.png frames/v1-models.png = frames/v1-open.png frames/v1-open.png = frames/v1-prefs.png frames/v1-prefs.png = frames/v1-settings-bottom.png frames/v1-settings-bottom.png = frames/v1-settings.png frames/v1-settings.png = frames/v1-theme.png 
+expected_frames=31 captured=15
+missing_frames=models-top,models-tab,advanced-tab,models-tab2,models-add,models-add-refresh,sort-order,chat-chip,reply,reply-error,reply-tool,reply-wait,reply-retry,reply-hang-late,reply-slow,reply-hang
+rejected=package_mismatch:0,zero_byte:0,png_header:0
+frames=15 distinct_png=7 distinct_dumps=7 errors=50
