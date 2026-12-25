@@ -1,0 +1,7 @@
+settle[models-add]: 5200 ms
+settle[chat-chip]: 8190 ms
+timing[reply]: 2545 ms
+timing[reply-error]: 2164 ms
+timing[reply-tool]: 2136 ms
+timing[slow]: 11876 ms
+timing[hang]: 18114 ms

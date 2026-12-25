@@ -1,0 +1,7 @@
+Starting: Intent { cmp=me.rerere.rikkahub/.RouteActivity }
+Status: ok
+LaunchState: COLD
+Activity: me.rerere.rikkahub/.RouteActivity
+TotalTime: 1073
+WaitTime: 1081
+Complete

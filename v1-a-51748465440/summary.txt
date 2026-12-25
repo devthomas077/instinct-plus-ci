@@ -1,0 +1,17 @@
+finish_note[reply]: count=0 last=none
+finish_note[reply-error]: count=1 last=الرد اتقطع [error]
+finish_note[reply-tool]: count=1 last=الرد اتقطع [error]
+timing[slow]: 11876 ms
+expected note: الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+hang note seen: الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+timing[hang]: 18114 ms
+hang late: the note is still on the screen after two minutes
+stable: [reply-hang] says the same thing as the frame before it
+finish_note[reply-hang]: count=0 last=none
+normal: finish note=no (on screen=0, on this reply=0)
+error: finish note=yes (on screen=1, on this reply=1)
+tool: finish note=no (on screen=1, on this reply=0)
+note::tool: 1 note(s) on screen belong to an earlier message, not this frame
+reply-notes-check: exit=0 (0 = the rule holds on all three frames)
+FATAL EXCEPTION=0
+frames=24 distinct_png=22 distinct_dumps=25 errors=0 (unverified - counting rule under repair)
