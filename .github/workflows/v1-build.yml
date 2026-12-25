@@ -1426,6 +1426,19 @@ jobs:
           python3 -c "import ast;ast.parse(open('/tmp/g/reply-notes-check.py',encoding='utf-8').read());print('reply-notes-check parses')"
           bash -n /tmp/g/emu-audit5.sh && echo "emu-audit5.sh syntax ok"
           python3 -c "import ast;ast.parse(open('/tmp/g/chip.py',encoding='utf-8').read());print('chip.py parses')"
+          # Every file above is written from a base64 blob. A missing gunzip writes gzip bytes into
+          # a .py file, and the step still says "done" - that is how run #84 died in step 5 with
+          # UnicodeDecodeError 0x8b. So the magic bytes are read back before anything uses the file.
+          for f in /tmp/g/tap.py /tmp/g/emu-audit5.sh /tmp/g/chip.py /tmp/g/reply-notes-check.py; do
+            magic=$(head -c 2 "$f" | od -An -tx1 | tr -d ' \n')
+            if [ "$magic" = "1f8b" ]; then
+              echo "::error::$f is still gzip: the write line is missing | gunzip"
+              exit 1
+            fi
+            python3 -c "import sys;open(sys.argv[1],encoding='utf-8').read()" "$f" || {
+              echo "::error::$f is not utf-8 text after decoding"; exit 1; }
+            echo "decoded-ok: $f $(wc -c < "$f") bytes magic=$magic"
+          done
           wc -c /tmp/g/tap.py /tmp/g/emu-audit5.sh
 
       - name: Open the app past the gate and photograph the five screens
@@ -1507,6 +1520,19 @@ jobs:
           python3 -c "import ast;ast.parse(open('/tmp/g/reply-notes-check.py',encoding='utf-8').read());print('reply-notes-check parses')"
           bash -n /tmp/g/emu-audit5.sh && echo "emu-audit5.sh syntax ok"
           python3 -c "import ast;ast.parse(open('/tmp/g/chip.py',encoding='utf-8').read());print('chip.py parses')"
+          # Every file above is written from a base64 blob. A missing gunzip writes gzip bytes into
+          # a .py file, and the step still says "done" - that is how run #84 died in step 5 with
+          # UnicodeDecodeError 0x8b. So the magic bytes are read back before anything uses the file.
+          for f in /tmp/g/tap.py /tmp/g/emu-audit5.sh /tmp/g/chip.py /tmp/g/reply-notes-check.py; do
+            magic=$(head -c 2 "$f" | od -An -tx1 | tr -d ' \n')
+            if [ "$magic" = "1f8b" ]; then
+              echo "::error::$f is still gzip: the write line is missing | gunzip"
+              exit 1
+            fi
+            python3 -c "import sys;open(sys.argv[1],encoding='utf-8').read()" "$f" || {
+              echo "::error::$f is not utf-8 text after decoding"; exit 1; }
+            echo "decoded-ok: $f $(wc -c < "$f") bytes magic=$magic"
+          done
           wc -c /tmp/g/tap.py /tmp/g/emu-audit5.sh
 
       - name: Open the app past the gate and photograph the five screens
