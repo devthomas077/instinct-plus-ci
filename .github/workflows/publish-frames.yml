@@ -143,6 +143,15 @@ jobs:
               "ui-settings-bottom", "ui-prefs", "ui-models-bottom",
               "ui-reply", "ui-reply-error", "ui-reply-tool", "ui-reply-hang",
               "ui-reply-wait", "ui-reply-slow", "ui-reply-retry", "ui-reply-hang-late",
+              # The chat screen itself, the conversation drawer, the message-actions menu and the
+              # settings page, as the audit reached them in run 51760939190. Read from their texts
+              # lines before they were added: the chat holds one empty new conversation and the
+              # audit provider's own answer ("MODE1", "أهلًا بك — ده رد من جوه التطبيق"), the
+              # drawer and the settings page hold the app's own labels, the menu holds three words
+              # (خريطة المحادثة / تصدير / حذف). No token, no real name, no real message on any of them.
+              "v1-chat", "ui-chat", "v1-chat-drawer", "ui-chat-drawer",
+              "v1-chat-options", "ui-chat-options",
+              "v1-assistant-settings", "ui-assistant-settings",
               # The measured time from the send tap to the first character, as text.
               "timing",
           }
