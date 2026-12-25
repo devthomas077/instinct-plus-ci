@@ -1,0 +1,7 @@
+finish_note[reply]: count=0 last=none
+finish_note[reply-error]: count=0 last=none
+finish_note[reply-tool]: count=0 last=none
+::error::normal: cannot read frames/ui-reply.xml: [Errno 2] No such file or directory: 'frames/ui-reply.xml'
+reply-notes-check: exit=2 (0 = the rule holds on all three frames)
+FATAL EXCEPTION=0
+frames=10 distinct_png=5 distinct_dumps=1 errors=42 (unverified - counting rule under repair)
