@@ -1,0 +1,5 @@
+boot: sys.boot_completed=1 init.svc.bootanim=stopped after 211ms (1 check(s))
+first dump: rc=0 out=UI hierchary dumped to: /sdcard/u.xml bytes=5910
+timing[chat-drawer]: 5004ms from tap[1] 'tap' to 'سجل المحادثات'
+timing[drawer-open]: 4991ms from tap[3] 'tap' to 'سجل المحادثات'
+timing[assistant-settings]: 5282ms from tap[4] 'tap' to 'البحث عن المساعدين'
