@@ -958,9 +958,13 @@ jobs:
           echo 'proved: six complete endings and no reason at all leave no line, four short ones name themselves'
 
       - name: The tools flag survives to where it is read
-        # A test that cannot run must never cost the frames: the emulator needs the BUILD, not this
-        # step. So a failure here is recorded and reported, and the run carries on to the emulator.
-        continue-on-error: true
+        # This step runs after the Build and before the emulator, so a failure here stops the run
+        # BEFORE it can spend ninety minutes on a boot that photographs a tree nobody trusts. The
+        # continue-on-error it used to carry was there for a different reason - it was written when
+        # this step ran before the Build and could not run at all - and it hid a failure that was
+        # never this test's: ':app:processGithubDebugGoogleServices FAILED, File
+        # google-services.json is missing'. A test that can fail while the run stays green is not a
+        # test.
         run: |
           set -uo pipefail
           cd relay1
