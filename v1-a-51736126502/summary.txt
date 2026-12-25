@@ -1,0 +1,12 @@
+finish_note[reply]: count=0 last=none
+finish_note[reply-error]: count=1 last=الرد اتقطع [error]
+finish_note[reply-tool]: count=1 last=الرد اتقطع [error]
+timing[slow]: 12006 ms
+expected note: الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+hang note seen: الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+timing[hang]: 18138 ms
+hang late: the note is still on the screen after two minutes
+stable: [reply-hang] says the same thing as the frame before it
+finish_note[reply-hang]: count=0 last=none
+FATAL EXCEPTION=0
+frames=21 distinct_png=20 distinct_dumps=24 errors=0
