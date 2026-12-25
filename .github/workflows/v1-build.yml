@@ -925,6 +925,12 @@ jobs:
       # code. A task that runs zero tests is not a pass, so the result file is read and its count
       # printed.
       - name: The finish reasons, named one by one
+        # The test this step runs is written by the audit build's own step, so it does not exist in a
+        # delivery run: the filter then matches no class and gradle fails with
+        # 'No tests found for given includes'. That is why run #63 - a plain build - was red on this
+        # step while #62, an audit build of the same code, was green. The step is gated on the same
+        # input as the file it reads instead of failing a build that never had the file.
+        if: ${{ inputs.ui_audit == 'true' }}
         run: |
           set -e
           # A warning that shows up on every reply with a tool in it is worse than no warning: the
