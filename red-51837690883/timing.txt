@@ -1,0 +1,7 @@
+boot: sys.boot_completed=1 init.svc.bootanim=stopped after 102ms (1 check(s))
+animations: 0 0 0
+pre-launch dump: rc=0 out=UI hierchary dumped to: /sdcard/u.xml bytes=5910
+startup: the app is on the screen after 2s (pid=6662, dump_bytes=0)
+timing[chat-drawer]: 5088ms from tap[1] 'tap' to 'سجل المحادثات'
+timing[drawer-open]: 5056ms from tap[3] 'tap' to 'سجل المحادثات'
+timing[assistant-settings]: 5077ms from tap[4] 'tap' to 'البحث عن المساعدين'
