@@ -130,6 +130,11 @@ jobs:
               # Read from their dumps before the names were added - provider rows, model names, a
               # fetch failure line; the gate is bypassed, so no conversation is on either screen.
               "v1-models-tab", "ui-models-tab", "v1-advanced-tab", "ui-advanced-tab",
+              # The catalogue behind "إضافة نموذج جديد": the empty models tab again, the screen the
+              # button opens, and that screen after its refresh control. Provider rows and model
+              # names only - the gate is bypassed, so no conversation is on any of them.
+              "v1-models-tab2", "ui-models-tab2", "v1-models-add", "ui-models-add",
+              "v1-models-add-refresh", "ui-models-add-refresh",
               "v1-reply", "v1-reply-error", "v1-reply-tool", "v1-reply-hang",
               "v1-reply-wait", "v1-reply-slow", "v1-reply-retry", "v1-reply-hang-late",
               "ui-settings-bottom", "ui-prefs", "ui-models-bottom",
