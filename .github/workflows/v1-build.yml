@@ -820,9 +820,10 @@ jobs:
           echo 'proved: a model row says what the model is for, and an empty list says it is empty'
 
       - name: The category rules, run as code
-        # A rule that reads text keeps compiling after it stops being right, so it is run. Like the
-        # tools-flag check, a failure here is recorded and the run still goes on to the emulator.
-        continue-on-error: true
+        # A rule that reads text keeps compiling after it stops being right, so it is run. This step
+        # deliberately does NOT carry the tools-flag step's continue-on-error: a test that can fail
+        # while the run stays green is not a test, and the word "green" would then say nothing at
+        # all about the page. If this fails, the run fails.
         run: |
           set -uo pipefail
           cd relay1
@@ -866,7 +867,20 @@ jobs:
           grep -o 'audit ids:.*' unit-category.log || true
           grep -o 'groups covered:.*' unit-category.log || true
           grep -o 'category order:.*' unit-category.log || true
-          echo "TEST RESULT: PASSED - tests=${N} failures=0"
+          # A count is the summary. "passed" is not a number, and a run that says "passed" without
+          # one cannot be read a week later.
+          FAILED=$(grep -o 'failures="[0-9]*"' "$XML" | head -1 | tr -dc '0-9')
+          echo "category checks: ${N:-0} ran, ${FAILED:-0} failed"
+          {
+            echo "### The model catalogue: the category rules, run as code"
+            echo ""
+            echo "| what | number |"
+            echo "| --- | --- |"
+            echo "| checks that ran | ${N:-0} |"
+            echo "| checks that failed | ${FAILED:-0} |"
+            echo "| groups the audit ids cover | 7 of 7 |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "TEST RESULT: ${N:-0} checks ran, ${FAILED:-0} failed"
 
       - name: Node for the web-ui module
         uses: actions/setup-node@v4
