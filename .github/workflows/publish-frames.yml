@@ -135,6 +135,9 @@ jobs:
               # names only - the gate is bypassed, so no conversation is on any of them.
               "v1-models-tab2", "ui-models-tab2", "v1-models-add", "ui-models-add",
               "v1-models-add-refresh", "ui-models-add-refresh",
+              # The model chip on the chat screen, and what it opens, before and after its refresh.
+              # Model names and group headings only; the chat has one empty new conversation in it.
+              "v1-chat-chip", "ui-chat-chip", "v1-chat-chip-refresh", "ui-chat-chip-refresh",
               "v1-reply", "v1-reply-error", "v1-reply-tool", "v1-reply-hang",
               "v1-reply-wait", "v1-reply-slow", "v1-reply-retry", "v1-reply-hang-late",
               "ui-settings-bottom", "ui-prefs", "ui-models-bottom",
