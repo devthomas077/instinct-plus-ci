@@ -829,6 +829,25 @@ jobs:
           grep -n 'setting_model_category_other\|setting_models_unavailable' relay1/app/src/main/res/values-ar/strings.xml
           echo 'proved: a model row says what the model is for, and an empty list says it is empty'
 
+      - name: No referral links in the provider catalogue
+        run: |
+          set -e
+          # The upstream app ships its author's referral links inside the provider list: registering
+          # from this app pays him a commission. A personal build has no place for that. Only the
+          # query string that carries the referral goes; the vendor's plain address stays, so the
+          # provider still works and nothing structural changes.
+          echo 'aW1wb3J0IGlvLCBwYXRobGliLCBzeXMKCiMgVGhlIHVwc3RyZWFtIGFwcCBzaGlwcyBpdHMgYXV0aG9yJ3MgcmVmZXJyYWwgbGlua3MgaW5zaWRlIHRoZSBwcm92aWRlciBjYXRhbG9ndWU6IGEgc2lnbi11cCB0aGF0CiMgcGF5cyBoaW0gYSBjb21taXNzaW9uIHdoZW4gc29tZWJvZHkgcmVnaXN0ZXJzIGZyb20gdGhpcyBhcHAuIEEgcGVyc29uYWwgYnVpbGQgaGFzIG5vIHBsYWNlIGZvcgojIHRoYXQsIGFuZCBpdCBpcyBub3QgYSB0cmFuc2xhdGlvbiBxdWVzdGlvbiAtIHRoZSBsaW5rIGdvZXMsIGFuZCB0aGUgdmVuZG9yJ3MgcGxhaW4gYWRkcmVzcyBzdGF5cwojIHNvIHRoZSBwcm92aWRlciBzdGlsbCB3b3Jrcy4KIwojIE9ubHkgdGhlIHF1ZXJ5IHN0cmluZyB0aGF0IGNhcnJpZXMgdGhlIHJlZmVycmFsIGlzIHJlbW92ZWQuIE5vdGhpbmcgc3RydWN0dXJhbCBjaGFuZ2VzOiBhCiMgRGVzY3JpcHRpb25MaW5rIHRoYXQgcG9pbnRlZCBhdCBhIHJlZmVycmFsIG5vdyBwb2ludHMgYXQgdGhlIHNhbWUgc2l0ZSB3aXRob3V0IGl0LgoKcm9vdCA9IHBhdGhsaWIuUGF0aChzeXMuYXJndlsxXSkKRklMRVMgPSBbCiAgICByb290IC8gImFwcC9zcmMvbWFpbi9qYXZhL21lL3JlcmVyZS9yaWtrYWh1Yi9kYXRhL2RhdGFzdG9yZS9EZWZhdWx0UHJvdmlkZXJzLmt0IiwKICAgIHJvb3QgLyAiYXBwL3NyYy9tYWluL2phdmEvbWUvcmVyZXJlL3Jpa2thaHViL2RhdGEvZGF0YXN0b3JlL1JlY29tbWVuZGVkUHJvdmlkZXJzLmt0IiwKXQoKUkVGRVJSQUxTID0gWwogICAgKCJodHRwczovL25hYXBpLmNjL3JlZ2lzdGVyP2FmZj1yaWtrYWh1YiIsICJodHRwczovL25hYXBpLmNjIiksCiAgICAoImh0dHBzOi8vYXBpLm11dGVraS5zaXRlL3JlZ2lzdGVyP2FmZj1SaWtrYWh1YiZwcm9tbz1SaWtrYWh1YiIsICJodHRwczovL2FwaS5tdXRla2kuc2l0ZSIpLAogICAgKCJodHRwczovL2dvLnRvdGVyLm1lL2J1eT9mcm9tPXJpa2thaHViIiwgImh0dHBzOi8vZ28udG90ZXIubWUiKSwKICAgICgiaHR0cHM6Ly9nby50b3Rlci5tZS9yaWtrYWh1Yj9mcm9tPXJpa2thaHViIiwgImh0dHBzOi8vZ28udG90ZXIubWUiKSwKICAgICgiaHR0cHM6Ly9haS5vdGExMjQ1LnRvcC9zaWduLXVwP2FmZj1FU0lGIiwgImh0dHBzOi8vYWkub3RhMTI0NS50b3AiKSwKXQoKdG90YWwgPSAwCmZvciBwYXRoIGluIEZJTEVTOgogICAgcyA9IGlvLm9wZW4ocGF0aCwgZW5jb2Rpbmc9InV0Zi04IikucmVhZCgpCiAgICBuID0gMAogICAgZm9yIG9sZCwgbmV3IGluIFJFRkVSUkFMUzoKICAgICAgICBjID0gcy5jb3VudChvbGQpCiAgICAgICAgaWYgYzoKICAgICAgICAgICAgcHJpbnQoIiVzOiAlcyB4JWQiICUgKHBhdGgubmFtZSwgb2xkLCBjKSkKICAgICAgICAgICAgbiArPSBjCiAgICAgICAgICAgIHMgPSBzLnJlcGxhY2Uob2xkLCBuZXcpCiAgICBpby5vcGVuKHBhdGgsICJ3IiwgZW5jb2Rpbmc9InV0Zi04Iikud3JpdGUocykKICAgIHByaW50KCIlczogJWQgcmVmZXJyYWwgbGlua3MgcmVtb3ZlZCIgJSAocGF0aC5uYW1lLCBuKSkKICAgIHRvdGFsICs9IG4KCnByaW50KCJwYXRjaC1tOiAlZCByZWZlcnJhbCBsaW5rcyByZW1vdmVkIiAlIHRvdGFsKQppZiB0b3RhbCA9PSAwOgogICAgcmFpc2UgU3lzdGVtRXhpdCgicGF0Y2gtbTogbm90aGluZyBtYXRjaGVkLCBzbyB0aGlzIHBhdGNoIGlzIG5vdCBkb2luZyBhbnl0aGluZyIpCg==' | base64 -d > /tmp/patch-m.py
+          python3 -c "import ast;ast.parse(open('/tmp/patch-m.py',encoding='utf-8').read());print('patch-m parses')"
+          python3 /tmp/patch-m.py relay1
+          D=relay1/app/src/main/java/me/rerere/rikkahub/data/datastore/DefaultProviders.kt
+          R=relay1/app/src/main/java/me/rerere/rikkahub/data/datastore/RecommendedProviders.kt
+          for f in "$D" "$R"; do
+            n=$(grep -cE 'aff=|promo=|\?from=' "$f" || true)
+            echo "$f referral links left: $n"
+            test "$n" = "0"
+          done
+          echo 'proved: no referral link is left in the provider catalogue'
+
       - name: Node for the web-ui module
         uses: actions/setup-node@v4
         with:
