@@ -63,3 +63,26 @@ wrong report, or a file someone had to clean up.
     chat or through the worker room. Proof: on 25 Dec five releases in this public repository each
     carried a 70 MB APK asset, downloadable with no token; the `apk-v1.67.16-vc128` asset was removed
     and the release kept.
+    **And it is never a release asset again.** On 25 Dec 2026 every APK asset was removed from this
+    public repository: `apk-v1.67.16-vc128`, `vc127`, `vc126`, `vc125`, `vc124`, `vc123` — six
+    releases, `assets: []` on each, checked through the API and not through the screen. The removal
+    is Edit release, then Remove attached binary, then Update release; the release itself stays.
+    A new APK reaches a phone as a file in the chat or through the worker room, and nowhere else.
+20. **Nothing is pushed without a secret scan of the tree and of the history.** Both, before the
+    push: `rg` over the working tree, then `git log -p --all` over every commit, looking for
+    `x-read-token`, `read_token`, `room_token`, `sk-`, `ghp_`, `github_pat_`, `AKIA`,
+    `BEGIN ... PRIVATE KEY`, `service_role`, `CLOUDFLARE_API_TOKEN`, and a literal `Bearer` longer
+    than 24 characters. A finding is reported by name, file and commit, and is **not deleted**
+    without the owner's word. The report says what the scan covered and what it did not: a branch
+    that was not scanned is named as not scanned, never left to look clean. The scan on 25 Dec
+    found nothing in this repository's tree (285 files) or its history (514 commits); the only
+    match was the guard's own regex in `publish-frames.yml`.
+21. **A build-time token is a token in a file that gets copied.** `-PbridgeToken` becomes
+    `buildConfigField("String", "BRIDGE_TOKEN", ...)` in `app/build.gradle.kts`, so a build given
+    one ships it inside the APK. A release build refuses to be built with a non-empty one: the
+    guard throws at configuration time, and it is present at `26c399c`, `9eacd77` and `cf41108` —
+    the three commits the six deleted APKs came from — which is why none of them carried a token.
+    A build that is not a release and is given one never leaves CI as a file.
+22. **No `set -x` in a CI step.** It prints every line with its arguments, so the first secret that
+    ever lands in that block is printed into a public log. It comes out not because the block is
+    clean today, but because it will not stay clean.
