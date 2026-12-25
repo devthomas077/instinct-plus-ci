@@ -1,0 +1,15 @@
+frames_at_start=0
+boot: sys.boot_completed=1 init.svc.bootanim=stopped after 120ms (1 check(s))
+animations: 0 0 0
+pre-launch dump: rc=0 out=UI hierchary dumped to: /sdcard/u-first-2989-10434.xml bytes=5910
+startup: the app is on the screen after 2s (pid=5798, dump_bytes=0, dump_says=[none])
+anr[drawer]: no block for me.rerere.rikkahub in the trace (5799 lines)
+anr[settings]: no block for me.rerere.rikkahub in the trace (5874 lines)
+anr[prefs]: no block for me.rerere.rikkahub in the trace (5866 lines)
+anr[theme]: no block for me.rerere.rikkahub in the trace (5778 lines)
+anr[models]: no block for me.rerere.rikkahub in the trace (5810 lines)
+anr[provider]: no block for me.rerere.rikkahub in the trace (5810 lines)
+anr[dark]: no block for me.rerere.rikkahub in the trace (5770 lines)
+timing[chat-drawer]: 5302ms from tap[1] 'tap' to 'سجل المحادثات'
+timing[drawer-open]: 5277ms from tap[3] 'tap' to 'سجل المحادثات'
+timing[assistant-settings]: 5258ms from tap[4] 'tap' to 'البحث عن المساعدين'
