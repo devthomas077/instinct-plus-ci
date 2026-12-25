@@ -458,6 +458,8 @@ reach() {                     # reach name tap-text marker dump-to-tap-from
   local name="$1" want="$2" marker="$3" from="$4"
   if grep -qF "$marker" "$from" 2>/dev/null; then
     err "[reach] the marker '$marker' is already on the screen before the tap for $name - it proves nothing, choose a marker that only the destination carries"
+    echo "reach[$name]: every word on the screen it was tapped from, so the next marker can be chosen from it:"
+    texts "$from" 2>/dev/null | sed "s|^|reach[$name]: |" || true
     return 1
   fi
   if ! python3 /tmp/g/tap.py "$from" "$want" "$want" > /tmp/xy 2>/dev/null; then
