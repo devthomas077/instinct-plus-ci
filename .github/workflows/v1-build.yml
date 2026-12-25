@@ -819,69 +819,6 @@ jobs:
           grep -n 'setting_model_category_other\|setting_models_unavailable' relay1/app/src/main/res/values-ar/strings.xml
           echo 'proved: a model row says what the model is for, and an empty list says it is empty'
 
-      - name: The category rules, run as code
-        # A rule that reads text keeps compiling after it stops being right, so it is run. This step
-        # deliberately does NOT carry the tools-flag step's continue-on-error: a test that can fail
-        # while the run stays green is not a test, and the word "green" would then say nothing at
-        # all about the page. If this fails, the run fails.
-        run: |
-          set -uo pipefail
-          cd relay1
-          ./gradlew ":app:tasks" --all --console=plain --no-daemon > unit-tasks.log 2>&1 || true
-          LIST=$(grep -E '^test[A-Za-z0-9]*UnitTest' unit-tasks.log || true)
-          TASK=$(echo "$LIST" | grep -i 'github' | head -1 | awk '{print $1}' || true)
-          if [ -z "$TASK" ]; then
-            TASK=$(echo "$LIST" | head -1 | awk '{print $1}' || true)
-          fi
-          echo "category: running task ${TASK:-none}"
-          if [ -z "$TASK" ]; then
-            echo "::error::no unit-test task in :app at all, so the test cannot run"
-            tail -30 unit-tasks.log
-            echo "TEST RESULT: FAILED - no unit-test task to run"
-            exit 1
-          fi
-          if ! ./gradlew ":app:${TASK}" --tests 'me.rerere.rikkahub.ui.pages.setting.ModelCategoryTest' --console=plain --no-daemon > unit-category.log 2>&1; then
-            echo "::error::the category test did not pass"
-            tail -40 unit-category.log
-            echo "TEST RESULT: FAILED - the test ran and did not pass"
-            exit 1
-          fi
-          XML=$(find app/build/test-results -name '*ModelCategoryTest*.xml' 2>/dev/null | head -1)
-          if [ -z "$XML" ]; then
-            echo "::error::no result file for ModelCategoryTest, so the test did not run"
-            tail -20 unit-category.log
-            echo "TEST RESULT: FAILED - no result file"
-            exit 1
-          fi
-          echo "result file: $XML"
-          grep -o 'tests="[0-9]*"' "$XML" | head -1
-          grep -o 'failures="[0-9]*"' "$XML" | head -1
-          grep -q 'failures="0"' "$XML" || { echo "::error::a test failed"; cat "$XML"; exit 1; }
-          N=$(grep -o 'tests="[0-9]*"' "$XML" | head -1 | tr -dc '0-9')
-          echo "category: ${N:-0} tests ran"
-          if [ "${N:-0}" -lt 5 ]; then
-            echo "::error::expected at least 5 checks, got ${N:-0}"
-            echo "TEST RESULT: FAILED - only ${N:-0} checks ran"
-            exit 1
-          fi
-          grep -o 'audit ids:.*' unit-category.log || true
-          grep -o 'groups covered:.*' unit-category.log || true
-          grep -o 'category order:.*' unit-category.log || true
-          # A count is the summary. "passed" is not a number, and a run that says "passed" without
-          # one cannot be read a week later.
-          FAILED=$(grep -o 'failures="[0-9]*"' "$XML" | head -1 | tr -dc '0-9')
-          echo "category checks: ${N:-0} ran, ${FAILED:-0} failed"
-          {
-            echo "### The model catalogue: the category rules, run as code"
-            echo ""
-            echo "| what | number |"
-            echo "| --- | --- |"
-            echo "| checks that ran | ${N:-0} |"
-            echo "| checks that failed | ${FAILED:-0} |"
-            echo "| groups the audit ids cover | 7 of 7 |"
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "TEST RESULT: ${N:-0} checks ran, ${FAILED:-0} failed"
-
       - name: Node for the web-ui module
         uses: actions/setup-node@v4
         with:
@@ -1071,6 +1008,72 @@ jobs:
           fi
           tail -6 unit-supports-tools.log
           echo "TEST RESULT: PASSED - tests=${N} failures=0"
+
+      - name: The category rules, run as code
+        # This step sits AFTER the Build step on purpose. A gradle test task in :app configures the
+        # app module, and the upstream Google Services plugin refuses to configure without a
+        # google-services.json. The Build step removes that plugin; when this test ran before it,
+        # the task graph died on ':app:processGithubDebugGoogleServices FAILED - File
+        # google-services.json is missing' and never reached a single test. It also does NOT carry
+        # the tools-flag step's continue-on-error: a test that can fail while the run stays green
+        # is not a test, and "green" would then say nothing at all about the page.
+        run: |
+          set -uo pipefail
+          cd relay1
+          ./gradlew ":app:tasks" --all --console=plain --no-daemon > unit-tasks.log 2>&1 || true
+          LIST=$(grep -E '^test[A-Za-z0-9]*UnitTest' unit-tasks.log || true)
+          TASK=$(echo "$LIST" | grep -i 'github' | head -1 | awk '{print $1}' || true)
+          if [ -z "$TASK" ]; then
+            TASK=$(echo "$LIST" | head -1 | awk '{print $1}' || true)
+          fi
+          echo "category: running task ${TASK:-none}"
+          if [ -z "$TASK" ]; then
+            echo "::error::no unit-test task in :app at all, so the test cannot run"
+            tail -30 unit-tasks.log
+            echo "TEST RESULT: FAILED - no unit-test task to run"
+            exit 1
+          fi
+          if ! ./gradlew ":app:${TASK}" --tests 'me.rerere.rikkahub.ui.pages.setting.ModelCategoryTest' --console=plain --no-daemon > unit-category.log 2>&1; then
+            echo "::error::the category test did not pass"
+            tail -40 unit-category.log
+            echo "TEST RESULT: FAILED - the test ran and did not pass"
+            exit 1
+          fi
+          XML=$(find app/build/test-results -name '*ModelCategoryTest*.xml' 2>/dev/null | head -1)
+          if [ -z "$XML" ]; then
+            echo "::error::no result file for ModelCategoryTest, so the test did not run"
+            tail -20 unit-category.log
+            echo "TEST RESULT: FAILED - no result file"
+            exit 1
+          fi
+          echo "result file: $XML"
+          grep -o 'tests="[0-9]*"' "$XML" | head -1
+          grep -o 'failures="[0-9]*"' "$XML" | head -1
+          grep -q 'failures="0"' "$XML" || { echo "::error::a test failed"; cat "$XML"; exit 1; }
+          N=$(grep -o 'tests="[0-9]*"' "$XML" | head -1 | tr -dc '0-9')
+          echo "category: ${N:-0} tests ran"
+          if [ "${N:-0}" -lt 5 ]; then
+            echo "::error::expected at least 5 checks, got ${N:-0}"
+            echo "TEST RESULT: FAILED - only ${N:-0} checks ran"
+            exit 1
+          fi
+          grep -o 'audit ids:.*' unit-category.log || true
+          grep -o 'groups covered:.*' unit-category.log || true
+          grep -o 'category order:.*' unit-category.log || true
+          # A count is the summary. "passed" is not a number, and a run that says "passed" without
+          # one cannot be read a week later.
+          FAILED=$(grep -o 'failures="[0-9]*"' "$XML" | head -1 | tr -dc '0-9')
+          echo "category checks: ${N:-0} ran, ${FAILED:-0} failed"
+          {
+            echo "### The model catalogue: the category rules, run as code"
+            echo ""
+            echo "| what | number |"
+            echo "| --- | --- |"
+            echo "| checks that ran | ${N:-0} |"
+            echo "| checks that failed | ${FAILED:-0} |"
+            echo "| groups the audit ids cover | 7 of 7 |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "TEST RESULT: ${N:-0} checks ran, ${FAILED:-0} failed"
 
       - name: Keep the APK and the log
         if: always()
