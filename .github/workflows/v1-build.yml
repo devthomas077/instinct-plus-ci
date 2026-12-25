@@ -1138,7 +1138,7 @@ jobs:
     if: ${{ inputs.emulator == 'true' && always() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    steps:
+    steps: &emulator_steps
       - uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.ui_audit == 'true' && 'apk-uiaudit' || 'apk-v1' }}
@@ -1204,15 +1204,22 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v1-shots
+          name: v1-shots${{ github.job == 'emulator-retry' && '-retry' || '' }}
           path: shots/**
+      - name: Say which attempt this was
+        if: always()
+        run: |
+          # A pass on the second attempt is not the same fact as a pass on the first, and the job
+          # name alone does not survive into a report. It is written where the run keeps it.
+          echo "attempt: ${{ github.job }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "attempt: ${{ github.job }}"
 
   audit:
     needs: build
     if: ${{ inputs.ui_audit == 'true' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    steps:
+    steps: &audit_steps
       - name: Take the apk this run made
         uses: actions/download-artifact@v4
         with:
@@ -1262,13 +1269,22 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: audit-frames
+          name: audit-frames${{ github.job == 'audit-retry' && '-retry' || '' }}
           path: frames/**
+
+      - name: Say which attempt this was
+        if: always()
+        run: |
+          # A pass on the second attempt is not the same fact as a pass on the first, and the job
+          # name alone does not survive into a report. It is written where the run keeps it.
+          echo "attempt: ${{ github.job }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "attempt: ${{ github.job }}"
 
   # The same photographs, on the architecture the apk is delivered for. The six native libraries
   # this app ships are different files on arm64, so a picture taken on x86_64 is not a picture of
   # what a reader runs. One attempt only: an arm64 runner has no KVM, and a night spent on an
   # emulator that cannot boot proves nothing.
+
   audit-arm64:
     needs: build
     if: ${{ inputs.ui_audit == 'true' && inputs.arm64 == 'true' && needs.build.result == 'success' }}
@@ -1328,3 +1344,24 @@ jobs:
         with:
           name: audit-frames-arm64
           path: frames/**
+
+  # Main's decision, 25 Dec 04:44. The emulator on this runner is flaky, not broken: runs 60 and 62
+  # ran the same steps for the same ~470 seconds on the same tree and ended opposite ways. A second
+  # attempt is allowed for the x86_64 path only, and it is recorded - the job is named -retry, its
+  # artifact is named -retry, and it writes "attempt: audit-retry" into the summary - so a pass here
+  # is reported as a pass on the second attempt, never as a plain pass. arm64 gets one attempt,
+  # because there it is the architecture that is unproven, not the runner around it. If both
+  # attempts fail the verdict is "not proven" and it closes; there is no third.
+  audit-retry:
+    needs: [build, audit]
+    if: ${{ failure() && needs.build.result == 'success' && needs.audit.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps: *audit_steps
+
+  emulator-retry:
+    needs: [build, emulator]
+    if: ${{ failure() && needs.build.result == 'success' && needs.emulator.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps: *emulator_steps
