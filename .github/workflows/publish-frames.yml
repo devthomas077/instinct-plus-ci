@@ -122,6 +122,10 @@ jobs:
               # real conversation, a name or a token: the gate is bypassed and the provider answers
               # from inside the app.
               "v1-settings-bottom", "v1-prefs", "v1-models-bottom",
+              # The provider catalogue: the top of the list, and one provider's own page. Added when
+              # the audit reached them and their text was read first - provider names, an endpoint
+              # and a model count, with the gate bypassed so no conversation is on either screen.
+              "v1-models-top", "ui-models-top", "v1-provider", "ui-provider",
               "v1-reply", "v1-reply-error", "v1-reply-tool", "v1-reply-hang",
               "v1-reply-wait", "v1-reply-slow", "v1-reply-retry", "v1-reply-hang-late",
               "ui-settings-bottom", "ui-prefs", "ui-models-bottom",
