@@ -33,3 +33,20 @@ Every row says the name, the category **as a meaning**, and what the size means 
   carries no `continue-on-error`. A test that can fail while the run stays green is not a test.
 - Both `SupportsToolsTest` and `ModelCategoryTest` now run there. Run #65 is the first run where
   either of them can actually run at all.
+
+## B4. The emulator on ubuntu-latest is flaky, and that makes the proof flaky (25 Dec 04:44)
+- Runs 57-62 are the v1-build runs that had an `audit` job. **4 succeeded, 2 failed: 4 of 6.**
+- The two failures, **#61 and #62, ran the same tree** (`4d4ff654`) as the green #60, in ~467s and
+  ~475s. Nothing in the x86_64 path changed between them: that commit added 64 lines to the
+  workflow for arm64 and removed none.
+- Both failed on `[reply-hang] the screen did not change from the one before it` - a stability
+  frame compared against the frame it is supposed to match. Fixed by giving the script a
+  stability-frame mode (commit `9298f50b2a`): a frame that says "the same screen, later" is
+  compared for sameness on the dump, with the status bar left out.
+- **arm64: two attempts, not one.** #61 was an audit run, not a plain build as an earlier note
+  said. Both died in 18s at `Configure emulator` -> `Terminate Emulator` with zero frames.
+  Verdict: **not proven on arm64, needs the phone.**
+- Decision (main, 04:44): one retry for the x86_64 audit and emulator jobs, recorded in the job
+  name, the artifact name and the step summary; arm64 keeps one attempt; two failures close it.
+- **Still open:** 4 of 6 is not a rate anyone can call proof. If the audit job fails this often,
+  every green is a coin that happened to land, and the number has to be reported with the pass.
