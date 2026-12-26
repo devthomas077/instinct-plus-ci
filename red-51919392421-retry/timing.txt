@@ -1,0 +1,202 @@
+frames_at_start=0
+boot: sys.boot_completed=1 init.svc.bootanim=stopped after 90ms (1 check(s))
+animations: 0 0 0
+pre-launch dump: rc=0 out=UI hierchary dumped to: /sdcard/u-first-2998-8806.xml bytes=5910
+dumpguard[startup]: attempt=1 device_bytes=14486 copy_bytes=14486
+startup: the app is on the screen after 2s (pid=6157, dump_bytes=14486, dump_says=[none])
+probe[services]: null
+probe[accessibility]:     IdOfLastServiceToMagnify=-1
+probe[accessibility]:      attributes:{id=0, touchExplorationEnabled=false, serviceHandlesDoubleTap=false, requestMultiFingerGestures=false, requestTwoFingerPassthrough=false, sendMotionEventsEnabledfalse, displayMagnificationEnabled=false, autoclickEnabled=false, nonInteractiveUiTimeout=0, interactiveUiTimeout=0, installedServiceCount=4, magnificationModes={0=1}, magnificationCapabilities=3, audioDescriptionByDefaultEnabled=false, magnificationFollowTypingEnabled=true}
+probe[accessibility]:      Bound services:{}
+probe[accessibility]:      Enabled services:{}
+probe[accessibility]:      Binding services:{}
+probe[accessibility]:      Crashed services:{}
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=true isReadyForDisplay()=true mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[secure]:       secure=false
+probe[secure]:         mSimSecure=false
+probe[compressed]: out=UI hierchary dumped to: /sdcard/u-probe-2998-1386.xml bytes=13813
+probe[plain]: out=UI hierchary dumped to: /sdcard/u-probe2-2998-30638.xml bytes=14486
+dumpguard[instrument]: attempt=1 device_bytes=14486 copy_bytes=14486
+instrument: ready=1 after=3s cap=90s tries=1 bytes=14486 last_out=[none]
+dumpguard[open]: attempt=1 device_bytes=14486 copy_bytes=14486
+texts[open]: قائمة المحادثات | دردشة جديدة | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة مع الذكاء الاصطناعي | موديل الدردشة: audit-1 | A | audit-1 | خيارات إضافية | إرسال
+dumpguard[before-1]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[after-1]: attempt=1 device_bytes=17835 copy_bytes=17835
+tapcheck[1]: label='drawer' at 284 56 before=377fcb07 after=b8588846 changed=yes
+dumpguard[drawer]: attempt=1 device_bytes=17835 copy_bytes=17835
+texts[drawer]: إغلاق قائمة التنقل | تعديل | المستخدم | تعديل | صباح الخير👋 | سجل المحادثات | البحث في الدردشات | إنشاء الوسائط | مترجم الذكاء الاصطناعي | محادثة | جديد | ترتيب المحادثات | لا توجد محادثات | المساعد الافتراضي | إعدادات المساعد | المفضلة | الإحصائيات | الإعدادات
+dumpguard[before-2]: attempt=1 device_bytes=17835 copy_bytes=17835
+dumpguard[after-2]: attempt=1 device_bytes=15984 copy_bytes=15984
+tapcheck[2]: label='settings' at 60 608 before=b8588846 after=02ca68f9 changed=yes
+dumpguard[settings]: attempt=1 device_bytes=15984 copy_bytes=15984
+texts[settings]: الإشعارات | اسمح بالإشعارات لرؤية تقدم المهام في الخلفية مثل توليد الذكاء الاصطناعي وخادم الويب | الإعدادات العامة | وضع الألوان | النظام | فاتح | داكن | التفضيلات | المظهر والإشعارات وواجهة المستخدم والإعدادات العامة | المساعد | إعداد مساعدين مخصصين (وكلاء) | الإضافات | رجوع | الإعدادات
+dumpguard[settings-bottom]: attempt=1 device_bytes=18709 copy_bytes=18709
+texts[settings-bottom]: وضع الألوان | النظام | فاتح | داكن | التفضيلات | المظهر والإشعارات وواجهة المستخدم والإعدادات العامة | المساعد | إعداد مساعدين مخصصين (وكلاء) | الإضافات | إدارة حقن المطالبات والمهارات والمزيد | النماذج والخدمات | لينك الغرفة | غيّر لينك الغرفة اللي التطبيق بيتصل بيه | النموذج والمطالبة الافتراضيان | تعيين النماذج الافتراضية لكل ميزة | المزوّدون | تكوين مزوّدي الذكاء الاصطناعي | رجوع | الإعدادات
+dumpguard[before-3]: attempt=1 device_bytes=18709 copy_bytes=18709
+dumpguard[after-3]: attempt=1 device_bytes=12815 copy_bytes=12815
+tapcheck[3]: label='prefs' at 202 154 before=23b5a26b after=8bfecbfd changed=yes
+dumpguard[prefs]: attempt=1 device_bytes=12815 copy_bytes=12815
+texts[prefs]: المظهر | الألوان الديناميكية، السمة، وضع AMOLED الداكن | الإشعارات | تنبيهات التحديث، إشعارات توليد الرسائل، النافذة العائمة في الخلفية | عام | سلوك التفاعل، التمرير، إعدادات الإدخال | تفضيلات واجهة المستخدم | عرض الرسائل، الخطوط، كتل التعليمات البرمجية | الشبكة | إعدادات User-Agent وطلبات الشبكة | رجوع | التفضيلات
+dumpguard[before-4]: attempt=1 device_bytes=12815 copy_bytes=12815
+dumpguard[after-4]: attempt=1 device_bytes=11042 copy_bytes=11042
+tapcheck[4]: label='theme' at 213 176 before=8bfecbfd after=9ca85594 changed=yes
+dumpguard[theme]: attempt=1 device_bytes=11042 copy_bytes=11042
+texts[theme]: الألوان الديناميكية | توليد ألوان سمة التطبيق ديناميكيًا من خلفية الشاشة | السمة | تخصيص نظام ألوان التطبيق | الوضع الداكن AMOLED | استخدام خلفية سوداء نقية في السمة الداكنة، مناسب لشاشات AMOLED | رجوع | المظهر
+dumpguard[before-5]: attempt=1 device_bytes=18709 copy_bytes=18709
+dumpguard[after-5]: attempt=1 device_bytes=18708 copy_bytes=18708
+tapcheck[5]: label='darkmode' at 70 92 before=23b5a26b after=18c52cc0 changed=yes
+dumpguard[before-6]: attempt=1 device_bytes=18708 copy_bytes=18708
+dumpguard[after-6]: attempt=1 device_bytes=28395 copy_bytes=28395
+tapcheck[6]: label='models' at 153 614 before=18c52cc0 after=b78fbe32 changed=yes
+dumpguard[models]: attempt=1 device_bytes=28395 copy_bytes=28395
+texts[models]: البحث عن المزوّدين | OpenAI | OpenAI | مفعّل | ٠ نماذج | خيارات إضافية | Gemini | Gemini | مفعّل | ٠ نماذج | خيارات إضافية | A | APIMart | مفعّل | ٠ نماذج | خيارات إضافية | SiliconFlow | SiliconFlow | مفعّل | ٠ نماذج | خيارات إضافية | DeepSeek | DeepSeek | مفعّل | ٠ نماذج | خيارات إضافية | Moonshot | رجوع | المزوّدون الموصى بهم | إضافة | المزوّدون
+dumpguard[models-bottom]: attempt=1 device_bytes=31665 copy_bytes=31665
+texts[models-bottom]: البحث عن المزوّدين | SiliconFlow | SiliconFlow | مفعّل | ٠ نماذج | خيارات إضافية | DeepSeek | DeepSeek | مفعّل | ٠ نماذج | خيارات إضافية | Moonshot | Moonshot | مفعّل | ٠ نماذج | خيارات إضافية | OpenRouter | OpenRouter | مفعّل | ٠ نماذج | خيارات إضافية | Vercel AI Gateway | Vercel AI Gateway | مفعّل | ٠ نماذج | خيارات إضافية | A | Alibaba Cloud | مفعّل | ٠ نماذج | خيارات إضافية | رجوع | المزوّدون | المزوّدون الموصى بهم | إضافة
+dumpguard[models-top]: attempt=1 device_bytes=31665 copy_bytes=31665
+dumpguard[models-top]: attempt=1 device_bytes=28395 copy_bytes=28395
+dumpguard[models-top]: attempt=1 device_bytes=28395 copy_bytes=28395
+texts[models-top]: البحث عن المزوّدين | OpenAI | OpenAI | مفعّل | ٠ نماذج | خيارات إضافية | Gemini | Gemini | مفعّل | ٠ نماذج | خيارات إضافية | A | APIMart | مفعّل | ٠ نماذج | خيارات إضافية | SiliconFlow | SiliconFlow | مفعّل | ٠ نماذج | خيارات إضافية | DeepSeek | DeepSeek | مفعّل | ٠ نماذج | خيارات إضافية | Moonshot | رجوع | المزوّدون الموصى بهم | إضافة | المزوّدون
+dumpguard[before-7]: attempt=1 device_bytes=28395 copy_bytes=28395
+dumpguard[after-7]: attempt=1 device_bytes=21841 copy_bytes=21841
+tapcheck[7]: label='provider' at 268 260 before=b78fbe32 after=438beffb changed=yes
+dumpguard[provider]: attempt=1 device_bytes=21841 copy_bytes=21841
+texts[provider]: التكوين | النماذج | إعدادات متقدمة | تفعيل | الاسم | OpenAI | مفتاح API | عنوان URL الأساسي لـ API | https://audit.local | إعادة التعيين إلى الافتراضي | مسار API | حفظ | حفظ | رجوع | OpenAI | OpenAI
+dumpguard[before-8]: attempt=1 device_bytes=21841 copy_bytes=21841
+dumpguard[after-8]: attempt=1 device_bytes=13460 copy_bytes=13460
+tapcheck[8]: label='tap' at 164 116 before=438beffb after=00c8e448 changed=yes
+dumpguard[models-tab]: attempt=1 device_bytes=13460 copy_bytes=13460
+texts[models-tab]: التكوين | النماذج | إعدادات متقدمة | لا توجد نماذج | انقر على الزر أدناه لإضافة نماذج | إضافة نموذج | إضافة نموذج جديد | رجوع | OpenAI | OpenAI
+dumpguard[models-tab]: attempt=1 device_bytes=13460 copy_bytes=13460
+dumpguard[before-9]: attempt=1 device_bytes=13460 copy_bytes=13460
+dumpguard[after-9]: attempt=1 device_bytes=11443 copy_bytes=11443
+tapcheck[9]: label='tap' at 65 116 before=00c8e448 after=0a7b8159 changed=yes
+dumpguard[advanced-tab]: attempt=1 device_bytes=11443 copy_bytes=11443
+texts[advanced-tab]: التكوين | النماذج | إعدادات متقدمة | ترويسات مخصصة | إضافة ترويسة | رجوع | OpenAI | OpenAI
+dumpguard[advanced-tab]: attempt=1 device_bytes=11443 copy_bytes=11443
+dumpguard[before-10]: attempt=1 device_bytes=11443 copy_bytes=11443
+dumpguard[after-10]: attempt=1 device_bytes=13460 copy_bytes=13460
+tapcheck[10]: label='tap' at 192 116 before=0a7b8159 after=00c8e448 changed=yes
+dumpguard[models-tab2]: attempt=1 device_bytes=13460 copy_bytes=13460
+texts[models-tab2]: التكوين | النماذج | إعدادات متقدمة | لا توجد نماذج | انقر على الزر أدناه لإضافة نماذج | إضافة نموذج | إضافة نموذج جديد | رجوع | OpenAI | OpenAI
+dumpguard[models-tab2]: attempt=1 device_bytes=13460 copy_bytes=13460
+dumpguard[before-11]: attempt=1 device_bytes=13460 copy_bytes=13460
+dumpguard[after-11]: attempt=1 device_bytes=13460 copy_bytes=13460
+tapcheck[11]: label='tap' at 160 462 before=00c8e448 after=00c8e448 changed=no
+dumpguard[settle]: attempt=1 device_bytes=13460 copy_bytes=13460
+dumpguard[settle]: attempt=1 device_bytes=13460 copy_bytes=13460
+settle[models-add]: 10296 ms
+dumpguard[models-add]: attempt=1 device_bytes=13460 copy_bytes=13460
+texts[models-add]: التكوين | النماذج | إعدادات متقدمة | لا توجد نماذج | انقر على الزر أدناه لإضافة نماذج | إضافة نموذج | إضافة نموذج جديد | رجوع | OpenAI | OpenAI
+anr[models-add]: no block for me.rerere.rikkahub in the trace (5806 lines)
+dumpguard[models-add]: attempt=1 device_bytes=13460 copy_bytes=13460
+dumpguard[dark]: attempt=1 device_bytes=14486 copy_bytes=14486
+state=dark expect_skipped - its words are another screen's words, so the word cannot prove it (dark: the palette is the difference, and settings-dark proves the choice)
+texts[dark]: قائمة المحادثات | دردشة جديدة | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة مع الذكاء الاصطناعي | موديل الدردشة: audit-1 | A | audit-1 | خيارات إضافية | إرسال
+dumpguard[before-12]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[after-12]: attempt=1 device_bytes=17835 copy_bytes=17835
+tapcheck[12]: label='tap' at 284 56 before=377fcb07 after=b8588846 changed=yes
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=17835 copy_bytes=17835
+timing[chat-drawer]: 5346ms from tap[12] 'tap' to 'سجل المحادثات'
+dumpguard[before-13]: attempt=1 device_bytes=17835 copy_bytes=17835
+dumpguard[after-13]: attempt=1 device_bytes=14486 copy_bytes=14486
+tapcheck[13]: label='tap' at 10 320 before=b8588846 after=377fcb07 changed=yes
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[home]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[drawer-open]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[before-14]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[after-14]: attempt=1 device_bytes=17835 copy_bytes=17835
+tapcheck[14]: label='tap' at 284 56 before=377fcb07 after=b8588846 changed=yes
+dumpguard[wait-drawer-open]: attempt=1 device_bytes=17835 copy_bytes=17835
+timing[drawer-open]: 5476ms from tap[14] 'tap' to 'سجل المحادثات'
+dumpguard[before-15]: attempt=1 device_bytes=17835 copy_bytes=17835
+dumpguard[after-15]: attempt=1 device_bytes=11832 copy_bytes=11832
+tapcheck[15]: label='tap' at 280 608 before=b8588846 after=be0aadd8 changed=yes
+dumpguard[wait-assistant-settings]: attempt=1 device_bytes=11832 copy_bytes=11832
+timing[assistant-settings]: 5303ms from tap[15] 'tap' to 'البحث عن المساعدين'
+dumpguard[home]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[drawer-open]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[before-16]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[after-16]: attempt=1 device_bytes=17835 copy_bytes=17835
+tapcheck[16]: label='tap' at 284 56 before=377fcb07 after=b8588846 changed=yes
+dumpguard[wait-drawer-open]: attempt=1 device_bytes=17835 copy_bytes=17835
+timing[drawer-open]: 5321ms from tap[16] 'tap' to 'سجل المحادثات'
+dumpguard[before-17]: attempt=1 device_bytes=17835 copy_bytes=17835
+dumpguard[after-17]: attempt=1 device_bytes=3066 copy_bytes=3066
+tapcheck[17]: label='tap' at 56 282 before=b8588846 after=448379b8 changed=yes
+dumpguard[learn-sort-order]: attempt=1 device_bytes=3066 copy_bytes=3066
+dumpguard[sort-order]: attempt=1 device_bytes=3066 copy_bytes=3066
+state=sort-order expect_missing - no expected word for this state, so nothing checked it
+texts[sort-order]: حسب آخر تحديث | حسب تاريخ الإنشاء
+dumpguard[after-visits]: attempt=1 device_bytes=17835 copy_bytes=17835
+dumpguard[chat]: attempt=1 device_bytes=14486 copy_bytes=14486
+probe[chat-chip]: spoken='موديل الدردشة: audit-1'
+probe[chat-chip]: spoken_attr=content-desc
+probe[chat-chip]: tap 251 604
+probe[chat-chip]: measured=ancestor
+probe[chat-chip]: target 98x48 px at density 160 = 98.0 x 48.0 dp
+probe[chat-chip]: arabic=yes
+probe[chat-chip]: placeholder=no
+probe[chat-chip]: verdict=pass
+dumpguard[before-18]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[after-18]: attempt=1 device_bytes=17835 copy_bytes=17835
+tapcheck[18]: label='chat chip' at 284 56 before=377fcb07 after=b8588846 changed=yes
+dumpguard[settle]: attempt=1 device_bytes=17835 copy_bytes=17835
+dumpguard[settle]: attempt=1 device_bytes=17835 copy_bytes=17835
+settle[chat-chip]: 10290 ms
+dumpguard[chat-chip]: attempt=1 device_bytes=17835 copy_bytes=17835
+state=chat-chip expect_missing - no expected word for this state, so nothing checked it
+texts[chat-chip]: إغلاق قائمة التنقل | تعديل | المستخدم | تعديل | صباح الخير👋 | سجل المحادثات | البحث في الدردشات | إنشاء الوسائط | مترجم الذكاء الاصطناعي | محادثة | جديد | ترتيب المحادثات | لا توجد محادثات | المساعد الافتراضي | إعدادات المساعد | المفضلة | الإحصائيات | الإعدادات
+dumpguard[chat-chip]: attempt=1 device_bytes=17835 copy_bytes=17835
+dumpguard[before-19]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[after-19]: attempt=1 device_bytes=17835 copy_bytes=17835
+tapcheck[19]: label='reply input' at 284 56 before=377fcb07 after=b8588846 changed=yes
+dumpguard[reply-before-typing]: attempt=1 device_bytes=17835 copy_bytes=17835
