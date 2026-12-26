@@ -211,6 +211,7 @@ jobs:
           python3 patches/patch-j.py relay1
           python3 patches/patch-themes.py relay1
           python3 patches/patch-skills.py relay1
+          python3 patches/patch-fallback.py relay1
 
       # The counter runs last on purpose: it has to read the tree every patch has finished with.
       # It prints how much it read and fails if it read nothing, because a check that counted
