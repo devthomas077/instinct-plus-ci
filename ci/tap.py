@@ -16,6 +16,7 @@ def centre(r):
     return ((r[0] + r[2]) // 2, (r[1] + r[3]) // 2)
 
 nodes = []
+CLASS_BY_BOUNDS = {}
 try:
     tree = ET.parse(path)
 except Exception:
@@ -42,6 +43,7 @@ for n in tree.iter("node"):
         sys.stderr.write("off_screen: %r %r bounds=%s centre=%d,%d outside %dx%d - needs scroll\n"
                          % (t, d, n.get("bounds") or "", c[0], c[1], W, H))
         continue
+    CLASS_BY_BOUNDS[str(r)] = n.get("class") or ""
     nodes.append((t, d, r, (n.get("clickable") or "") == "true", c))
 
 def holds(r, c):
@@ -74,14 +76,33 @@ def answer(r, clk, c):
         return c
     return slide(r, c) or c
 
+# Which node answered, and on what rule. A point on its own cannot be argued with: run #118
+# reported "requested=(190,56) resolved=(280,608)" and the only honest reading of that line was a
+# guess, because nothing said what had been matched or how. The identity goes to a side file so a
+# caller that parses stdout for "x y" is not disturbed, and the audit prints it beside the refusal.
+def identify(pat, how, t, d, r, clk, c, hits, x, y):
+    try:
+        with open("/tmp/xy-info", "w", encoding="utf-8") as f:
+            f.write("rule=%s pattern=%r text=%r desc=%r bounds=%s class=%s clickable=%s "
+                    "candidates=%d point=%d,%d\n"
+                    % (how, pat, t, d, r, CLASS_BY_BOUNDS.get(str(r), ""), clk, hits, x, y))
+    except Exception:
+        pass
+
 for pat in pats:
     low = pat.lower()
-    for t, d, r, clk, c in nodes:
-        if low == t.lower() or low == d.lower():
-            x, y = answer(r, clk, c)
-            print("%d %d" % (x, y)); sys.exit(0)
-    for t, d, r, clk, c in nodes:
-        if low in t.lower() or low in d.lower():
-            x, y = answer(r, clk, c)
-            print("%d %d" % (x, y)); sys.exit(0)
+    exact = [(t, d, r, clk, c) for t, d, r, clk, c in nodes
+             if low == t.lower() or low == d.lower()]
+    if exact:
+        t, d, r, clk, c = exact[0]
+        x, y = answer(r, clk, c)
+        identify(pat, "exact", t, d, r, clk, c, len(exact), x, y)
+        print("%d %d" % (x, y)); sys.exit(0)
+    loose = [(t, d, r, clk, c) for t, d, r, clk, c in nodes
+             if low in t.lower() or low in d.lower()]
+    if loose:
+        t, d, r, clk, c = loose[0]
+        x, y = answer(r, clk, c)
+        identify(pat, "contains", t, d, r, clk, c, len(loose), x, y)
+        print("%d %d" % (x, y)); sys.exit(0)
 sys.exit(1)
