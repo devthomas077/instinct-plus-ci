@@ -277,6 +277,13 @@ LAST_PNG=""
 LAST_CONTENT=""
 LAST_NAME=""
 R_NOOP=0
+# A tap whose point could not be classified is still taken - main's decision, 26 Dec: refusing it
+# stopped four destinations before they were photographed, and a photograph of the wrong screen is
+# evidence while a missing photograph is nothing. The frame is recorded unclassified and it is not
+# counted as a verified frame.
+UNCLASSIFIED_TAPS=0
+UNCLASSIFIED_LABELS=""
+TAP_UNCLASS=0
 SKIPPED=0
 APP_DEFECTS=0
 AUDIT_DEFECTS=0
@@ -631,14 +638,16 @@ resolve_tap() {               # resolve_tap dump pattern...
       AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
       echo "defect[tap:$LAST_PATS]: audit - the point $xy is on the empty screen ($under), not on a control, so this tap was not taken" >> frames/summary.txt
       return 1 ;;
-    "")
+    ""|*)
+      # Not refused. The tap is taken, the frame is photographed, and both the tap and the frame are
+      # recorded as unclassified: a refusal here stopped four destinations before they were
+      # photographed, and a frame nobody can classify is still a photograph, while a frame that was
+      # never taken is not.
       AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
-      echo "defect[tap:$LAST_PATS]: audit - bounds.py answered nothing for the point $xy in $LAST_DUMP, so the audit cannot say what is under it and the tap was not taken (an empty answer is not 'nothing there': it is 'the classifier could not read this point')" >> frames/summary.txt
-      return 1 ;;
-    *)
-      AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
-      echo "defect[tap:$LAST_PATS]: audit - the point $xy could not be classified against $LAST_DUMP ($under), so this tap was not taken" >> frames/summary.txt
-      return 1 ;;
+      TAP_UNCLASS=1
+      echo "defect[tap:$LAST_PATS]: audit - bounds.py could not classify the point $xy in $LAST_DUMP (answer='${under}'), so the tap was taken unclassified and the frame it reaches is unverified" >> frames/summary.txt
+      echo "$xy"
+      return 0 ;;
   esac
   echo "$xy"
 }
@@ -717,6 +726,12 @@ tap_at() {                    # tap_at X Y label
   local before_md5 after_md5
   before_md5=$(md5sum "frames/ui-before-$STEP_N.xml" 2>/dev/null | cut -d' ' -f1)
   echo "tap[$STEP_N] $label at $x $y | ${info:-no target info}"
+  if [ "${TAP_UNCLASS:-0}" = "1" ]; then
+    UNCLASSIFIED_TAPS=$((UNCLASSIFIED_TAPS + 1))
+    UNCLASSIFIED_LABELS="$UNCLASSIFIED_LABELS $label"
+    echo "unclassified[$STEP_N]: $label at $x $y - taken, photographed, and not counted as a verified frame" | tee -a frames/summary.txt
+    TAP_UNCLASS=0
+  fi
   adbq shell input tap "$x" "$y"
   sleep 1
   fresh_dump "after-$STEP_N" >/dev/null 2>&1 || true
@@ -1579,7 +1594,34 @@ for f in frames/v1-*.png; do
   b=$(basename "$f" .png); b=${b#v1-}
   if [ -s "frames/ui-$b.xml" ]; then CAP_VERIFIED=$((CAP_VERIFIED + 1)); else CAP_UNVERIFIED=$((CAP_UNVERIFIED + 1)); fi
 done
+# Two frames with the same tree are one screen, whichever two they are - not only neighbours. Run #108
+# counted two noops while three reply frames shared one dump, because the pair was only ever compared
+# with the frame immediately before it. The theme pair is the one exception: the tree carries no
+# colour, so open/dark and drawer/chat-drawer are the same tree on purpose and are not duplicates.
+NOOP_DUP=0
+declare -A _seen_tree=()
+for _f in $(ls frames/v1-*.png 2>/dev/null | sed 's|frames/v1-||; s|\.png$||' | sort); do
+  _d="frames/ui-$_f.xml"
+  [ -s "$_d" ] || continue
+  _h=$(md5sum "$_d" | cut -d' ' -f1)
+  if [ -n "${_seen_tree[$_h]:-}" ]; then
+    _a="${_seen_tree[$_h]}"
+    case "$_a-$_f" in
+      open-dark|dark-open|drawer-chat-drawer|chat-drawer-drawer) : ;;
+      *)
+        NOOP_DUP=$((NOOP_DUP + 1))
+        echo "noop_pair[$_f]: its dump is byte-identical to $_a - the same screen under two names" | tee -a frames/summary.txt
+        ;;
+    esac
+  else
+    _seen_tree[$_h]="$_f"
+  fi
+done
+R_NOOP=$((R_NOOP + NOOP_DUP))
 DPNG=$(md5sum frames/v1-*.png 2>/dev/null | cut -d' ' -f1 | sort -u | wc -l)
+# A frame reached by an unclassified tap is not a verified frame, whatever its dump says.
+CAP_VERIFIED=$((CAP_VERIFIED - UNCLASSIFIED_TAPS))
+[ "$CAP_VERIFIED" -lt 0 ] && CAP_VERIFIED=0
 DDUMP=$(md5sum frames/ui-*.xml 2>/dev/null | cut -d' ' -f1 | sort -u | wc -l)
 DUPS=$(md5sum frames/v1-*.png 2>/dev/null | sort | awk '{if ($1==h) printf "%s = %s\n", pf, $2; h=$1; pf=$2}')
 echo "FATAL EXCEPTION=$FATAL" | tee -a frames/summary.txt
@@ -1638,6 +1680,7 @@ echo "rejected=package_mismatch:$R_PKG,zero_byte:$R_ZERO,png_header:$R_HDR,dump_
 # A state that was photographed and never checked against a word is not a verified frame and not a
 # failure either. It is its own number, and its name says so: captured_unasserted.
 echo "frames_kept_at_marker=$KEPT frames_shot_here=$SHOT captured_unasserted=$NOEXPECT states_expect_skipped=$SKIPPED" | tee -a frames/summary.txt
+echo "unclassified=$UNCLASSIFIED_TAPS:$UNCLASSIFIED_LABELS" | tee -a frames/summary.txt
 # Two numbers, never one: a defect in the app is work for the app, a defect in the audit is work here,
 # and a report that adds them together hides which one the user is waiting on.
 echo "app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS states_not_reached=$STATE_NOT_REACHED" | tee -a frames/summary.txt
