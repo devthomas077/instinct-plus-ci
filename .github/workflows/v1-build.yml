@@ -311,12 +311,10 @@ jobs:
               "            // the answer: ten silent minutes is a dead connection they feel as nothing\n"
               "            // happening at all.\n"
               "            .readTimeout(90, TimeUnit.SECONDS)\n"
-              // The stall bound alone leaves the total open: a stream that keeps dribbling one
-              // byte at a time never trips readTimeout and never ends, and the screen sits there
-              // for as long as the server keeps it open. Five minutes is longer than any answer a
-              // person reads and shorter than a hang, and it is far wider than the 12s bound on the
-              // first token, so the two do not fight: the first token answers or gives the turn away,
-              // and the total only catches what neither of those ended.
+              "            // The stall bound alone leaves the total open: a stream that keeps dribbling\n"
+              "            // one byte at a time never trips readTimeout and never ends. Five minutes is\n"
+              "            // longer than any answer a person reads and shorter than a hang, and it is far\n"
+              "            // wider than the 12s bound on the first token, so the two do not fight.\n"
               "            .callTimeout(300, TimeUnit.SECONDS)\n",
               "provider client readTimeout and callTimeout")
 
