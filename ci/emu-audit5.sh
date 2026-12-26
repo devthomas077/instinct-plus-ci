@@ -472,9 +472,12 @@ PYCONTENT
         # Both files: summary.txt is the report, timing.txt is the file that has always survived the
         # publish guard. The answer is the same line in two places rather than one place that might
         # be dropped.
+        # The answer goes to the log too, not only into the two files: the artifact needs a token
+        # and the log does not, and a fact that needs a token is a fact you do not have when you need
+        # it. An ANR is printed whether the run ends green or red - a hanging app is a defect either way.
         python3 /tmp/g/anr.py "frames/anr-$name.txt" "$name" "$PKG" 2>/dev/null \
-          | tee -a frames/summary.txt >> frames/timing.txt \
-          || echo "anr[$name]: the trace could not be read" >> frames/summary.txt
+          | tee -a frames/summary.txt | tee -a frames/timing.txt \
+          || echo "anr[$name]: the trace could not be read" | tee -a frames/summary.txt
       else
         echo "anr[$name]: no trace was written" >> frames/summary.txt
       fi
@@ -627,6 +630,10 @@ resolve_tap() {               # resolve_tap dump pattern...
     empty*)
       AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
       echo "defect[tap:$LAST_PATS]: audit - the point $xy is on the empty screen ($under), not on a control, so this tap was not taken" >> frames/summary.txt
+      return 1 ;;
+    "")
+      AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
+      echo "defect[tap:$LAST_PATS]: audit - bounds.py answered nothing for the point $xy in $LAST_DUMP, so the audit cannot say what is under it and the tap was not taken (an empty answer is not 'nothing there': it is 'the classifier could not read this point')" >> frames/summary.txt
       return 1 ;;
     *)
       AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
@@ -940,7 +947,11 @@ if resolve_tap frames/ui-models-tab2.xml "إضافة نموذج جديد" "add a
     echo "probe[models-add-refresh]: no refresh control on this screen - nothing to tap"
   fi
 else
-  err "[probe] the button 'إضافة نموذج جديد' is not on the models tab"
+  # The button was on the screen in #107 and this line still said "is not on the models tab": the
+  # words were there at [62,582][162,602] and it was the point that could not be taken. A message that
+  # names the wrong cause sends the next run looking in the wrong place, so the screen is printed
+  # beside it and the reader can see which of the two it was.
+  err "[probe] the models tab has no point that could be tapped for 'إضافة نموذج جديد' - the words may be on the screen and the tap refused (see defect[tap:...] in summary.txt), or the button may be absent; the screen carries: $(texts frames/ui-models-tab2.xml 2>/dev/null | tr '\n' '|' | head -c 400)"
 fi
 adbq shell input keyevent 4
 sleep 3
