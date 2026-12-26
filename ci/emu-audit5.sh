@@ -690,7 +690,9 @@ tap_at() {                    # tap_at X Y label
       if [ -n "$nx" ] && [ -n "$ny" ]; then
         d2=$(( (nx - x) * (nx - x) + (ny - y) * (ny - y) ))
         if [ "$d2" -gt 6400 ]; then
-          err "[tap] $label: the point moved from $x $y to $nx $ny, more than 80 px, so the screen in front is not the one this tap was aimed at; it was not taken"
+          # The numbers are the message. "the point moved" without them reads as another mystery
+          # failure, and a failure nobody can name gets re-run instead of fixed.
+          err "[tap] $label: requested=($x,$y) resolved=($nx,$ny) distance=$(awk -v a="$d2" 'BEGIN{printf "%.0f", sqrt(a)}')px - the target moved or is not on this screen any more, so this tap was not taken"
           return 1
         fi
         x=$nx; y=$ny
