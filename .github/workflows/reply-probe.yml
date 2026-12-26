@@ -93,15 +93,32 @@ jobs:
           mkdir -p frames
           summary() { echo "$*" | tee -a frames/summary.txt; }
           : > frames/summary.txt
-          APK=$(find /tmp/apk -name '*uiaudit*.apk' | head -1)
+          # The artifact holds every apk the build made - every abi, debug and release - and the
+          # emulator here is x86_64. Picking the first file found installs an arm64 apk that the
+          # device cannot run, which is how the first probe ended up on a screen that was not the
+          # app. The apk is chosen by the device's own abi, and the choice is printed.
+          DEVI_ABI=$(adb </dev/null shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r')
+          summary "device_abi=${DEVI_ABI:-unknown}"
+          APK=$(find /tmp/apk -name "*${DEVI_ABI}*release.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find /tmp/apk -name "*${DEVI_ABI}*.apk" | head -1)
           [ -n "$APK" ] || APK=$(find /tmp/apk -name '*.apk' | head -1)
+          summary "apks_in_artifact=$(find /tmp/apk -name '*.apk' | wc -l)"
           summary "apk=$(basename "${APK:-none}") bytes=$(stat -c%s "${APK:-/dev/null}" 2>/dev/null || echo 0)"
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do
             adb shell settings put global "$s" 0 >/dev/null 2>&1 || true
           done
-          adb install -r "$APK" 2>&1 | tail -2 || adb install "$APK" 2>&1 | tail -2
-          ACT=$(adb shell cmd package resolve-activity --brief "$PKG" 2>/dev/null | tail -1 | tr -d '\r'); ACT=${ACT#*/}
-          summary "activity=$ACT"
+          IRC=0
+          adb </dev/null install -r "$APK" > /tmp/install.txt 2>&1 || IRC=$?
+          summary "install_rc=$IRC out=$(tr '\n' ' ' < /tmp/install.txt | cut -c1-160)"
+          ACT=$(adb </dev/null shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PKG" 2>/dev/null | tail -1 | tr -d '\r'); ACT=${ACT#*/}
+          summary "activity=${ACT:-none}"
+          if [ -z "$ACT" ]; then
+            adb </dev/null shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /tmp/monkey.txt 2>&1 || true
+            summary "launch=monkey out=$(tr '\n' ' ' < /tmp/monkey.txt | cut -c1-140)"
+          else
+            adb </dev/null shell am start -W -n "$PKG/$ACT" > /tmp/start.txt 2>&1 || true
+            summary "launch=am out=$(tr '\n' ' ' < /tmp/start.txt | cut -c1-140)"
+          fi
           dump() {  # dump <name>
             adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
             adb exec-out cat "/sdcard/$1.xml" > "frames/$1.xml" 2>/dev/null || true
@@ -110,10 +127,11 @@ jobs:
           shot() { adb exec-out screencap -p > "frames/$1.png" 2>/dev/null || true; }
           boxline() { python3 /tmp/g/reply.py "frames/$1.xml" 2>/dev/null | sed -n 's/^box //p' | head -1; }
 
-          adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+          adb </dev/null shell am force-stop "$PKG" >/dev/null 2>&1 || true
           sleep 2
-          adb shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1 || true
+          if [ -n "$ACT" ]; then adb </dev/null shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1 || true; fi
           sleep 14
+          summary "focus_now=$(adb </dev/null shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -s ' ' | cut -c1-120)"
           dump chat-open; shot chat-open
           summary "chat-open: $(python3 /tmp/g/reply.py frames/chat-open.xml 2>/dev/null | head -2 | tr '\n' ' ')"
 
