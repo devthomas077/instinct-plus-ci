@@ -1,0 +1,93 @@
+run_started=2026-12-26T08:22:39Z
+frame[open]: png=15605 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:24:18Z
+frame[drawer]: png=30081 dump=17835 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:24:29Z
+frame[settings]: png=38888 dump=15984 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:24:41Z
+frame[settings-bottom]: png=47027 dump=19023 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:24:46Z
+frame[prefs]: png=41214 dump=12815 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:24:57Z
+frame[theme]: png=28766 dump=11042 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:25:09Z
+frame[models]: png=39779 dump=28395 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:25:37Z
+frame[models-bottom]: png=45822 dump=32016 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:25:42Z
+frame[models-top]: png=39817 dump=28395 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:25:52Z
+frame[provider]: png=33374 dump=21841 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:26:03Z
+frame[models-tab]: png=24819 dump=13460 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:26:16Z
+frame[advanced-tab]: png=16954 dump=11443 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:26:32Z
+frame[models-tab2]: png=24819 dump=13460 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:26:47Z
+frame[models-add]: png=24725 dump=13460 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:27:01Z
+frame[dark]: png=15769 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:27:19Z
+order: the four drawer destinations run forward: favorite:المفضلة|stats:الإحصائيات|chat-search:البحث في الدردشات|sort-order:ترتيب المحادثات
+frame[favorite]: png=11047 dump=5948 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:30:37Z
+reach: learn mode NOT REACHED=0 of 4 destinations (assistant-settings is proved by its own marker)
+frame[chat-chip]: png=15866 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:30:55Z
+defect[reply-typing]: audit - the tap did not give the box the caret (focused=no), so the text went wherever the caret was
+finish_note[reply]: count=0 last=none
+finish_note[reply-error]: count=0 last=none
+finish_note[reply-tool]: count=0 last=none
+::error::normal: cannot read frames/ui-reply.xml: [Errno 2] No such file or directory: 'frames/ui-reply.xml'
+reply-notes-check: exit=2 (0 = the rule holds on all three frames)
+FATAL EXCEPTION=0
+duplicate_png: frames/v1-models-tab.png = frames/v1-models-tab2.png 
+expected_frames=27 captured=20 frames_distinct=19 captured_verified=20 captured_verified_distinct=19 captured_unverified=0
+dumps_with_content=71 dumps_zero=0
+missing_frames=models-add-refresh,reply,reply-error,reply-tool,reply-wait,reply-retry,reply-hang-late,reply-slow,reply-hang
+rejected=package_mismatch:0,zero_byte:0,png_header:0,dump_empty:0,dump_missing:0,noop:0
+frames_kept_at_marker=2 frames_shot_here=17 states_without_expect=1 states_expect_skipped=1
+app_defects=0 audit_defects=1 states_not_reached=0
+frames=20 distinct_png=19 distinct_dumps=15 errors=21
+
+publish: kept=42 blocked=56 out_of=98
+publish: blocked activity.txt: not a screen on the allowed list
+publish: blocked device.txt: not a screen on the allowed list
+publish: blocked package.txt: not a screen on the allowed list
+publish: blocked ui-after-1.xml: not a screen on the allowed list
+publish: blocked ui-after-10.xml: not a screen on the allowed list
+publish: blocked ui-after-11.xml: not a screen on the allowed list
+publish: blocked ui-after-12.xml: not a screen on the allowed list
+publish: blocked ui-after-13.xml: not a screen on the allowed list
+publish: blocked ui-after-14.xml: not a screen on the allowed list
+publish: blocked ui-after-15.xml: not a screen on the allowed list
+publish: blocked ui-after-16.xml: not a screen on the allowed list
+publish: blocked ui-after-17.xml: not a screen on the allowed list
+publish: blocked ui-after-2.xml: not a screen on the allowed list
+publish: blocked ui-after-3.xml: not a screen on the allowed list
+publish: blocked ui-after-4.xml: not a screen on the allowed list
+publish: blocked ui-after-5.xml: not a screen on the allowed list
+publish: blocked ui-after-6.xml: not a screen on the allowed list
+publish: blocked ui-after-7.xml: not a screen on the allowed list
+publish: blocked ui-after-8.xml: not a screen on the allowed list
+publish: blocked ui-after-9.xml: not a screen on the allowed list
+publish: blocked ui-after-visits.xml: not a screen on the allowed list
+publish: blocked ui-before-1.xml: not a screen on the allowed list
+publish: blocked ui-before-10.xml: not a screen on the allowed list
+publish: blocked ui-before-11.xml: not a screen on the allowed list
+publish: blocked ui-before-12.xml: not a screen on the allowed list
+publish: blocked ui-before-13.xml: not a screen on the allowed list
+publish: blocked ui-before-14.xml: not a screen on the allowed list
+publish: blocked ui-before-15.xml: not a screen on the allowed list
+publish: blocked ui-before-16.xml: not a screen on the allowed list
+publish: blocked ui-before-17.xml: not a screen on the allowed list
+publish: blocked ui-before-18.xml: not a screen on the allowed list
+publish: blocked ui-before-19.xml: not a screen on the allowed list
+publish: blocked ui-before-2.xml: not a screen on the allowed list
+publish: blocked ui-before-20.xml: not a screen on the allowed list
+publish: blocked ui-before-3.xml: not a screen on the allowed list
+publish: blocked ui-before-4.xml: not a screen on the allowed list
+publish: blocked ui-before-5.xml: not a screen on the allowed list
+publish: blocked ui-before-6.xml: not a screen on the allowed list
+publish: blocked ui-before-7.xml: not a screen on the allowed list
+publish: blocked ui-before-8.xml: not a screen on the allowed list
+publish: blocked ui-before-9.xml: not a screen on the allowed list
+publish: blocked ui-drawer-open.xml: not a screen on the allowed list
+publish: blocked ui-favorite.xml: not a screen on the allowed list
+publish: blocked ui-home.xml: not a screen on the allowed list
+publish: blocked ui-instrument.xml: not a screen on the allowed list
+publish: blocked ui-learn-favorite.xml: not a screen on the allowed list
+publish: blocked ui-reply-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-typed.xml: not a screen on the allowed list
+publish: blocked ui-settings-dark.xml: not a screen on the allowed list
+publish: blocked ui-settings2.xml: not a screen on the allowed list
+publish: blocked ui-settle.xml: not a screen on the allowed list
+publish: blocked ui-startup.xml: not a screen on the allowed list
+publish: blocked ui-wait-assistant-settings.xml: not a screen on the allowed list
+publish: blocked ui-wait-chat-drawer.xml: not a screen on the allowed list
+publish: blocked ui-wait-drawer-open.xml: not a screen on the allowed list
+publish: blocked v1-drawer-open.png: not a screen on the allowed list
