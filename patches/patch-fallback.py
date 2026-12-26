@@ -100,7 +100,7 @@ patch(C,
     """        // The one other provider that takes this turn when this one accepts the request and then
         // says nothing. Never a provider the person turned off, and a model that provider actually
         // serves - the first provider's model is not necessarily one the second one can answer with.
-        fun fallbackFor(turn: ChatTurnContext): AgentFallback? {
+        fun fallbackFor(): AgentFallback? {
             val other = turn.settings.providers.firstOrNull { p ->
                 p.enabled && p.id != turn.providerSetting.id && p.models.any { it.modelId.isNotBlank() }
             } ?: return null
@@ -122,7 +122,7 @@ patch(C,
     """            retry = turn.settings.retryPolicy(),
         )""",
     """            retry = turn.settings.retryPolicy(),
-            fallback = fallbackFor(turn),
+            fallback = fallbackFor(),
         )""",
     "the request carries it")
 
