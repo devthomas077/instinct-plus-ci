@@ -579,6 +579,12 @@ PYTAP
 )
   if [ -z "$xy" ]; then err "[$label] no $cls on the screen"; return 1; fi
   echo "tap $label at $xy"
+  # This point came from a class, not from a text pattern. Leaving the previous step's patterns in
+  # LAST_PATS made tap_at re-resolve the tap with them: run #107 asked for the reply box at 160 550
+  # and pressed 284 56, the drawer button, because the drawer's own label matched the chat-chip
+  # patterns from the step before. The class is the target here; there is no pattern to re-resolve.
+  LAST_PATS=""
+  LAST_DUMP="$dump"
   tap_at $xy "${label:-tap}"
   sleep 2
 }
@@ -676,7 +682,19 @@ tap_at() {                    # tap_at X Y label
   if [ -n "$LAST_PATS" ]; then
     fresh_dump "before-$STEP_N" >/dev/null 2>&1 || true
     if python3 /tmp/g/tap.py "frames/ui-before-$STEP_N.xml" $LAST_PATS > /tmp/xy-now 2>/dev/null; then
-      x=$(cut -d' ' -f1 /tmp/xy-now); y=$(cut -d' ' -f2 /tmp/xy-now)
+      local nx ny d2
+      nx=$(cut -d' ' -f1 /tmp/xy-now); ny=$(cut -d' ' -f2 /tmp/xy-now)
+      # A re-resolve may correct a stale point; it may not replace the target. A move of more than
+      # 80 px means the screen in front is not the screen this tap was aimed at, and pressing the new
+      # point would press something nobody asked for - which is what run #107 did without a word.
+      if [ -n "$nx" ] && [ -n "$ny" ]; then
+        d2=$(( (nx - x) * (nx - x) + (ny - y) * (ny - y) ))
+        if [ "$d2" -gt 6400 ]; then
+          err "[tap] $label: the point moved from $x $y to $nx $ny, more than 80 px, so the screen in front is not the one this tap was aimed at; it was not taken"
+          return 1
+        fi
+        x=$nx; y=$ny
+      fi
     else
       err "[tap] $label: '$LAST_PATS' is not on the screen in front any more, so this tap is not taken - the screen says: $(texts "frames/ui-before-$STEP_N.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
       return 1
