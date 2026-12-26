@@ -276,6 +276,22 @@ jobs:
           python3 /tmp/g/reply.py frames/after.xml 2>/dev/null | sed -n 's/^all\[[0-9]*\]=//p' | sort -u > /tmp/after.txt
           comm -13 /tmp/before.txt /tmp/after.txt > /tmp/new.txt || true
           summary "new-texts=$(wc -l < /tmp/new.txt)"
+          # The chrome is named once. Everything outside it that was not on the screen before the send
+          # is evidence that something the app produced arrived - and the list is here, not in the
+          # workflow, so a screen change does not need a new expected-frames number to stay honest.
+          cat > /tmp/chrome.txt <<'CHROME'
+          Chat with AI
+          User
+          عنوان تجريبي
+          audit-1
+          A
+          audit-1 (Audit) / Default Assistant
+          CHROME
+          grep -vxF -f /tmp/chrome.txt /tmp/new.txt > /tmp/proof.txt || true
+          summary "new-outside-chrome=$(wc -l < /tmp/proof.txt)"
+          while IFS= read -r pl; do
+            [ -n "$pl" ] && summary "proof-text=[$pl]"
+          done < /tmp/proof.txt
           while IFS= read -r nl; do
             [ -n "$nl" ] && summary "new-text=[$nl]"
           done < /tmp/new.txt
@@ -292,10 +308,11 @@ jobs:
           adb logcat -d 2>/dev/null | grep -iE 'okhttp|workers\.dev|Exception|HTTP [0-9]{3}' | sed -E 's#(/r/|/b/)[A-Za-z0-9_-]{8,64}#\1...#g' | tail -20 > frames/logcat.txt || true
           summary "logcat-lines=$(wc -l < frames/logcat.txt 2>/dev/null || echo 0)"
 
-          if [ "${INBUBBLE:-0}" -ge 1 ] && [ "${LATE:-0}" -gt "${SENT:-0}" ]; then
+          PROOF=$(wc -l < /tmp/proof.txt 2>/dev/null || echo 0)
+          if [ "${INBUBBLE:-0}" -ge 1 ] && [ "${PROOF:-0}" -ge 1 ]; then
             summary "verdict=ok"
           elif [ "${INBUBBLE:-0}" -ge 1 ]; then
-            summary "verdict=app: reply"
+            summary "verdict=app: reply (the message is in the chat, and nothing outside the chrome appeared after it)"
           else
             summary "verdict=unknown: the message never showed in the chat"
           fi
