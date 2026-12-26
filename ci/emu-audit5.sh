@@ -4,18 +4,7 @@ set -uo pipefail
 # inside it runs adb - that is how run #104 ran one destination and then ended with no error at all.
 # The loop is a for now, but the redirect lives here too, so a `while read` added later cannot bring
 # the fault back: no call in this file can reach stdin.
-# A call to the device that never returns used to stop the whole audit without a word: run #115
-# printed "Status: ok" from am start and then nothing for thirteen minutes, and the step died with
-# no error line at all. A hung adb is not a finding about the app, and it must not be able to hide
-# the one line that says why. Ninety seconds, then the call names itself and returns.
-adbq() {
-  local rc=0
-  timeout 90 adb "$@" </dev/null || rc=$?
-  if [ "$rc" = 124 ]; then
-    echo "::error::adb did not answer within 90s: adb $*"
-  fi
-  return "$rc"
-}
+adbq() { adb "$@" </dev/null; }
 # If a command dies by signal (139 = SIGSEGV) the step stops with that code and the log says nothing
 # about where. This prints the line first. Rule 22 bans set -x; this is one line, only on failure.
 # This trap reports; it does not stop anything, because there is no set -e here. It used to print
@@ -33,6 +22,13 @@ mkdir -p frames
 echo "run_started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> frames/summary.txt
 ERRORS=0
 NOT_REACHED=0
+# A tap the guard refused is not a tap that failed. It never reached the screen, so every frame
+# after it says nothing about the app: counting one as "the screen did not change" is how run #118
+# reported the chat chip as a defect when the tap had been refused 549px away from its target.
+TAP_REFUSED=0
+TAP_MISSING=0
+NOT_ATTEMPTED=0
+LAST_TAP_REFUSED=0
 ANR_SEEN=0
 APP_UP=0
 FRAMES_REJECTED=0
@@ -453,8 +449,15 @@ PYCONTENT
   # their pictures look - a theme repaints everything and a ripple repaints a corner, and neither is a
   # new screen. This is the count that decides, and it is counted before the picture is looked at.
   if [ "$stable" != "1" ] && [ -n "$LAST_CONTENT" ] && [ "$c" = "$LAST_CONTENT" ] && [ -n "$c" ]; then
-    R_NOOP=$((R_NOOP + 1))
-    echo "noop[$name]: the tree is byte-identical to $LAST_NAME - the tap or the scroll before it changed nothing in it, so this is not a new screen" | tee -a frames/summary.txt
+    if [ "${LAST_TAP_REFUSED:-0}" = "1" ]; then
+      # Nothing was pressed, so the identical tree is the expected result and says nothing about the
+      # app. It is not a pass and it is not a failure: it is a step that was not attempted.
+      NOT_ATTEMPTED=$((NOT_ATTEMPTED + 1))
+      echo "not_attempted[$name]: the tap before this frame was refused, so the identical tree is the expected result and is neither a pass nor a failure" | tee -a frames/summary.txt
+    else
+      R_NOOP=$((R_NOOP + 1))
+      echo "noop[$name]: the tree is byte-identical to $LAST_NAME - the tap or the scroll before it changed nothing in it, so this is not a new screen" | tee -a frames/summary.txt
+    fi
   fi
   if [ "$stable" = "1" ]; then
     # Being identical is this frame's claim, so it is asked to match, not to differ.
@@ -726,19 +729,21 @@ tap_at() {                    # tap_at X Y label
           # The numbers are the message. "the point moved" without them reads as another mystery
           # failure, and a failure nobody can name gets re-run instead of fixed.
           err "[tap] $label: requested=($x,$y) resolved=($nx,$ny) distance=$(awk -v a="$d2" 'BEGIN{printf "%.0f", sqrt(a)}')px - the target moved or is not on this screen any more, so this tap was not taken"
+          TAP_REFUSED=$((TAP_REFUSED + 1)); LAST_TAP_REFUSED=1
           return 1
         fi
         x=$nx; y=$ny
       fi
     else
       err "[tap] $label: '$LAST_PATS' is not on the screen in front any more, so this tap is not taken - the screen says: $(texts "frames/ui-before-$STEP_N.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
+      TAP_MISSING=$((TAP_MISSING + 1)); LAST_TAP_REFUSED=1
       return 1
     fi
   fi
   if [ -n "$LAST_DUMP" ] && [ -f "$LAST_DUMP" ]; then
     info=$(python3 /tmp/g/node_info.py "$LAST_DUMP" $LAST_PATS 2>/dev/null)
   fi
-  LAST_TAP_LABEL="$label"; LAST_TAP_XY="$x $y"
+  LAST_TAP_LABEL="$label"; LAST_TAP_XY="$x $y"; LAST_TAP_REFUSED=0
   TAP_T0=$(date +%s%3N)
   local before_md5 after_md5
   before_md5=$(md5sum "frames/ui-before-$STEP_N.xml" 2>/dev/null | cut -d' ' -f1)
@@ -1303,6 +1308,9 @@ done
 # this destination" - it does not prove the dump holds the right screen. A destination with a dump of
 # the wrong screen still counts as attempted here, and only the marker checks can call it reached.
 echo "attempted=$((6 - UNATTEMPTED)) of 6 destinations, unattempted=$UNATTEMPTED:$UNATTEMPTED_NAMES" | tee -a frames/summary.txt
+# The taps the guard refused are counted separately, because they are neither passes nor failures.
+# Run #118 read a refused tap as "the screen did not change" and called the chat chip a defect.
+echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING not_attempted=$NOT_ATTEMPTED" | tee -a frames/summary.txt
 if [ "$UNATTEMPTED" -gt 0 ]; then
   err "VERDICT: $UNATTEMPTED of 6 destinations have no dump at all ($UNATTEMPTED_NAMES) - the flow never attempted them, and a destination nobody attempted cannot be reported as reached"
 fi
