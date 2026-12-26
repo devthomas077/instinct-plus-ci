@@ -86,7 +86,6 @@ patch(L,
         } catch (e: me.rerere.ai.util.FirstTokenTimeoutException) {
             val other = request.fallback
             if (other == null || other.providerSetting.id == request.providerSetting.id) throw e
-            events.emit(AgentEvent.Retrying(0))
             runOnce(other.provider, other.providerSetting, params.copy(model = other.model))
         }
     }""",
