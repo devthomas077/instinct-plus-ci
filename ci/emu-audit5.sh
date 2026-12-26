@@ -4,7 +4,18 @@ set -uo pipefail
 # inside it runs adb - that is how run #104 ran one destination and then ended with no error at all.
 # The loop is a for now, but the redirect lives here too, so a `while read` added later cannot bring
 # the fault back: no call in this file can reach stdin.
-adbq() { adb "$@" </dev/null; }
+# A call to the device that never returns used to stop the whole audit without a word: run #115
+# printed "Status: ok" from am start and then nothing for thirteen minutes, and the step died with
+# no error line at all. A hung adb is not a finding about the app, and it must not be able to hide
+# the one line that says why. Ninety seconds, then the call names itself and returns.
+adbq() {
+  local rc=0
+  timeout 90 adb "$@" </dev/null || rc=$?
+  if [ "$rc" = 124 ]; then
+    echo "::error::adb did not answer within 90s: adb $*"
+  fi
+  return "$rc"
+}
 # If a command dies by signal (139 = SIGSEGV) the step stops with that code and the log says nothing
 # about where. This prints the line first. Rule 22 bans set -x; this is one line, only on failure.
 # This trap reports; it does not stop anything, because there is no set -e here. It used to print
