@@ -1,0 +1,32 @@
+frames_at_start=0
+boot: sys.boot_completed=1 init.svc.bootanim=stopped after -703ms (1 check(s))
+animations: 0 0 0
+pre-launch dump: rc=0 out=UI hierchary dumped to: /sdcard/u-first-2986-16984.xml bytes=5910
+startup: the app is on the screen after 2s (pid=6455, dump_bytes=0, dump_says=[none])
+probe[services]: null
+probe[accessibility]:     IdOfLastServiceToMagnify=-1
+probe[accessibility]:      attributes:{id=0, touchExplorationEnabled=false, serviceHandlesDoubleTap=false, requestMultiFingerGestures=false, requestTwoFingerPassthrough=false, sendMotionEventsEnabledfalse, displayMagnificationEnabled=false, autoclickEnabled=false, nonInteractiveUiTimeout=0, interactiveUiTimeout=0, installedServiceCount=4, magnificationModes={0=1}, magnificationCapabilities=3, audioDescriptionByDefaultEnabled=false, magnificationFollowTypingEnabled=true}
+probe[accessibility]:      Bound services:{}
+probe[accessibility]:      Enabled services:{}
+probe[accessibility]:      Binding services:{}
+probe[accessibility]:      Crashed services:{}
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=true isReadyForDisplay()=true mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[secure]:       secure=false
+probe[secure]:         mSimSecure=false
+probe[compressed]: out=UI hierchary dumped to: /sdcard/u-probe-2986-24070.xml bytes=13813
+probe[plain]: out=UI hierchary dumped to: /sdcard/u-probe2-2986-713.xml bytes=14486
+anr[drawer]: no block for me.rerere.rikkahub in the trace (5783 lines)
+anr[settings]: no block for me.rerere.rikkahub in the trace (5787 lines)
+anr[settings-bottom]: no block for me.rerere.rikkahub in the trace (5782 lines)
+anr[prefs]: no block for me.rerere.rikkahub in the trace (5785 lines)
+anr[theme]: no block for me.rerere.rikkahub in the trace (5787 lines)
+anr[models]: no block for me.rerere.rikkahub in the trace (5769 lines)
+anr[provider]: no block for me.rerere.rikkahub in the trace (5711 lines)
+timing[chat-drawer]: 5574ms from tap[1] 'tap' to 'سجل المحادثات'
+timing[drawer-open]: 5282ms from tap[3] 'tap' to 'سجل المحادثات'
+timing[assistant-settings]: 5284ms from tap[4] 'tap' to 'البحث عن المساعدين'
