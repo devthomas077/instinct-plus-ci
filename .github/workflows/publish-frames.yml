@@ -152,6 +152,13 @@ jobs:
               "v1-chat", "ui-chat", "v1-chat-drawer", "ui-chat-drawer",
               "v1-chat-options", "ui-chat-options",
               "v1-assistant-settings", "ui-assistant-settings",
+              # Three screens the audit reached in run #102 and the guard refused, so nobody could look at them
+              # and nobody could approve them. A reviewer read their texts[] lines - the words on the screen,
+              # printed into the published timing.txt - and approved all three: no token, no address, no number,
+              # no room link, no device path on any of them. The fourth name that was refused, drawer-open, is
+              # not here: its dump was byte-identical to the drawer frame (17,835 bytes, md5 b8588846), so it
+              # would have added a name to the public surface and no information at all.
+              "v1-favorite", "v1-stats", "v1-chat-search",
               # The measured time from the send tap to the first character, as text.
               "timing",
           }
