@@ -482,9 +482,15 @@ PYCONTENT
         # The answer goes to the log too, not only into the two files: the artifact needs a token
         # and the log does not, and a fact that needs a token is a fact you do not have when you need
         # it. An ANR is printed whether the run ends green or red - a hanging app is a defect either way.
-        python3 /tmp/g/anr.py "frames/anr-$name.txt" "$name" "$PKG" 2>/dev/null \
-          | tee -a frames/summary.txt | tee -a frames/timing.txt \
-          || echo "anr[$name]: the trace could not be read" | tee -a frames/summary.txt
+        ANR_OUT=$(python3 /tmp/g/anr.py "frames/anr-$name.txt" "$name" "$PKG" 2>/dev/null || true)
+        printf '%s\n' "$ANR_OUT" | tee -a frames/summary.txt | tee -a frames/timing.txt
+        # A trace that holds no block for this package says nothing about this package. "the trace has
+        # no block for us" is "not known", not "there is an ANR": the stack is unverified, and only
+        # the freeze itself is a finding. An unknown that reads as a defect is the same fault as a
+        # default that reads as a value.
+        if printf '%s' "$ANR_OUT" | grep -q "no block for"; then
+          echo "anr[$name]: unverified - the trace on this device carries no block for $PKG, so the stack is not known; only the frozen screen is a finding" | tee -a frames/summary.txt
+        fi
       else
         echo "anr[$name]: no trace was written" >> frames/summary.txt
       fi
@@ -952,7 +958,15 @@ if resolve_tap frames/ui-models-tab2.xml "إضافة نموذج جديد" "add a
   # The button was tapped and the tree did not change. The verdict says whether the tap was inside the
   # button's own rectangle: inside means the screen ignored its button, outside means the audit pressed
   # the wrong place, and those two are the difference between a defect and a mistake.
-  verdict models-add frames/ui-models-tab2.xml frames/ui-models-add.xml ${LAST_TAP_XY:-0 0} "إضافة نموذج جديد" || true
+  # The verdict is a judgement on a failure, so it is asked only when there is one. It used to run
+  # after every tap, and it has two outcomes, both of them a defect: run #109 saved the frame, said
+  # changed=yes, tapped inside the button's own bounds, and still wrote "app - ... the destination was
+  # still not reached" as an app defect. A number that cannot come out clean says nothing.
+  if [ ! -s frames/ui-models-add.xml ] || [ "$(md5sum < frames/ui-models-add.xml)" = "$(md5sum < frames/ui-models-tab2.xml)" ]; then
+    verdict models-add frames/ui-models-tab2.xml frames/ui-models-add.xml ${LAST_TAP_XY:-0 0} "إضافة نموذج جديد" || true
+  else
+    echo "probe[models-add]: the tap was taken and the screen changed, so there is no failure to judge" | tee -a frames/summary.txt
+  fi
   if resolve_tap frames/ui-models-add.xml "تحديث" "refresh" > /tmp/xy 2>/dev/null; then
     echo "probe: tapping 'تحديث' at $(cat /tmp/xy)"
     T0=$(adbq shell date +%s%3N | tr -d '\r')
@@ -1167,8 +1181,10 @@ open_drawer() {
     else
       err "[drawer] 'قائمة المحادثات' is not on the screen; it says: $(texts frames/ui-before-drawer.xml 2>/dev/null | tr '\n' '|' | head -c 400)"
     fi
-    AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
-    echo "defect[drawer]: audit - 'قائمة المحادثات' is not in the dump at all, so the tap was never aimed at it: the audit is standing on another screen, and nothing here says the app cannot open its drawer" | tee -a frames/summary.txt
+    # resolve_tap already counted this refusal as defect[tap:...]. The same incident counted twice is
+    # one incident and two defects: run #109 reported 8 audit defects that were 4 pairs. The second
+    # line is a detail of the first, not a new finding.
+    echo "detail[drawer]: the same refusal as the defect[tap:...] above - 'قائمة المحادثات' is not in the dump at all, so the audit is standing on another screen and nothing here says the app cannot open its drawer" | tee -a frames/summary.txt
     return 1
   fi
   echo "reach: opening the drawer at $(cat /tmp/xy) $(cat /tmp/xy.meta 2>/dev/null)"
