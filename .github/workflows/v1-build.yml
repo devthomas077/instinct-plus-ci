@@ -1132,6 +1132,7 @@ jobs:
           if ! ./gradlew ":ai:compileDebugKotlin" ":app:compileGithubDebugKotlin" --console=plain --no-daemon > gate.log 2>&1; then
             GATE_END=$(date +%s)
             echo "compile_gate_seconds=$((GATE_END-GATE_START)) result=failed"
+            echo "compile_gate_seconds=$((GATE_END-GATE_START)) result=failed" >> "$GITHUB_STEP_SUMMARY"
             echo "::error::the Kotlin does not compile; the long build was not started"
             grep -E '^e: |error:' gate.log | head -40 || true
             tail -30 gate.log
@@ -1140,6 +1141,10 @@ jobs:
           GATE_END=$(date +%s)
           echo "compile_gate_seconds=$((GATE_END-GATE_START)) result=passed"
           echo "kotlin errors: $(grep -cE '^e: ' gate.log || true)"
+          # The number goes to the run summary as well as to the log: a timing that only exists in a
+          # log body is a timing nobody reads, and this one is the whole point of the gate.
+          echo "compile_gate_seconds=$((GATE_END-GATE_START))" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::compile_gate_seconds=$((GATE_END-GATE_START))"
           # One retry, and only for a failure that is not about our code: the plugin and dependency
           # repositories are a network away, and run #73 died in 22s because
           # 'org.gradle.kotlin.kotlin-dsl:6.6.4' could not be resolved - the same tree that built in
@@ -1990,6 +1995,41 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps: *audit_steps
+
+  gate:
+    # The one question this run owes an answer to: did anything get measured. A skipped job does not
+    # fail its dependents by itself, and a condition that lets a job run does not prove it ran - run
+    # #117 went green in 23 seconds having measured nothing at all, because the build was skipped on
+    # purpose and the audit was skipped with it. A green run that measured nothing is the worst
+    # outcome this workflow can produce, so it is made impossible here instead of remembered.
+    needs: [build, audit, emulator]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Did this run measure anything
+        run: |
+          STEP_TAG='Did this run measure anything'
+          set -e
+          B='${{ needs.build.result }}'
+          A='${{ needs.audit.result }}'
+          E='${{ needs.emulator.result }}'
+          REUSE='${{ inputs.apk_run_id }}'
+          echo "build=$B audit=$A emulator=$E apk_run_id=${REUSE:-<empty>}"
+          echo "| job | result |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| build | $B |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| audit | $A |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| emulator | $E |" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$B" = "skipped" ] && [ -z "$REUSE" ]; then
+            echo "::error::nothing was built and no run was named: this run could not measure anything"
+            exit 1
+          fi
+          if [ "$A" = "skipped" ] && [ "$E" = "skipped" ]; then
+            echo "::error::the audit and the emulator were both skipped, so this run measured nothing - a green run that measured nothing is not a pass"
+            exit 1
+          fi
+          echo 'the run measured something: at least one of the audit and the emulator ran'
 
   emulator-retry:
     needs: [build, emulator]
