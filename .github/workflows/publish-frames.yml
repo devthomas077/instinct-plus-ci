@@ -193,6 +193,14 @@ jobs:
           for rel, why in blocked:
               print(f"::warning::guard blocked {rel}: {why}")
           print(f"guard: {kept} allowed, {len(blocked)} blocked, out of {len(files)}")
+          # The audit's summary says how many frames it took; this says how many of them a reader can
+          # open. Run #100: the summary said captured=16 and the folder carried twelve pictures, and
+          # nothing in the branch named the four that were dropped. The number that counts is the
+          # number that can be opened, and the names that were refused are written beside it.
+          with open("/tmp/guard-report.txt", "w", encoding="utf-8") as gh:
+              gh.write(f"publish: kept={kept} blocked={len(blocked)} out_of={len(files)}\n")
+              for rel, why in blocked:
+                  gh.write(f"publish: blocked {rel}: {why}\n")
           if kept == 0:
               print("::error::the guard allowed nothing, so there is nothing to publish")
               sys.exit(1)
@@ -211,6 +219,18 @@ jobs:
           cd repo
           mkdir -p "${{ inputs.folder }}"
           cp -r ../artifact/. "${{ inputs.folder }}/"
+          # The publish's own account, in the file a reader already opens: the audit's captured= and
+          # the number of pictures actually published, in one place, so the gap is readable instead
+          # of being a difference somebody has to notice.
+          if [ -f /tmp/guard-report.txt ]; then
+            cat /tmp/guard-report.txt
+            if [ -f "${{ inputs.folder }}/summary.txt" ]; then
+              { echo ""; cat /tmp/guard-report.txt; } >> "${{ inputs.folder }}/summary.txt"
+            fi
+          else
+            echo "::error::the guard wrote no report, so nothing says how many files were published"
+            exit 1
+          fi
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
