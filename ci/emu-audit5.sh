@@ -1085,6 +1085,8 @@ reach() {                     # reach name tap-text marker dump-to-tap-from
   fi
   echo "reach: tapping '$want' at $(cat /tmp/xy) for $name"
   tap_at $(cat /tmp/xy) "${label:-tap}"
+  # chat-drawer is the one destination whose screen IS the drawer; every other one has to leave it.
+  if [ "$name" != "chat-drawer" ] && ! drawer_gone "$name"; then return 1; fi
   wait_for "$marker" "$name" 45 || return 1
   shot "$name"
   echo "reach[$name]: frame frames/v1-$name.png, dump frames/ui-$name.xml"
@@ -1114,6 +1116,23 @@ home() {                      # home <who>
   done
   STATE_NOT_REACHED=$((STATE_NOT_REACHED + 1))
   echo "state_not_reached[$who]: the app did not come back to the chat screen after 3 launches, so this state was not reached; the screen says: $(texts frames/ui-home.xml 2>/dev/null | tr '\n' '|' | head -c 200)" | tee -a frames/summary.txt
+  return 1
+}
+
+# The drawer staying open is not the destination. Run #108 tapped "إعدادات المساعد" in the drawer, the
+# dump came back 17,835 bytes - the drawer itself, byte for byte the size of the drawer frame - and the
+# frame was named assistant-settings. A destination screen never carries the drawer's own close control,
+# so the tree answers this, not a size: 'إغلاق قائمة التنقل' present means the drawer is still in front.
+drawer_gone() {               # drawer_gone name
+  local name="$1" i
+  for i in 1 2 3 4 5; do
+    fresh_dump "after-$name" >/dev/null 2>&1 || true
+    if ! grep -qF "إغلاق قائمة التنقل" "frames/ui-after-$name.xml" 2>/dev/null; then
+      return 0
+    fi
+    sleep 1
+  done
+  err "[$name] the drawer is still in front after the tap: the tree still carries 'إغلاق قائمة التنقل', so what was photographed is the drawer and not the destination"
   return 1
 }
 
@@ -1164,6 +1183,8 @@ visit() {                     # visit name tap-desc [marker]
   fi
   echo "reach: tapping '$want' at $(cat /tmp/xy) $(cat /tmp/xy.meta 2>/dev/null) for $name"
   tap_at $(cat /tmp/xy) "${label:-tap}"
+  # chat-drawer is the one destination whose screen IS the drawer; every other one has to leave it.
+  if [ "$name" != "chat-drawer" ] && ! drawer_gone "$name"; then return 1; fi
   if [ -n "$marker" ]; then
     wait_for "$marker" "$name" 45 || return 1
     shot "$name"
