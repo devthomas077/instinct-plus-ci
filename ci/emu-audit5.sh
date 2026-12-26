@@ -1603,7 +1603,9 @@ if [ "$CAP_VD" -lt "$CAP_VERIFIED" ]; then
 fi
 echo "missing_frames=${MISSING:-none}" | tee -a frames/summary.txt
 echo "rejected=package_mismatch:$R_PKG,zero_byte:$R_ZERO,png_header:$R_HDR,dump_empty:$R_DUMP,dump_missing:$R_MISSING,noop:$R_NOOP,frame_dump_mismatch:$MISMATCH" | tee -a frames/summary.txt
-echo "frames_kept_at_marker=$KEPT frames_shot_here=$SHOT states_without_expect=$NOEXPECT states_expect_skipped=$SKIPPED" | tee -a frames/summary.txt
+# A state that was photographed and never checked against a word is not a verified frame and not a
+# failure either. It is its own number, and its name says so: captured_unasserted.
+echo "frames_kept_at_marker=$KEPT frames_shot_here=$SHOT captured_unasserted=$NOEXPECT states_expect_skipped=$SKIPPED" | tee -a frames/summary.txt
 # Two numbers, never one: a defect in the app is work for the app, a defect in the audit is work here,
 # and a report that adds them together hides which one the user is waiting on.
 echo "app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS states_not_reached=$STATE_NOT_REACHED" | tee -a frames/summary.txt
@@ -1624,7 +1626,7 @@ if [ "$MISMATCH" -ne 0 ]; then
   err "VERDICT: $MISMATCH frame(s) have a picture and a dump from different moments - a verdict on one of those is a verdict on something else"
 fi
 if [ "$NOEXPECT" -ne 0 ]; then
-  err "VERDICT: $NOEXPECT state(s) have no expected word, so nothing checked them - a state nobody checked is not a pass"
+  err "VERDICT: $NOEXPECT state(s) were captured unasserted - no expected word was set for them, so nothing checked what the picture shows; they are not passes"
 fi
 if [ "$ERRORS" -ne 0 ]; then
   echo "::error::$ERRORS checks failed, so this run does not prove the screens it names"
