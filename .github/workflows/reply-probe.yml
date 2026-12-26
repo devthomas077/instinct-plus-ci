@@ -105,10 +105,18 @@ jobs:
           print("markers=%d" % len(marks))
           for m in marks[:5]:
               print("marker=%s" % m.replace(chr(10), " ")[:120])
-          for kind, b, focused, focusable, t in boxes[:4]:
-              print("box kind=%s bounds=%s focused=%s focusable=%s text=%r" % (kind, b, focused, focusable, t))
-          if not boxes:
-              print("box none")
+          # The input box is the EditText, and only the EditText. A focusable view with no text is
+          # not it: the back arrow at the top left is one of those, and run #3 read focused=false off
+          # the arrow and called the app broken for it. Every candidate is printed with its own
+          # bounds so a reading can be traced to the node it came from.
+          edits = [x for x in boxes if x[0] == "EditText"]
+          others = [x for x in boxes if x[0] != "EditText"]
+          for kind, b, focused, focusable, t in edits[:3]:
+              print("edit kind=%s bounds=%s focused=%s focusable=%s text=%r" % (kind, b, focused, focusable, t))
+          for kind, b, focused, focusable, t in others[:4]:
+              print("other kind=%s bounds=%s focused=%s focusable=%s text=%r" % (kind, b, focused, focusable, t))
+          if not edits:
+              print("edit none")
           PY
 
           cat > /tmp/g/reply.sh <<'SH'
@@ -149,7 +157,13 @@ jobs:
             summary "dump[$1]=$(wc -c < "frames/$1.xml" 2>/dev/null || echo 0) bytes"
           }
           shot() { adb exec-out screencap -p > "frames/$1.png" 2>/dev/null || true; }
-          boxline() { python3 /tmp/g/reply.py "frames/$1.xml" 2>/dev/null | sed -n 's/^box //p' | head -1; }
+          # The EditText's own line, never the first focusable thing on the screen.
+          boxline() {
+            local l
+            l=$(python3 /tmp/g/reply.py "frames/$1.xml" 2>/dev/null | sed -n 's/^edit //p' | head -1)
+            [ -n "$l" ] || l=$(python3 /tmp/g/reply.py "frames/$1.xml" 2>/dev/null | sed -n 's/^other //p' | head -1)
+            printf '%s' "$l"
+          }
 
           adb </dev/null shell am force-stop "$PKG" >/dev/null 2>&1 || true
           sleep 2
