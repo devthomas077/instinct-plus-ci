@@ -1,51 +1,400 @@
 set -uo pipefail
+# If a command dies by signal (139 = SIGSEGV) the step stops with that code and the log says nothing
+# about where. This prints the line first. Rule 22 bans set -x; this is one line, only on failure.
+# This trap reports; it does not stop anything, because there is no set -e here. It used to print
+# "stopped at line N" and that word was wrong: run #102 printed it at line 1107 and then ran to the
+# end of the script, and a report was written on the belief that the run had stopped there.
+trap 'rc=$?; echo "::error::unguarded command failed at line $LINENO with rc=$rc (the run continues): $(sed -n "${LINENO}p" "$0" 2>/dev/null | head -1)"' ERR
 # Photographs the screens behind the gate. One dump and one png per state, every tap found by its
 # text in the dump rather than by a saved coordinate, and a run that did not reach the screens it
 # claims FAILS instead of printing a red line and exiting zero.
 mkdir -p frames
+# The summary is created here, before anything is measured, and one line is added per frame. Written
+# only at the end, it is lost whenever the run is killed before the end - and run #93 lost it twice,
+# once to the missing section and once to a step that was killed outright.
+: > frames/summary.txt
+echo "run_started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> frames/summary.txt
 ERRORS=0
+NOT_REACHED=0
+ANR_SEEN=0
+APP_UP=0
+FRAMES_REJECTED=0
+R_ZERO=0
+R_HDR=0
+R_PKG=0
+R_DUMP=0
+KEPT=0
+SHOT=0
+R_MISSING=0
+NOEXPECT=0
+# The frames this flow is meant to produce. A missing one is named at the end, so a run that stops
+# half way says where it stopped instead of "16, not 17".
+FRAMES_EXPECTED=$(cat /tmp/g/expected-frames.txt 2>/dev/null)
+if [ -z "$FRAMES_EXPECTED" ]; then
+  # err() is defined further down, so this one is written out: a missing list means the run cannot
+  # compare anything, and that is the end of it.
+  echo "::error::[frames] the expected list is empty: /tmp/g/expected-frames.txt was not generated"
+  exit 1
+fi
 # The words the app writes, read from the workflow that defines them. A copy in this script is how
 # a check quietly stops checking.
 NOTE=$(cat /tmp/g/note.txt 2>/dev/null || true)
 WAITING=$(cat /tmp/g/waiting.txt 2>/dev/null || true)
 if [ -z "$NOTE" ]; then echo "::error::the expected note text was not passed to the script"; exit 1; fi
 err() { echo "::error::$*"; ERRORS=$((ERRORS + 1)); }
+# A run that stops early still owes the numbers it did collect: two runs today ended before the
+# summary section and left a folder with a screenshot and no counts in it.
+SUMMARY_WRITTEN=0
+finish_summary() {
+  [ "$SUMMARY_WRITTEN" = "1" ] && return 0
+  SUMMARY_WRITTEN=1
+  FATAL_NOW=$(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION' || true)
+  PNGS_NOW=$(ls frames/v1-*.png 2>/dev/null | wc -l)
+  DUMPS_NOW=$(ls frames/ui-*.xml 2>/dev/null | wc -l)
+  echo "run_ended_early=1 frames=$PNGS_NOW dumps=$DUMPS_NOW errors=$ERRORS fatal_lines=${FATAL_NOW:-0}" >> frames/summary.txt
+}
+# The dump says "dumped to" and the file is empty: the tool works, the tree it reads does not. These
+# probes name which of the known reasons it is, in the same run and at the same moment as the failure.
+probe_accessibility() {
+  echo "probe[services]: $(adb shell settings get secure enabled_accessibility_services 2>/dev/null | tr -d '\r')" | tee -a frames/timing.txt
+  adb </dev/null shell dumpsys accessibility 2>/dev/null | grep -Ei 'enabled|bound|service' | head -6 | tr -d '\r' | sed 's/^/probe[accessibility]: /' | tee -a frames/timing.txt || true
+  adb </dev/null shell dumpsys window windows 2>/dev/null | grep -E 'mCurrentFocus|isSecure|mHasSurface' | head -6 | tr -d '\r' | sed 's/^/probe[window]: /' | tee -a frames/timing.txt || true
+  adb </dev/null shell dumpsys window 2>/dev/null | grep -i 'secure' | head -4 | tr -d '\r' | sed 's/^/probe[secure]: /' | tee -a frames/timing.txt || true
+  local pf="/sdcard/u-probe-$$-$RANDOM.xml"
+  local cout
+  cout=$(adb shell uiautomator dump --compressed "$pf" 2>&1 | tr -d '\r')
+  echo "probe[compressed]: out=${cout:-<empty>} bytes=$(adb shell stat -c%s "$pf" 2>/dev/null || echo none)" | tee -a frames/timing.txt
+  adb </dev/null shell rm -f "$pf" >/dev/null 2>&1 || true
+  local pf2="/sdcard/u-probe2-$$-$RANDOM.xml"
+  local pout
+  pout=$(adb shell uiautomator dump "$pf2" 2>&1 | tr -d '\r')
+  echo "probe[plain]: out=${pout:-<empty>} bytes=$(adb shell stat -c%s "$pf2" 2>/dev/null || echo none)" | tee -a frames/timing.txt
+  adb </dev/null shell rm -f "$pf2" >/dev/null 2>&1 || true
+}
 
-adb wait-for-device
+LAST_PNG=""
+# "Already on disk" is not "taken by this run". The directory is counted before anything is written,
+# so a frame kept later can only be one this run took: a runner starts with an empty checkout, and a
+# non-zero count here means something put a frame there that this run did not make.
+# Frames, not files: this line runs after the summary file has been created, so counting every entry
+# counted that file and every run reported a directory it had itself just filled.
+FRAMES_AT_START=$(ls -A frames 2>/dev/null | grep -Ec '^(v1-.*\.png|ui-.*\.xml)$' || true)
+case "$FRAMES_AT_START" in ''|*[!0-9]*) FRAMES_AT_START=0 ;; esac
+if [ "$FRAMES_AT_START" -ne 0 ]; then
+  err "[frames] the frames directory was not empty at the start: $FRAMES_AT_START entries, so a frame kept here could be from another run"
+fi
+echo "frames_at_start=$FRAMES_AT_START" | tee -a frames/timing.txt
+
+adb </dev/null wait-for-device
+# A cold boot is not a boot. Run #89 started the app on a device that was still coming up, read an
+# empty dump, and the nine errors after it were all that one fact. So the device is asked, by
+# property, and the answer is printed with the time it took.
+BOOT_T0=$(date +%s%3N)
+BOOT=""; BOOTANIM=""
+for i in $(seq 1 150); do
+  BOOT=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+  BOOTANIM=$(adb shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r')
+  if [ "$BOOT" = "1" ] && [ "$BOOTANIM" = "stopped" ]; then break; fi
+  sleep 2
+done
+BOOT_MS=$(( $(date +%s%3N) - BOOT_T0 ))
+# A negative duration is not a fast boot: it is a clock that moved. Clamped, so one impossible number
+# does not make every other number in this file read as unreliable.
+if [ "$BOOT_MS" -lt 0 ]; then BOOT_MS=0; fi
+echo "boot: sys.boot_completed=${BOOT:-unset} init.svc.bootanim=${BOOTANIM:-unset} after ${BOOT_MS}ms ($i check(s))" | tee -a frames/timing.txt
+if [ "$BOOT" != "1" ] || [ "$BOOTANIM" != "stopped" ]; then
+  echo "::error::[boot] the device was not ready after ${BOOT_MS}ms: sys.boot_completed=${BOOT:-unset} init.svc.bootanim=${BOOTANIM:-unset} - adb devices says: $(adb devices | tr '\n' ' ')"
+  exit 1
+fi
 echo "abi=$(adb shell getprop ro.product.cpu.abi | tr -d '\r') sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r') model=$(adb shell getprop ro.product.model | tr -d '\r')" | tee frames/device.txt
-adb install -r "$APK" 2>&1 | tee frames/install.txt
+adb </dev/null install -r "$APK" 2>&1 | tee frames/install.txt
 
 AAPT2=$(find /usr/local/lib/android/sdk -name aapt2 -type f 2>/dev/null | tail -1)
 PKG=$("$AAPT2" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
 if [ -z "$PKG" ]; then echo "::error::the apk declares no package name"; exit 1; fi
 echo "package=$PKG" | tee frames/package.txt
-adb shell pm list packages | grep -q "$PKG" || { echo "::error::the package is not installed"; exit 1; }
+adb </dev/null shell pm list packages | grep -q "$PKG" || { echo "::error::the package is not installed"; exit 1; }
 ACT=$(adb shell cmd package resolve-activity --brief "$PKG" 2>/dev/null | tail -1 | tr -d '\r'); ACT=${ACT#*/}
 echo "activity=$ACT" | tee frames/activity.txt
 
-adb shell settings put system system_locales ar-EG || true
-adb shell cmd locale set-app-locales "$PKG" --locales ar-EG || true
-adb shell am force-stop "$PKG" || true
+adb </dev/null shell settings put system system_locales ar-EG || true
+# Animations that never end keep the accessibility tree from ever being idle, and uiautomator then
+# reports nothing at all. The emulator's own animation settings are set to zero before the first
+# dump, so a stuck dump cannot be an animation that never finished.
+for s in window_animation_scale transition_animation_scale animator_duration_scale; do
+  adb </dev/null shell settings put global "$s" 0 >/dev/null 2>&1 || true
+done
+echo "animations: $(adb shell settings get global window_animation_scale 2>/dev/null | tr -d '\r') $(adb shell settings get global transition_animation_scale 2>/dev/null | tr -d '\r') $(adb shell settings get global animator_duration_scale 2>/dev/null | tr -d '\r')" | tee -a frames/timing.txt
+adb </dev/null shell cmd locale set-app-locales "$PKG" --locales ar-EG || true
+# What the dump actually answers, before any gate judges it: the raw line and the exit code. An
+# empty hierarchy has no package in it, and "no package" has to be readable as "the dump was empty"
+# rather than as "the app is missing".
+# Its own name, like every other dump: /sdcard survives between runs, so a fixed name here could
+# hand back the previous run's file and call it this one's.
+FIRST_FILE="/sdcard/u-first-$$-$RANDOM.xml"
+FIRST_DUMP=$(adb shell uiautomator dump "$FIRST_FILE" 2>&1); FIRST_RC=$?
+echo "pre-launch dump: rc=$FIRST_RC out=${FIRST_DUMP:-<empty>} bytes=$(adb shell stat -c%s "$FIRST_FILE" 2>/dev/null || echo none)" | tee -a frames/timing.txt
+adb </dev/null shell rm -f "$FIRST_FILE" >/dev/null 2>&1 || true
+# The dump function, before anything calls it. Run #100 took eight frames with no dump and #101 spent
+# 45 attempts on nothing at all, and neither said why: the definition of this function sat at line 626,
+# in the middle of the flow, while its first seven callers were at lines 144-551. A call to a function
+# that is not defined yet is not an error in bash - it is "command not found" on stderr, exit 127, and
+# every one of those callers sends stderr to /dev/null. So the dumps answered with nothing, the guard
+# read the empty answer as "the tool is asleep", and the audit photographed the same screen eight times.
+fresh_dump() {
+  # Every dump writes its own file. "rm the old one and hope it worked" was a result thrown away:
+  # if the remove failed, the read could not tell the new screen from the previous one. A name that
+  # did not exist before makes a stale read impossible instead of detectable.
+  DUMPFILE="/sdcard/u-$$-$RANDOM.xml"
+  # No clock is compared here. Two clocks are never in step, and a guard built on comparing them fails
+  # every time the device is behind - which is what happened: the dump worked (14,486 bytes from the
+  # probe at the same moment) and the guard refused it. The name makes a stale read impossible: this
+  # file did not exist before this call.
+  out=""
+  for t in 1 2 3; do
+    out=$(adb shell uiautomator dump "$DUMPFILE" 2>&1 || true)
+    case "$out" in
+      *"dumped to"*)
+        # "dumped to" is what the tool says, not what the file is. A file that was not rewritten is
+        # the previous screen under a new name, and a marker found in it proves nothing: run #93's
+        # four frames with one md5 are either a screen that never changed or a file that was never
+        # written again, and this is the check that tells the two apart.
+        dbytes=$(adb shell stat -c %s "$DUMPFILE" 2>/dev/null | tr -d '\r')
+        case "$dbytes" in ''|*[!0-9]*) dbytes=0 ;; esac
+        # Fail closed. Run #96 proved the dump itself works (13,813 bytes from --compressed and
+        # 14,486 from plain at the same moment), while every frame came back empty: both of these
+        # reads had failed, both became 0, and "0 is not less than 0" let an empty read through as a
+        # success. A guard that cannot read its own evidence has to stop the attempt, not approve it.
+        adb </dev/null shell cat "$DUMPFILE" > "frames/ui-$1.xml"
+        cbytes=$(wc -c < "frames/ui-$1.xml" 2>/dev/null || echo 0)
+        case "$cbytes" in ''|*[!0-9]*) cbytes=0 ;; esac
+        if [ "$cbytes" -eq 0 ] && [ "$dbytes" -gt 0 ]; then
+          # The device holds the bytes and the copy does not: read it a second way before giving up.
+          adb </dev/null exec-out cat "$DUMPFILE" > "frames/ui-$1.xml" 2>/dev/null || true
+          cbytes=$(wc -c < "frames/ui-$1.xml" 2>/dev/null || echo 0)
+          case "$cbytes" in ''|*[!0-9]*) cbytes=0 ;; esac
+        fi
+        # Both sizes, and the attempt they belong to. Nothing here is a comparison of two clocks.
+        echo "dumpguard[$1]: attempt=$t device_bytes=$dbytes copy_bytes=$cbytes" | tee -a frames/timing.txt
+        adb </dev/null shell rm -f "$DUMPFILE" >/dev/null 2>&1 || true
+        # An empty copy is not a screen: "dumped to" and a fresh mtime both describe the file on the
+        # device, and the copy is what the rest of the audit reads. Retry it like any other failure.
+        if [ "$cbytes" -eq 0 ]; then
+          out="empty: device_bytes=$dbytes copy_bytes=0 for $DUMPFILE"
+          sleep 2
+          continue
+        fi
+        # A system dialog over the app is not the app. It is named once, so the run cannot leave a
+        # folder of identical dumps that each look like a screen the audit failed to reach.
+        if [ -n "$PKG" ] && [ "$APP_UP" = "1" ] && ! grep -qF "package=\"$PKG\"" "frames/ui-$1.xml" 2>/dev/null; then
+          err "[$1] the screen is not the app: it carries $(grep -o 'package="[^"]*"' "frames/ui-$1.xml" 2>/dev/null | sort -u | tr '\n' ' ') and the app is $PKG"
+        fi
+        if [ "$ANR_SEEN" = "0" ] && grep -qF "isn't responding" "frames/ui-$1.xml" 2>/dev/null; then
+          ANR_SEEN=1
+          err "[system] the app-not-responding dialog is on the screen, not the app: $(texts "frames/ui-$1.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
+        fi
+        return 0 ;;
+    esac
+    sleep 2
+  done
+  # A dump that failed is not a screen with nothing on it: say what was actually there, so the
+  # failure is readable instead of being a silent empty file that later checks read as "not found".
+  [ -s "frames/ui-$1.xml" ] || : > "frames/ui-$1.xml"
+  LAST_DUMP_OUT="$out"
+  # The reason has to outlive the caller. shot() runs this function with its stdout on /dev/null, so
+  # run #100 took eight frames with no dump and left no reason anywhere: an empty answer and a
+  # refused one look identical. This line goes straight to the file the publish guard keeps.
+  echo "dumpfail[$1]: attempts=3 last_out=[$out]" >> frames/timing.txt
+  echo "::error::[$1] uiautomator dump failed three times: $out"
+  echo "::error::[$1] the window in focus at that moment: $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || echo unknown)"
+  adb </dev/null exec-out screencap -p > "frames/screen-$1.png" 2>/dev/null || true
+  echo "::error::[$1] the screen was photographed as frames/screen-$1.png"
+  return 1
+}
+
+# A name that has to exist before the first frame is a name this run checks once, out loud.
+if ! type fresh_dump >/dev/null 2>&1; then
+  echo "::error::fresh_dump is not defined at this point, so every dump after it would answer with nothing"; exit 1; fi
+
+adb </dev/null shell am force-stop "$PKG" || true
 sleep 2
-adb logcat -c || true
-adb shell am start -W -n "$PKG/$ACT" 2>&1 | tee frames/start.txt
-sleep 8
+adb </dev/null logcat -c || true
+adb </dev/null shell am start -W -n "$PKG/$ACT" 2>&1 | tee frames/start.txt
+# The app has to be the thing on the screen before a single check reads it. A launcher that never
+# handed over (run #77: "Pixel Launcher isn't responding") is not the app, and every dump after it
+# would describe the dialog. 60 seconds, then the packages that are there are named.
+for i in $(seq 1 30); do
+  sleep 2
+  fresh_dump startup >/dev/null 2>&1 || true
+  # The dump is what the audit measures, so it cannot also be the gate's condition: run #91 had the
+  # app focused, installed and alive with 0 bytes of dump, and a gate on the dump would have failed
+  # on the very fault it is there to investigate. Focus is an independent signal, and the process
+  # is a second one. dump_bytes stays a number in the report, not a condition.
+  DPID=$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')
+  DBYTES=$(wc -c < frames/ui-startup.xml 2>/dev/null || echo 0)
+  case "$DBYTES" in ''|*[!0-9]*) DBYTES=0 ;; esac
+  FOCUSNOW=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus)
+  case "$FOCUSNOW" in
+    *"$PKG"*) if [ -n "$DPID" ]; then APP_UP=1; break; fi ;;
+  esac
+done
+if [ "$APP_UP" = "1" ]; then
+  # What the dump itself answered, on the line that reports the pass as well as on the one that
+  # reports the failure: "0 bytes" with "dumped to" and "0 bytes" with an error are different facts.
+  echo "startup: the app is on the screen after $((i * 2))s (pid=$DPID, dump_bytes=$DBYTES, dump_says=[${LAST_DUMP_OUT:-none}])" | tee -a frames/timing.txt
+else
+  # Everything that answers "why" goes in the one line that survives into the run's annotations:
+  # the dump's own size, the window with focus, the resumed activity, whether the package is
+  # installed, and whether the app crashed.
+  # grep -c returns 1 when it counts zero, and with the ERR trap on that prints "stopped at line" for
+  # a number that is simply 0. Each count ends with || true.
+  FOCUS=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -s ' ' || true)
+  RESUMED=$(adb shell dumpsys activity activities 2>/dev/null | grep -m1 mResumedActivity | tr -s ' ' || true)
+  INSTALLED=$(adb shell pm list packages 2>/dev/null | grep -c "$PKG" || true)
+  # The device log carries other processes' crashes too. The number that matters is the app's, so
+  # the FATAL block's own "Process: <pkg>" line is what is counted, and the whole-log count is kept
+  # beside it so a difference is visible instead of hidden.
+  FATAL_ANY=$(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION' || true)
+  FATALS=$(adb logcat -d 2>/dev/null | grep -A2 'FATAL EXCEPTION' | grep -c "Process: $PKG" || true)
+  err "[startup] the app never became the screen within 60s: packages=[$(grep -o 'package="[^"]*"' frames/ui-startup.xml 2>/dev/null | sort -u | tr '\n' ' ')] dump_bytes=$(wc -c < frames/ui-startup.xml 2>/dev/null || echo 0) boot_completed=${BOOT:-unset} boot_ms=${BOOT_MS:-0} first_dump_rc=${FIRST_RC:-none} installed=$INSTALLED pid=${DPID:-none} dump_bytes_last=${DBYTES:-0} fatal_app=$FATALS fatal_any=$FATAL_ANY focus=$FOCUS resumed=$RESUMED dump_says=[${LAST_DUMP_OUT:-none}]"
+  # A gate that records an error and then runs forty checks against a screen that is not the
+  # app is not a gate, it is a comment - and it puts a misleading first line on every later
+  # report. The app is not there: the run stops here, after the line above says why.
+  # The report is written before this run stops. A step killed outright runs no trap, so the one
+  # thing a failed run still owes is written while there is still a shell to write it.
+  finish_summary
+  exit 1
+fi
+probe_accessibility
 
 LAST_PNG=""
 LAST_CONTENT=""
+LAST_NAME=""
+R_NOOP=0
+SKIPPED=0
+APP_DEFECTS=0
+AUDIT_DEFECTS=0
+STATE_NOT_REACHED=0
+MISMATCH=0
 shot() {
   local name="$1" stable="${2:-0}"
-  adb exec-out screencap -p > "frames/v1-$name.png"
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true
-  adb shell cat /sdcard/u.xml > "frames/ui-$name.xml" || true
+  # A frame that is already on disk was taken at the moment its marker appeared, and re-taking it
+  # here replaces that moment with a later one. The evidence is the moment, not the filename.
+  if [ -s "frames/v1-$name.png" ] && [ -s "frames/ui-$name.xml" ]; then
+    KEPT=$((KEPT + 1))
+    echo "shot[$name]: kept the frame taken when its marker appeared (png=$(wc -c < "frames/v1-$name.png") dump=$(wc -c < "frames/ui-$name.xml"))"
+    LAST_PNG=$(md5sum "frames/v1-$name.png" | cut -d' ' -f1)
+    return 0
+  fi
+  SHOT=$((SHOT + 1))
+  # The dump first, then the picture. A drawer that is open when the picture is taken was open a
+  # moment before it too, so the tree and the picture describe the same screen; taken the other way
+  # round, the tree describes the screen the picture replaced.
+  DUMP_RC=0
+  fresh_dump "$name" >/dev/null 2>&1 || DUMP_RC=$?
+  if [ "$DUMP_RC" -eq 127 ]; then
+    err "[$name] fresh_dump is not a command at this point (exit 127): the function is defined after its first use, so this is the script and not the emulator"
+  fi
+  adb </dev/null exec-out screencap -p > "frames/v1-$name.png"
+  # A screencap that failed writes an empty file, and one that was cut off writes a partial file
+  # that is not empty. Neither is a picture of a screen: the PNG signature is read, not the size.
+  local why=""
+  if [ ! -s "frames/v1-$name.png" ]; then
+    why=zero_byte; R_ZERO=$((R_ZERO + 1))
+  elif [ "$(head -c 8 "frames/v1-$name.png" | od -An -tx1 | tr -d ' \n')" != "89504e470d0a1a0a" ]; then
+    why=png_header; R_HDR=$((R_HDR + 1))
+  fi
+  # A dump that was never written and a dump that came out empty both leave a 0-byte file, and they
+  # are different faults: one is this audit asking the wrong thing, the other is the device answering
+  # with nothing. The exit status is what tells them apart, and it is recorded before it is lost.
+  if [ "$DUMP_RC" -ne 0 ] && [ -z "$why" ]; then
+    why=dump_missing; R_MISSING=$((R_MISSING + 1))
+    err "[$name] frame_failed: dump_missing - uiautomator never wrote a dump for this frame"
+  fi
+  if [ -z "$why" ] && [ -n "$PKG" ] && [ "$APP_UP" = "1" ] && ! grep -qF "package=\"$PKG\"" "frames/ui-$name.xml" 2>/dev/null; then
+    why=package_mismatch; R_PKG=$((R_PKG + 1))
+  fi
+  # The name is a claim about the screen. The word below is the same claim the flow already makes with
+  # its expect calls, read from the frame's own dump: a state whose word is absent is not that screen,
+  # and a state with no word at all is not a pass - it is a state nobody checked.
+  # Every word below was read out of that state's own dump, from the texts[] line run #102 printed -
+  # not written down from memory. A state whose word is absent is not that screen, and a state with no
+  # word at all is not a pass: it is a state nobody checked, and it says so in the summary.
+  NOWORD_OK=0
+  WANT=""
+  case "$name" in
+    open) WANT="دردشة جديدة" ;;
+    drawer) WANT="سجل المحادثات" ;;
+    settings) WANT="الإشعارات" ;;
+    settings-bottom) WANT="وضع الألوان" ;;
+    prefs) WANT="المظهر" ;;
+    theme) WANT="الألوان الديناميكية" ;;
+    models) WANT="البحث عن المزوّدين" ;;
+    models-bottom) WANT="SiliconFlow" ;;
+    models-top) WANT="OpenAI" ;;
+    provider) WANT="إعدادات متقدمة" ;;
+    models-tab) WANT="لا توجد نماذج" ;;
+    advanced-tab) WANT="ترويسات مخصصة" ;;
+    models-tab2) WANT="إضافة نموذج" ;;
+    models-add) WANT="إضافة نموذج" ;;
+    favorite) WANT="لا توجد مفضلات بعد" ;;
+    stats) WANT="الخريطة الحرارية للدردشة" ;;
+    chat-search) WANT="ابحث في محتوى الرسائل" ;;
+    sort-order) WANT="حسب آخر تحديث" ;;
+    chat-drawer) WANT="سجل المحادثات" ;;
+    assistant-settings) WANT="البحث عن المساعدين" ;;
+    settings2) WANT="وضع الألوان" ;;
+    settings-dark) WANT="وضع الألوان" ;;
+    reply) WANT="أهلًا" ;;
+    reply-error) WANT="الرد اتقطع" ;;
+    reply-tool) WANT="أهلًا" ;;
+    # The dark frame is the chat screen with another palette: its words are the chat's words, so no
+    # word can prove it. It is not counted as checked and it is not counted as missing either - it is
+    # named, and the colour choice itself is proved by settings-dark.
+    dark) NOWORD_OK=1 ;;
+    *) WANT="" ;;
+  esac
+  if [ -z "$WANT" ] && [ "$NOWORD_OK" = "1" ]; then
+    SKIPPED=$((SKIPPED + 1))
+    echo "state=$name expect_skipped - its words are another screen's words, so the word cannot prove it (dark: the palette is the difference, and settings-dark proves the choice)" | tee -a frames/timing.txt
+  elif [ -z "$WANT" ]; then
+    NOEXPECT=$((NOEXPECT + 1))
+    echo "state=$name expect_missing - no expected word for this state, so nothing checked it" | tee -a frames/timing.txt
+  elif ! grep -qF "$WANT" "frames/ui-$name.xml" 2>/dev/null; then
+    err "state=$name expect_failed - its own dump does not carry '$WANT'"
+  fi
+  # A picture with no dump behind it is a photograph of something, not proof of a screen. It is
+  # counted on its own: "the dump was empty" and "the picture was never taken" are different facts,
+  # and only the second one is a camera problem.
+  if [ ! -s "frames/ui-$name.xml" ] && [ "$DUMP_RC" -eq 0 ]; then
+    if [ -z "$why" ]; then why=dump_empty; fi
+    R_DUMP=$((R_DUMP + 1))
+    err "[$name] frame_failed: dump_empty - the dump is 0 bytes, so this picture proves nothing"
+  fi
+  if [ -n "$why" ]; then
+    FRAMES_REJECTED=$((FRAMES_REJECTED + 1))
+    err "[$name] the frame is rejected: $why - it is not a picture of this app's screen"
+  fi
   local h d p
   h=$(md5sum "frames/ui-$name.xml" | cut -d' ' -f1)
   p=$(md5sum "frames/v1-$name.png" | cut -d' ' -f1)
   d=$(wc -c < "frames/v1-$name.png")
   echo "$name: png=$d png_md5=$p dump=$(wc -c < "frames/ui-$name.xml") dump_md5=$h"
+  # One line per frame, written as it is taken: the summary then says what this run saw up to the
+  # moment it stopped, which is the only moment a killed run can still report.
+  # Which window was photographed, next to the frame that photographed it. uiautomator takes the
+  # window with focus and no package, so "the dump was empty" and "the dump was of something else"
+  # look the same in a folder of files. This line tells them apart.
+  fresh_dump "check-$name" >/dev/null 2>&1 || true
+  if [ -s "frames/ui-check-$name.xml" ] && ! cmp -s "frames/ui-$name.xml" "frames/ui-check-$name.xml"; then
+    MISMATCH=$((MISMATCH + 1))
+    echo "frame_dump_mismatch[$name]: the dump was $(wc -c < "frames/ui-$name.xml") bytes and the screen was $(wc -c < "frames/ui-check-$name.xml") bytes a moment after the picture - the picture and the dump describe different moments" | tee -a frames/summary.txt
+  fi
+  FOCUS_AT_SHOT=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r' | sed 's/.*u0 //; s/}.*//')
+  echo "frame[$name]: png=$d dump=$(wc -c < "frames/ui-$name.xml") why=${why:-none} focus=${FOCUS_AT_SHOT:-unknown} at=$(date -u +%H:%M:%SZ)" >> frames/summary.txt
   # What the screen actually says, in the log, so the screen can be identified without publishing
   # a single frame: the texts only, never the whole dump.
-  python3 - "frames/ui-$name.xml" <<'PYSHOT' || true
+  python3 - "frames/ui-$name.xml" <<'PYSHOT' 2>/dev/null | sed "s|^  texts: |texts[$name]: |" | tee -a frames/timing.txt || true
 import sys, xml.etree.ElementTree as ET
 try:
     root = ET.parse(sys.argv[1]).getroot()
@@ -76,6 +425,13 @@ for n in root.iter("node"):
 print(hashlib.md5("\n".join(sorted(out)).encode("utf-8")).hexdigest())
 PYCONTENT
 )
+  # The tree is what a screen is. Two frames with the same tree are one screen, however different
+  # their pictures look - a theme repaints everything and a ripple repaints a corner, and neither is a
+  # new screen. This is the count that decides, and it is counted before the picture is looked at.
+  if [ "$stable" != "1" ] && [ -n "$LAST_CONTENT" ] && [ "$c" = "$LAST_CONTENT" ] && [ -n "$c" ]; then
+    R_NOOP=$((R_NOOP + 1))
+    echo "noop[$name]: the tree is byte-identical to $LAST_NAME - the tap or the scroll before it changed nothing in it, so this is not a new screen" | tee -a frames/summary.txt
+  fi
   if [ "$stable" = "1" ]; then
     # Being identical is this frame's claim, so it is asked to match, not to differ.
     if [ -z "$LAST_CONTENT" ]; then
@@ -88,11 +444,45 @@ PYCONTENT
   else
     # A frame that is the frame before it is not a new screen. Say so instead of counting it.
     if [ -n "$LAST_PNG" ] && [ "$p" = "$LAST_PNG" ]; then
-      err "[$name] the screen did not change from the one before it"
+      # The picture and the dump are both frozen. Which of the two moved is the question, so both
+      # hashes are printed, and the device log at that moment is kept - not the log from the start
+      # of the run, which says nothing about a screen that stopped.
+      # A screen that stops moving is a thread that stopped answering. The app's threads are dumped
+      # (kill -3) and the ANR trace is pulled, so the report can name the stack instead of the
+      # symptom. Everything here is best effort: a missing trace is written as missing.
+      FPID=$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')
+      if [ -n "$FPID" ]; then
+        adb </dev/null shell kill -3 "$FPID" >/dev/null 2>&1 || true
+        sleep 3
+        adb </dev/null shell cat /data/anr/traces.txt > "frames/anr-$name.txt" 2>/dev/null || true
+        if [ ! -s "frames/anr-$name.txt" ]; then
+          adb </dev/null shell dumpsys activity processes > "frames/anr-$name.txt" 2>/dev/null || true
+        fi
+      fi
+      # The trace itself stays off the public branch: it is 450 KB of other people's threads. The
+      # one line that answers "is the main thread coming back" leaves it, with the five frames under
+      # it and anything that looks like a secret dropped. summary.txt is published; the trace is not.
+      if [ -s "frames/anr-$name.txt" ]; then
+        # Both files: summary.txt is the report, timing.txt is the file that has always survived the
+        # publish guard. The answer is the same line in two places rather than one place that might
+        # be dropped.
+        python3 /tmp/g/anr.py "frames/anr-$name.txt" "$name" "$PKG" 2>/dev/null \
+          | tee -a frames/summary.txt >> frames/timing.txt \
+          || echo "anr[$name]: the trace could not be read" >> frames/summary.txt
+      else
+        echo "anr[$name]: no trace was written" >> frames/summary.txt
+      fi
+      err "[$name] the screen did not change from the one before it: png_md5=${p:0:8} (both) dump_md5=${h:0:8} before=${LAST_CONTENT:0:8} after=${c:0:8} anr=frames/anr-$name.txt($(wc -c < "frames/anr-$name.txt" 2>/dev/null || echo 0) bytes)"
+      {
+        echo "freeze[$name]: png_md5=${p:0:8} dump_md5=${h:0:8} dump_md5_before=${LAST_CONTENT:0:8}"
+        echo "freeze[$name]: the last 20 logcat lines at this moment:"
+        adb </dev/null logcat -d 2>/dev/null | tail -20 | sed 's/^/  logcat: /'
+      } | tee -a frames/summary.txt
     fi
   fi
   LAST_PNG="$p"
   LAST_CONTENT="$c"
+  LAST_NAME="$name"
 }
 
 # What the screen says, as a sorted set of texts. A word list is a measurement built by hand: it
@@ -114,19 +504,27 @@ PYTXT
 }
 
 dump_now() {
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true
-  adb shell cat /sdcard/u.xml > "frames/ui-$1.xml" || true
+  # The same rule as fresh_dump: its own file, so there is no previous screen to read by mistake, and
+  # a dump that fails is named instead of being written as an empty frame that looks like a screen.
+  local f="/sdcard/u-$$-$RANDOM.xml"
+  if adb shell uiautomator dump "$f" >/dev/null 2>&1; then
+    adb </dev/null shell cat "$f" > "frames/ui-$1.xml" || true
+    adb </dev/null shell rm -f "$f" >/dev/null 2>&1 || true
+  else
+    : > "frames/ui-$1.xml"
+    err "[$1] dump_now failed: uiautomator wrote nothing"
+  fi
 }
 
 tap_text() {
   local dump="$1" ar="$2" en="$3" label="${4:-$3}"
   if [ ! -f "$dump" ]; then err "[$label] no dump to look in"; return 1; fi
-  if ! python3 /tmp/g/tap.py "$dump" "$ar" "$en" > /tmp/xy 2>/dev/null; then
+  if ! resolve_tap "$dump" "$ar" "$en" > /tmp/xy 2>/dev/null; then
     err "[$label] neither '$ar' nor '$en' is on the screen"
     return 1
   fi
   echo "tap $label at $(cat /tmp/xy)"
-  adb shell input tap $(cat /tmp/xy)
+  tap_at $(cat /tmp/xy) "${label:-tap}"
   sleep 4
 }
 
@@ -135,15 +533,21 @@ find_or_scroll() {
   local dump="$1" ar="$2" en="$3" label="${4:-$3}"
   local i
   for i in 1 2 3 4; do
-    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true
-    adb shell cat /sdcard/u.xml > "$dump" || true
-    if python3 /tmp/g/tap.py "$dump" "$ar" "$en" > /tmp/xy 2>/dev/null; then
+    f="/sdcard/u-$$-$RANDOM.xml"
+    if adb shell uiautomator dump "$f" >/dev/null 2>&1; then
+      adb </dev/null shell cat "$f" > "$dump" || true
+      adb </dev/null shell rm -f "$f" >/dev/null 2>&1 || true
+    else
+      : > "$dump"
+      err "[$label] dump failed: uiautomator wrote nothing"
+    fi
+    if resolve_tap "$dump" "$ar" "$en" > /tmp/xy 2>/dev/null; then
       echo "tap $label at $(cat /tmp/xy) after $((i - 1)) scrolls"
-      adb shell input tap $(cat /tmp/xy)
+      tap_at $(cat /tmp/xy) "${label:-tap}"
       sleep 4
       return 0
     fi
-    adb shell input swipe 540 1500 540 800 900 || true
+    adb </dev/null shell input swipe 540 1500 540 800 900 || true
     sleep 2
   done
   err "[$label] neither '$ar' nor '$en' is on the screen after three scrolls"
@@ -169,8 +573,135 @@ PYTAP
 )
   if [ -z "$xy" ]; then err "[$label] no $cls on the screen"; return 1; fi
   echo "tap $label at $xy"
-  adb shell input tap $xy
+  tap_at $xy "${label:-tap}"
   sleep 2
+}
+
+# Every tap goes through tap_at, and every lookup goes through resolve_tap. Together they make the
+# log say what a tap was aimed at, where it landed, and what the screen became - run #85 opened a
+# bottom sheet and nothing in the log could say which tap did it.
+STEP_N=0
+LAST_TAP_LABEL=""
+LAST_TAP_XY=""
+LAST_DUMP=""
+LAST_PATS=""
+resolve_tap() {               # resolve_tap dump pattern...
+  LAST_DUMP="$1"; shift
+  LAST_PATS="$*"
+  # What decides whether a node in the dump is a node on the screen is the screen's size. It is read
+  # here, on every call, so a device that changed size mid-run is judged by its current one.
+  TAP_W=$(adb shell wm size 2>/dev/null | sed -n 's/.*Physical size: \([0-9]*\)x\([0-9]*\).*/\1/p' | head -1)
+  TAP_H=$(adb shell wm size 2>/dev/null | sed -n 's/.*Physical size: \([0-9]*\)x\([0-9]*\).*/\2/p' | head -1)
+  export TAP_W TAP_H
+  local xy
+  xy=$(python3 /tmp/g/tap.py "$LAST_DUMP" $LAST_PATS) || return 1
+  # A point is not a target. The resolver can land on a paragraph that mentions the button instead of
+  # the button: run #104 aimed at "إضافة نموذج جديد" and pressed at 160 462, which is 120 px above the
+  # button's own rectangle and inside the description above it. Nothing was pressed that time either,
+  # so the report said the app ignored its button. Every point is checked against a clickable node's
+  # rectangle first, and a point outside one is named as an audit defect and never pressed.
+  # What the point is on decides whether it is pressed. Not "clickable": run #104's drawer icons are
+  # clickable=false and every one of them works. A control (or something with a control above it) is a
+  # target; a paragraph with no control above it is a description of one, and the empty screen is
+  # neither. The two refusals are named as audit defects, and the screen is not on trial for them.
+  local under
+  under=$(python3 /tmp/g/bounds.py "$LAST_DUMP" --at $xy 2>/dev/null)
+  case "$under" in
+    button*|container*) : ;;
+    text*)
+      AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
+      echo "defect[tap:$LAST_PATS]: audit - the point $xy lands on static text ($under) with no control above it, so this tap would press a description instead of the button; it was not taken" >> frames/summary.txt
+      return 1 ;;
+    empty*)
+      AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
+      echo "defect[tap:$LAST_PATS]: audit - the point $xy is on the empty screen ($under), not on a control, so this tap was not taken" >> frames/summary.txt
+      return 1 ;;
+    *)
+      AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
+      echo "defect[tap:$LAST_PATS]: audit - the point $xy could not be classified against $LAST_DUMP ($under), so this tap was not taken" >> frames/summary.txt
+      return 1 ;;
+  esac
+  echo "$xy"
+}
+require_input_box() {         # require_input_box dump label
+  local d="$1" label="$2"
+  if [ ! -f "$d" ]; then err "[$label] no dump to check the input box in"; return 1; fi
+  if ! grep -q 'android.widget.EditText' "$d"; then
+    err "[$label] the input box is gone: a sheet opened after tap[$STEP_N] '$LAST_TAP_LABEL' at $LAST_TAP_XY - the screen says: $(python3 /tmp/g/node_info.py --texts "$d" 2>/dev/null)"
+    return 1
+  fi
+  return 0
+}
+
+verdict() {                   # verdict name dump-before dump-after tap-x tap-y pattern...
+  # Two facts decide it, and the run already has both: where the element was, and whether the screen
+  # changed after the tap. A tap inside the element's rectangle that changes nothing, or changes to
+  # the wrong screen, is the app not answering. A tap outside it, or an element that is not in the
+  # dump, is the audit aiming at something that was never there - and that is not a finding about
+  # the app at all. One number for both made a real defect read like a tool problem.
+  local name="$1" db="$2" da="$3" tx="$4" ty="$5"; shift 5
+  local b inside=no changed=no md5b md5a
+  b=$(python3 /tmp/g/bounds.py "$db" "$@" 2>/dev/null)
+  if [ -z "$b" ]; then
+    AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
+    echo "defect[$name]: audit - '$*' is not in the dump before the tap, so this tap was never aimed at it; nothing here says the app is broken" | tee -a frames/summary.txt
+    return 1
+  fi
+  set -- $b
+  if [ "$tx" -ge "$1" ] && [ "$tx" -le "$3" ] && [ "$ty" -ge "$2" ] && [ "$ty" -le "$4" ]; then inside=yes; fi
+  md5b=$(md5sum "$db" 2>/dev/null | cut -d' ' -f1); md5a=$(md5sum "$da" 2>/dev/null | cut -d' ' -f1)
+  if [ -n "$md5b" ] && [ -n "$md5a" ] && [ "$md5b" != "$md5a" ]; then changed=yes; fi
+  if [ "$inside" = "yes" ]; then
+    APP_DEFECTS=$((APP_DEFECTS + 1))
+    echo "defect[$name]: app - the tap at $tx $ty is inside bounds=[$b], the screen changed=$changed, and the destination was still not reached" | tee -a frames/summary.txt
+  else
+    AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
+    echo "defect[$name]: audit - the tap at $tx $ty is outside bounds=[$b], so it never landed on the element" | tee -a frames/summary.txt
+  fi
+  return 0
+}
+
+tap_at() {                    # tap_at X Y label
+  local x="$1" y="$2" label="${3:-tap}" d info
+  STEP_N=$((STEP_N + 1))
+  info=""
+  # The screen in front must still carry the thing this tap is aimed at, and the tap goes where it
+  # is now. Run #88 aimed at the input box and hit "إعدادات المساعد" on a screen that had moved on.
+  if [ -n "$LAST_PATS" ]; then
+    fresh_dump "before-$STEP_N" >/dev/null 2>&1 || true
+    if python3 /tmp/g/tap.py "frames/ui-before-$STEP_N.xml" $LAST_PATS > /tmp/xy-now 2>/dev/null; then
+      x=$(cut -d' ' -f1 /tmp/xy-now); y=$(cut -d' ' -f2 /tmp/xy-now)
+    else
+      err "[tap] $label: '$LAST_PATS' is not on the screen in front any more, so this tap is not taken - the screen says: $(texts "frames/ui-before-$STEP_N.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
+      return 1
+    fi
+  fi
+  if [ -n "$LAST_DUMP" ] && [ -f "$LAST_DUMP" ]; then
+    info=$(python3 /tmp/g/node_info.py "$LAST_DUMP" $LAST_PATS 2>/dev/null)
+  fi
+  LAST_TAP_LABEL="$label"; LAST_TAP_XY="$x $y"
+  TAP_T0=$(date +%s%3N)
+  local before_md5 after_md5
+  before_md5=$(md5sum "frames/ui-before-$STEP_N.xml" 2>/dev/null | cut -d' ' -f1)
+  echo "tap[$STEP_N] $label at $x $y | ${info:-no target info}"
+  adb </dev/null shell input tap "$x" "$y"
+  sleep 1
+  fresh_dump "after-$STEP_N" >/dev/null 2>&1 || true
+  d="frames/ui-after-$STEP_N.xml"
+  after_md5=$(md5sum "$d" 2>/dev/null | cut -d' ' -f1)
+  # The question this run cannot answer without this line: did the tap land? A tap that changed nothing
+  # and a screen that is slow to change look identical in a folder of pictures, and they have
+  # different fixes.
+  if [ -n "$before_md5" ] && [ -n "$after_md5" ] && [ "$before_md5" = "$after_md5" ]; then
+    echo "tapcheck[$STEP_N]: label='$label' at $x $y before=${before_md5:0:8} after=${after_md5:0:8} changed=no" | tee -a frames/timing.txt
+  elif [ -n "$after_md5" ]; then
+    echo "tapcheck[$STEP_N]: label='$label' at $x $y before=${before_md5:0:8} after=${after_md5:0:8} changed=yes" | tee -a frames/timing.txt
+  else
+    echo "tapcheck[$STEP_N]: label='$label' at $x $y before=${before_md5:0:8} after=none changed=unknown - no dump after the tap" | tee -a frames/timing.txt
+  fi
+  if [ -f "$d" ]; then
+    echo "after[$STEP_N] md5=$after_md5 first words: $(python3 /tmp/g/node_info.py --texts "$d" 2>/dev/null)"
+  fi
 }
 
 # What the screen says, so a failed check reports what it found instead of only what it wanted.
@@ -199,8 +730,35 @@ expect() {                    # expect dump text label
   return 1
 }
 
+# The tool, before the first frame. Run #100: the probe answered 14,486 bytes, then eight frames in a
+# row came back with nothing at all and dump_says=[none] - not "could not get idle state", an empty
+# answer - and from 04:24:20 on every dump answered 14,486 bytes on its first attempt. The tool
+# sleeps for a while after a launch on this emulator, and the audit was reading frames through a tool
+# that was still asleep. This waits for the tool and for nothing else, and the cap is named: "the tool
+# did not answer within the cap" is a different sentence from "the tool is slow".
+INST_CAP=90
+INST_T0=$(date +%s)
+INST_READY=0; INST_TRIES=0
+while [ $(( $(date +%s) - INST_T0 )) -lt "$INST_CAP" ]; do
+  INST_TRIES=$((INST_TRIES + 1))
+  if fresh_dump instrument >/dev/null 2>&1 && [ -s frames/ui-instrument.xml ]; then INST_READY=1; break; fi
+  sleep 2
+done
+INST_S=$(( $(date +%s) - INST_T0 ))
+echo "instrument: ready=$INST_READY after=${INST_S}s cap=${INST_CAP}s tries=$INST_TRIES bytes=$(wc -c < frames/ui-instrument.xml 2>/dev/null || echo 0) last_out=[${LAST_DUMP_OUT:-none}]" | tee -a frames/timing.txt
+if [ "$INST_READY" != "1" ]; then
+  err "[instrument] the dump tool did not answer within the ${INST_CAP}s cap: $INST_TRIES dump(s), last answer [${LAST_DUMP_OUT:-none}] - every frame after this would be a picture with no screen behind it, so the run stops here instead of photographing one screen twenty times"
+  finish_summary
+  exit 1
+fi
+
 # 1) the screen the app opens on now that the gate is bypassed
 shot open
+if [ ! -s frames/ui-open.xml ]; then
+  err "[open] there is no dump of the first screen: every step after this one reads a dump, and run #100 took eight pictures of one unchanged screen because this one was empty - the run stops here"
+  finish_summary
+  exit 1
+fi
 
 # 2) the conversation drawer. Its control is labelled "قائمة المحادثات" in the app, not "القائمة".
 tap_text frames/ui-open.xml "قائمة المحادثات" "conversation list" drawer || err "[drawer] the conversation-list control is not on the screen"
@@ -212,7 +770,7 @@ shot settings
 
 # 3b) the rest of the settings page. A row below the fold is still a screen: scroll and photograph
 #     it, and say so in the log when the row that should be there is not.
-adb shell input swipe 160 500 160 200 900 || true
+adb </dev/null shell input swipe 160 500 160 200 900 || true
 sleep 2
 shot settings-bottom
 grep -q 'المزوّدون' frames/ui-settings-bottom.xml || err "[settings] المزوّدون is not in the scrolled settings page"
@@ -226,8 +784,8 @@ grep -q 'المظهر' frames/ui-prefs.xml || err "[prefs] المظهر is not i
 tap_text frames/ui-prefs.xml "المظهر" "appearance" theme || err "[theme] the appearance row is not in the preferences page"
 shot theme
 expect frames/ui-theme.xml "الألوان الديناميكية" "theme is the appearance page"
-adb shell input keyevent 4; sleep 2
-adb shell input keyevent 4; sleep 2
+adb </dev/null shell input keyevent 4; sleep 2
+adb </dev/null shell input keyevent 4; sleep 2
 dump_now settings2
 expect frames/ui-settings2.xml "وضع الألوان" "settings again"
 
@@ -241,7 +799,7 @@ expect frames/ui-settings-dark.xml "وضع الألوان" "the dark choice is o
 tap_text frames/ui-settings-dark.xml "تكوين" "configure" models || err "[models] the configure button is not on settings"
 shot models
 expect frames/ui-models.xml "المزوّدون" "models is the providers screen"
-adb shell input swipe 160 500 160 200 900 || true
+adb </dev/null shell input swipe 160 500 160 200 900 || true
 sleep 2
 shot models-bottom
 
@@ -258,27 +816,6 @@ shot models-bottom
 #     the row itself is the proof that the top was reached. If six tries do not find it, the audit
 #     prints what the screen actually said instead of failing with no evidence.
 MODELS_TOP_TRIES=6
-fresh_dump() {
-  adb shell rm -f /sdcard/u.xml >/dev/null 2>&1 || true
-  out=""
-  for t in 1 2 3; do
-    out=$(adb shell uiautomator dump /sdcard/u.xml 2>&1 || true)
-    case "$out" in
-      *"dumped to"*)
-        adb shell cat /sdcard/u.xml > "frames/ui-$1.xml"
-        return 0 ;;
-    esac
-    sleep 2
-  done
-  # A dump that failed is not a screen with nothing on it: say what was actually there, so the
-  # failure is readable instead of being a silent empty file that later checks read as "not found".
-  : > "frames/ui-$1.xml"
-  echo "::error::[$1] uiautomator dump failed three times: $out"
-  echo "::error::[$1] the window in focus at that moment: $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || echo unknown)"
-  adb exec-out screencap -p > "frames/screen-$1.png" 2>/dev/null || true
-  echo "::error::[$1] the screen was photographed as frames/screen-$1.png"
-  return 1
-}
 models_top() {
   i=0
   while [ "$i" -lt "$MODELS_TOP_TRIES" ]; do
@@ -311,12 +848,12 @@ shot provider
 #     that fails on a name that does not exist teaches people to ignore failures.
 probe_tab() {                 # probe_tab name tab-text dump-to-tap-from
   local name="$1" want="$2" from="$3"
-  if ! python3 /tmp/g/tap.py "$from" "$want" "$want" > /tmp/xy 2>/dev/null; then
+  if ! resolve_tap "$from" "$want" "$want" > /tmp/xy 2>/dev/null; then
     err "[probe] the tab '$want' is not in $from"
     return 1
   fi
   echo "probe: tapping '$want' at $(cat /tmp/xy)"
-  adb shell input tap $(cat /tmp/xy)
+  tap_at $(cat /tmp/xy) "${label:-tap}"
   sleep 6
   shot "$name"
   fresh_dump "$name" || true
@@ -359,15 +896,19 @@ probe_settle() {              # probe_settle name tap-time-ms
   texts "frames/ui-$name.xml" 2>/dev/null | sed "s|^|probe[$name]: |" | head -60 || true
   echo "probe[$name]: frame frames/v1-$name.png, dump frames/ui-$name.xml"
 }
-if python3 /tmp/g/tap.py frames/ui-models-tab2.xml "إضافة نموذج جديد" "add a new model" > /tmp/xy 2>/dev/null; then
+if resolve_tap frames/ui-models-tab2.xml "إضافة نموذج جديد" "add a new model" > /tmp/xy 2>/dev/null; then
   echo "probe: tapping 'إضافة نموذج جديد' at $(cat /tmp/xy)"
   T0=$(adb shell date +%s%3N | tr -d '\r')
-  adb shell input tap $(cat /tmp/xy)
+  tap_at $(cat /tmp/xy) "${label:-tap}"
   probe_settle models-add "$T0"
-  if python3 /tmp/g/tap.py frames/ui-models-add.xml "تحديث" "refresh" > /tmp/xy 2>/dev/null; then
+  # The button was tapped and the tree did not change. The verdict says whether the tap was inside the
+  # button's own rectangle: inside means the screen ignored its button, outside means the audit pressed
+  # the wrong place, and those two are the difference between a defect and a mistake.
+  verdict models-add frames/ui-models-tab2.xml frames/ui-models-add.xml ${LAST_TAP_XY:-0 0} "إضافة نموذج جديد" || true
+  if resolve_tap frames/ui-models-add.xml "تحديث" "refresh" > /tmp/xy 2>/dev/null; then
     echo "probe: tapping 'تحديث' at $(cat /tmp/xy)"
     T0=$(adb shell date +%s%3N | tr -d '\r')
-    adb shell input tap $(cat /tmp/xy)
+    tap_at $(cat /tmp/xy) "${label:-tap}"
     probe_settle models-add-refresh "$T0"
   else
     echo "probe[models-add-refresh]: no refresh control on this screen - nothing to tap"
@@ -375,15 +916,15 @@ if python3 /tmp/g/tap.py frames/ui-models-tab2.xml "إضافة نموذج جدي
 else
   err "[probe] the button 'إضافة نموذج جديد' is not on the models tab"
 fi
-adb shell input keyevent 4
+adb </dev/null shell input keyevent 4
 sleep 3
 
 # 6) the chat screen in dark, which is a different picture from the light one it opened in. A
 #    restart lands on the chat screen every time, where pressing back a guessed number of times does
 #    not: the colour mode is stored, so the app comes back up dark.
-adb shell am force-stop "$PKG" || true
+adb </dev/null shell am force-stop "$PKG" || true
 sleep 2
-adb shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1 || true
+adb </dev/null shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1 || true
 sleep 8
 shot dark
 
@@ -420,10 +961,10 @@ probe_groups() {              # probe_groups dump-name
 }
 probe_step() {                # probe_step name tap-text dump-to-tap-from
   local name="$1" want="$2" from="$3" T0
-  if python3 /tmp/g/tap.py "$from" "$want" "$want" > /tmp/xy 2>/dev/null; then
+  if resolve_tap "$from" "$want" "$want" > /tmp/xy 2>/dev/null; then
     echo "probe: tapping '$want' at $(cat /tmp/xy)"
     T0=$(adb shell date +%s%3N | tr -d '\r')
-    adb shell input tap $(cat /tmp/xy)
+    tap_at $(cat /tmp/xy) "${label:-tap}"
     probe_settle "$name" "$T0"
     probe_groups "$name"
   else
@@ -435,19 +976,58 @@ probe_step() {                # probe_step name tap-text dump-to-tap-from
 #     a dump is taken only after the marker appears, and a marker that was already on the screen
 #     before the tap is refused - a label that is already there proves nothing about where a tap
 #     went. Every failure prints the words the screen actually carried.
+# How long the app took to answer a tap, in milliseconds from the tap itself. A number in the log,
+# so "the drawer is slow" is a measurement and not an opinion.
+elapsed_ms() {
+  local now; now=$(date +%s%3N)
+  echo $(( now - ${TAP_T0:-$now} ))
+}
+# What a tap landed on when it is not what was asked for: a sheet that opened over the screen has a
+# drag handle and a close control, and the words around them name it.
+sheet_words() {                # sheet_words DUMP -> the sheet's words, nothing when no sheet
+  local d="$1"
+  if ! grep -qF 'مقبض السحب' "$d" 2>/dev/null && ! grep -qF 'إغلاق الورقة' "$d" 2>/dev/null; then
+    return 0
+  fi
+  texts "$d" 2>/dev/null | grep -vF 'مقبض السحب' | grep -vF 'إغلاق الورقة' | tr '\n' '|'
+}
 wait_for() {                  # wait_for marker dump-name [seconds]
   local marker="$1" name="$2" limit="${3:-45}" i=0
   while [ "$i" -lt "$limit" ]; do
     fresh_dump "wait-$name" >/dev/null 2>&1 || true
-    if grep -qF "$marker" "frames/ui-wait-$name.xml" 2>/dev/null; then
+    # A word in the dump is not a word on the screen: the drawer keeps its content composed while it
+    # is closed, so "the drawer opened" was read off a node that never moved. The marker counts only
+    # when the same resolver that taps it can also reach it on the display.
+    if grep -qF "$marker" "frames/ui-wait-$name.xml" 2>/dev/null \
+       && resolve_tap "frames/ui-wait-$name.xml" "$marker" >/dev/null 2>&1; then
       cp "frames/ui-wait-$name.xml" "frames/ui-$name.xml"
-      echo "reach[$name]: '$marker' appeared after ${i}s"
+      # The picture is taken here, in the same breath as the dump that matched. Taken later, it
+      # describes whatever the screen did next: run #92's drawer frame was the chat screen again.
+      adb </dev/null exec-out screencap -p > "frames/v1-$name.png" 2>/dev/null || true
+      # ...and then the tree is read once more, because "the same breath" is not a measurement. Run
+      # #104's chat-drawer picture held the drawer open while its dump held the chat screen: the
+      # drawer was still animating between the two. If the second read differs from the first, this
+      # frame is named and not counted, instead of being judged on a moment that is not its own.
+      fresh_dump "check-$name" >/dev/null 2>&1 || true
+      if [ -s "frames/ui-check-$name.xml" ] && ! cmp -s "frames/ui-$name.xml" "frames/ui-check-$name.xml"; then
+        MISMATCH=$((MISMATCH + 1))
+        echo "frame_dump_mismatch[$name]: the dump was $(wc -c < "frames/ui-$name.xml") bytes and the screen was $(wc -c < "frames/ui-check-$name.xml") bytes a moment after the picture - the picture and the dump describe different moments, so this frame proves neither" | tee -a frames/summary.txt
+      fi
+      local ms; ms=$(elapsed_ms)
+      echo "reach[$name]: '$marker' appeared after ${ms}ms over $i dump(s) - tap[$STEP_N] '$LAST_TAP_LABEL'"
+      echo "timing[$name]: ${ms}ms from tap[$STEP_N] '$LAST_TAP_LABEL' to '$marker'" | tee -a frames/timing.txt
       return 0
     fi
     i=$((i + 1))
     sleep 1
   done
-  echo "::error::[reach] '$marker' did not appear within ${limit}s for $name"
+  err "[reach] '$marker' did not appear within ${limit}s for $name ($(elapsed_ms)ms measured)"
+  local sheet; sheet=$(sheet_words "frames/ui-wait-$name.xml")
+  if [ -n "$sheet" ]; then
+    err "[$name] a sheet opened over the screen instead of the destination after tap[$STEP_N] '$LAST_TAP_LABEL' at $LAST_TAP_XY: $sheet"
+  else
+    err "[$name] after tap[$STEP_N] '$LAST_TAP_LABEL' at $LAST_TAP_XY the screen says: $(texts "frames/ui-wait-$name.xml" 2>/dev/null | tr '\n' '|' | head -c 400)"
+  fi
   echo "reach[$name]: the screen carried these words instead:"
   texts "frames/ui-wait-$name.xml" 2>/dev/null | sed "s|^|reach[$name]: |" | head -40 || true
   cp "frames/ui-wait-$name.xml" "frames/ui-$name.xml" 2>/dev/null || true
@@ -462,12 +1042,12 @@ reach() {                     # reach name tap-text marker dump-to-tap-from
     texts "$from" 2>/dev/null | sed "s|^|reach[$name]: |" || true
     return 1
   fi
-  if ! python3 /tmp/g/tap.py "$from" "$want" "$want" > /tmp/xy 2>/dev/null; then
+  if ! resolve_tap "$from" "$want" "$want" > /tmp/xy 2>/dev/null; then
     err "[reach] '$want' is not in $from - nothing to tap for $name"
     return 1
   fi
   echo "reach: tapping '$want' at $(cat /tmp/xy) for $name"
-  adb shell input tap $(cat /tmp/xy)
+  tap_at $(cat /tmp/xy) "${label:-tap}"
   wait_for "$marker" "$name" 45 || return 1
   shot "$name"
   echo "reach[$name]: frame frames/v1-$name.png, dump frames/ui-$name.xml"
@@ -475,18 +1055,139 @@ reach() {                     # reach name tap-text marker dump-to-tap-from
 
 # The drawer itself first: its marker is a word only the drawer carries.
 reach chat-drawer "قائمة المحادثات" "سجل المحادثات" frames/ui-dark.xml || true
-# The six destinations the drawer offers, each with the marker the independent audit specified.
-reach assistant-settings "إعدادات المساعد" "البحث عن المساعدين" frames/ui-chat-drawer.xml || true
-adb shell input keyevent 4; sleep 2
-reach favorite "المفضلة" "المفضلة" frames/ui-chat-drawer.xml || true
-adb shell input keyevent 4; sleep 2
-reach stats "الإحصائيات" "الإحصائيات" frames/ui-chat-drawer.xml || true
-adb shell input keyevent 4; sleep 2
-reach chat-search "البحث في الدردشات" "البحث في الدردشات" frames/ui-chat-drawer.xml || true
-adb shell input keyevent 4; sleep 2
-reach sort-order "ترتيب المحادثات" "حسب آخر تحديث" frames/ui-chat-drawer.xml || true
-adb shell input keyevent 4; sleep 2
-adb shell input keyevent 4; sleep 2
+# Every destination is visited from a freshly opened drawer, so a refused tap can never leave the
+# next one tapping coordinates from a screen that is no longer there (run #82: three refusals each
+# pressed BACK and closed the drawer, then sort-order tapped the chat screen and changed nothing).
+# Every state starts from the same screen. A state that begins where the previous one stopped makes
+# the order of the run part of its result: run #103 left the app on the chat-search screen, and the
+# drawer step then reported that the app has no drawer button at all - a finding about the app built
+# out of the audit's own position. The reference screen is the chat the app opens on, reached by
+# starting the app again, not by pressing BACK a guessed number of times.
+home() {                      # home <who>
+  local who="${1:-state}" i
+  for i in 1 2 3; do
+    adb </dev/null shell am force-stop "$PKG" >/dev/null 2>&1 || true
+    adb </dev/null shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1 || true
+    sleep 3
+    fresh_dump home >/dev/null 2>&1 || true
+    if grep -qF "دردشة جديدة" frames/ui-home.xml 2>/dev/null && ! grep -qF "رجوع" frames/ui-home.xml 2>/dev/null; then
+      echo "home: the chat screen is in front before $who (dump=$(wc -c < frames/ui-home.xml) bytes, launch $i)"
+      return 0
+    fi
+  done
+  STATE_NOT_REACHED=$((STATE_NOT_REACHED + 1))
+  echo "state_not_reached[$who]: the app did not come back to the chat screen after 3 launches, so this state was not reached; the screen says: $(texts frames/ui-home.xml 2>/dev/null | tr '\n' '|' | head -c 200)" | tee -a frames/summary.txt
+  return 1
+}
+
+open_drawer() {
+  # Not "drawer-open": that name described a screen, and run #104's drawer-open dump was byte-identical
+  # to the drawer frame (17,835 bytes, md5 b8588846) - the same screen under a second name. This dump is
+  # the screen the tap starts from, and it is named as what it is: a working file, not a frame.
+  fresh_dump before-drawer >/dev/null 2>&1 || true
+  if grep -qF "سجل المحادثات" frames/ui-before-drawer.xml 2>/dev/null; then
+    echo "reach: the drawer is open already"
+    return 0
+  fi
+  if ! resolve_tap frames/ui-before-drawer.xml "قائمة المحادثات" > /tmp/xy 2>/dev/null; then
+    local sheet; sheet=$(sheet_words frames/ui-before-drawer.xml)
+    if [ -n "$sheet" ]; then
+      err "[drawer] 'قائمة المحادثات' is not on the screen because a sheet is open over it: $sheet"
+    else
+      err "[drawer] 'قائمة المحادثات' is not on the screen; it says: $(texts frames/ui-before-drawer.xml 2>/dev/null | tr '\n' '|' | head -c 400)"
+    fi
+    AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
+    echo "defect[drawer]: audit - 'قائمة المحادثات' is not in the dump at all, so the tap was never aimed at it: the audit is standing on another screen, and nothing here says the app cannot open its drawer" | tee -a frames/summary.txt
+    return 1
+  fi
+  echo "reach: opening the drawer at $(cat /tmp/xy) $(cat /tmp/xy.meta 2>/dev/null)"
+  tap_at $(cat /tmp/xy) "${label:-tap}"
+  if ! wait_for "سجل المحادثات" before-drawer-open 20; then
+    err "[drawer] the drawer did not open within 20s"
+    verdict drawer frames/ui-before-drawer.xml frames/ui-wait-drawer-open.xml ${LAST_TAP_XY:-0 0} "قائمة المحادثات" || true
+    return 1
+  fi
+  return 0
+}
+
+visit() {                     # visit name tap-desc [marker]
+  local name="$1" want="$2" marker="${3:-}" before after i
+  home "$name" || return 1
+  open_drawer || return 1
+  before=$(md5sum frames/ui-before-drawer.xml | cut -d' ' -f1)
+  if [ -n "$marker" ] && grep -qF "$marker" frames/ui-before-drawer.xml 2>/dev/null; then
+    err "[reach] the marker '$marker' is already on the drawer before the tap for $name - it proves nothing, choose a marker that only the destination carries"
+    echo "reach[$name]: the drawer carries these words:"
+    texts frames/ui-before-drawer.xml | sed "s|^|reach[$name]: |"
+    return 1
+  fi
+  if ! resolve_tap frames/ui-before-drawer.xml "$want" > /tmp/xy 2>/dev/null; then
+    err "[reach] '$want' is not in the drawer - nothing to tap for $name"
+    return 1
+  fi
+  echo "reach: tapping '$want' at $(cat /tmp/xy) $(cat /tmp/xy.meta 2>/dev/null) for $name"
+  tap_at $(cat /tmp/xy) "${label:-tap}"
+  if [ -n "$marker" ]; then
+    wait_for "$marker" "$name" 45 || return 1
+    shot "$name"
+    echo "reach[$name]: frame frames/v1-$name.png, dump frames/ui-$name.xml, proved by '$marker'"
+  else
+    after=""
+    i=0
+    while [ "$i" -lt 30 ]; do
+      fresh_dump "learn-$name" >/dev/null 2>&1 || true
+      after=$(md5sum frames/ui-learn-$name.xml 2>/dev/null | cut -d' ' -f1)
+      if [ -n "$after" ] && [ "$after" != "$before" ]; then break; fi
+      i=$((i+1)); sleep 1
+    done
+    cp "frames/ui-learn-$name.xml" "frames/ui-$name.xml" 2>/dev/null || true
+    shot "$name"
+    if [ -z "$after" ] || [ "$after" = "$before" ]; then
+      NOT_REACHED=$((NOT_REACHED+1))
+      echo "::warning::[reach] '$want' for $name is NOT REACHED: the dump after the tap is byte-identical to the drawer before it, so the destination is not there - that is a finding about the app, not a failed check"
+      echo "reach[$name]: the screen still carries these words:"
+      texts "frames/ui-$name.xml" | sed "s|^|reach[$name]: |"
+    else
+      echo "reach[$name]: the screen changed after the tap (before=${before%??????} after=${after%??????}); every word it carries, so the next marker can be chosen from it:"
+      texts "frames/ui-$name.xml" | sed "s|^|reach[$name]: |"
+    fi
+  fi
+  adb </dev/null shell input keyevent 4; sleep 2
+  return 0
+}
+
+# The drawer itself first: its marker is a word only the drawer carries.
+reach chat-drawer "قائمة المحادثات" "سجل المحادثات" frames/ui-dark.xml || true
+# The five destinations the drawer offers. assistant-settings has a marker the independent audit
+# proved; the other four have no proven marker yet, so they run in learn mode: the run taps, prints
+# every word the destination carries, and fails only when the screen did not change at all. The next
+# run proves each one with a marker taken from those printed words.
+visit assistant-settings "إعدادات المساعد" "البحث عن المساعدين" || true
+# The same four states, in the other order on the second attempt. The evidence that the order is not
+# what decides the verdict is the same verdicts coming back from the reverse run; without that, a
+# report cannot tell a finding about the app from a finding about the sequence it was reached in.
+VISIT_ORDER="${AUDIT_ORDER:-forward}"
+if [ "$VISIT_ORDER" = "reverse" ]; then
+  VISITS="sort-order:ترتيب المحادثات|chat-search:البحث في الدردشات|stats:الإحصائيات|favorite:المفضلة"
+else
+  VISITS="favorite:المفضلة|stats:الإحصائيات|chat-search:البحث في الدردشات|sort-order:ترتيب المحادثات"
+fi
+echo "order: the four drawer destinations run $VISIT_ORDER: $VISITS" | tee -a frames/summary.txt
+# A while-read loop over a here-string shares its stdin with everything it runs, and `adb` reads
+# stdin: run #104's loop ran one destination and then ended with no error at all. A for loop reads
+# no stdin, so nothing inside it can end it early. The split is on newlines only, because the
+# labels carry spaces ("sort-order:ترتيب المحادثات") and a plain word split would cut them in two.
+_IFS_SAVE=$IFS
+IFS=$'\n'
+for pair in $(printf '%s' "$VISITS" | tr '|' '\n'); do
+  [ -n "$pair" ] || continue
+  visit "${pair%%:*}" "${pair#*:}" || true
+done
+IFS=$_IFS_SAVE
+echo "reach: learn mode NOT REACHED=$NOT_REACHED of 4 destinations (assistant-settings is proved by its own marker)" | tee -a frames/summary.txt
+# Back to the chat screen only if the drawer is still open - never a blind BACK.
+fresh_dump after-visits >/dev/null 2>&1 || true
+if grep -qF "سجل المحادثات" frames/ui-after-visits.xml 2>/dev/null; then adb shell input keyevent 4; sleep 2; fi
 
 # 6c) PROOF: the model button in the chat bar (patch-m). Before patch-m the button was the letter
 #     "A": text "A", no content-desc, 22x36 px, measured in run #76. After patch-m it carries a
@@ -495,20 +1196,37 @@ adb shell input keyevent 4; sleep 2
 fresh_dump chat >/dev/null 2>&1 || true
 DENSITY=$(adb shell wm density | grep -o '[0-9]\+' | head -1)
 echo "probe[chat-chip]: density ${DENSITY:-unknown} dpi"
-python3 /tmp/g/chip.py frames/ui-chat.xml "${DENSITY:-160}" > /tmp/chip.txt 2>&1
+# The button is on the chat screen, and "the chat screen" is not one file: run #103 read
+# ui-chat.xml, which does not carry the model name, and reported that the app has no spoken name for
+# its own button while ui-open.xml carried it. The dump that holds the name is the dump that is read.
+CHIP_DUMP=""
+for cand in frames/ui-chat.xml frames/ui-open.xml frames/ui-home.xml frames/ui-dark.xml; do
+  [ -s "$cand" ] || continue
+  if grep -qF 'موديل الدردشة:' "$cand" 2>/dev/null || grep -qF 'Chat model:' "$cand" 2>/dev/null; then CHIP_DUMP="$cand"; break; fi
+done
+CHIP_DUMP="${CHIP_DUMP:-frames/ui-chat.xml}"
+echo "probe[chat-chip]: reading $CHIP_DUMP" | tee -a frames/timing.txt
+python3 /tmp/g/chip.py "$CHIP_DUMP" "${DENSITY:-160}" > /tmp/chip.txt 2>&1
 CHIP_RC=$?
-sed 's|^|probe[chat-chip]: |' /tmp/chip.txt
+sed 's|^|probe[chat-chip]: |' /tmp/chip.txt | tee -a frames/timing.txt
 if [ "$CHIP_RC" = "2" ]; then
   err "[chat-chip] the chat screen could not be read"
 elif [ "$CHIP_RC" != "0" ]; then
   err "[chat-chip] the model button does not pass its proofs (exit $CHIP_RC) - the lines above say which"
+  if grep -q '^probe\[chat-chip\]: spoken=' frames/timing.txt 2>/dev/null; then
+    APP_DEFECTS=$((APP_DEFECTS + 1))
+    echo "defect[chat-chip]: app - the button carries its spoken name and fails the target proof: $(grep 'target ' frames/timing.txt | tail -1)" | tee -a frames/summary.txt
+  else
+    AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
+    echo "defect[chat-chip]: audit - the proof looks for a content-desc beginning 'موديل الدردشة:' and this dump has none, so the audit and the app do not agree on what the button is called" | tee -a frames/summary.txt
+  fi
 fi
 if grep -q '^tap ' /tmp/chip.txt; then
   CHIP_XY=$(grep '^tap ' /tmp/chip.txt | awk '{print $2, $3}')
   BEFORE=$(md5sum frames/ui-chat.xml | cut -d' ' -f1)
   T0=$(adb shell date +%s%3N | tr -d '\r')
   echo "probe[chat-chip]: tapping the model button at $CHIP_XY"
-  adb shell input tap $CHIP_XY
+  tap_at $CHIP_XY "chat chip"
   probe_settle chat-chip "$T0"
   AFTER=$(md5sum frames/ui-chat-chip.xml 2>/dev/null | cut -d' ' -f1)
   if [ "$BEFORE" = "$AFTER" ]; then
@@ -524,7 +1242,7 @@ if grep -q '^tap ' /tmp/chip.txt; then
     err "[chat-chip] the model sheet did not open: $GROUPS of 7 group names on the screen"
   fi
 fi
-adb shell input keyevent 4; sleep 2
+adb </dev/null shell input keyevent 4; sleep 2
 
 # 7-9) the reply path.# 7-9) the reply path. The audit build carries a provider that answers from inside the app, so a
 #      real message is typed and a real bubble is drawn: three endings, three pictures.
@@ -532,17 +1250,18 @@ adb shell input keyevent 4; sleep 2
 # character are both timed on the device clock, not guessed from a fixed sleep.
 time_send() {                 # time_send typed-dump name
   local dump="$1" name="$2" t0 t1 i
-  adb logcat -c || true
-  if ! python3 /tmp/g/tap.py "$dump" "إرسال" "send" > /tmp/xy 2>/dev/null; then
+  adb </dev/null logcat -c || true
+  if ! resolve_tap "$dump" "إرسال" "send" > /tmp/xy 2>/dev/null; then
     err "[$name] the send control is not on the screen"
     return 1
   fi
   t0=$(adb shell date +%s%3N | tr -d '\r')
-  adb shell input tap $(cat /tmp/xy)
+  tap_at $(cat /tmp/xy) "${label:-tap}"
   t1=""
   for i in $(seq 1 80); do
-    adb shell uiautomator dump /sdcard/p.xml >/dev/null 2>&1 || true
-    adb shell cat /sdcard/p.xml > frames/ui-probe.xml || true
+    # /sdcard/p.xml kept its last contents the same way u.xml did: remove it first, so a
+    # dump that failed cannot republish the screen before this one.
+    fresh_dump probe >/dev/null 2>&1 || true
     if grep -q 'أهلًا' frames/ui-probe.xml; then
       t1=$(adb shell date +%s%3N | tr -d '\r')
       break
@@ -552,18 +1271,59 @@ time_send() {                 # time_send typed-dump name
   if [ -z "$t1" ]; then err "[$name] no reply text appeared on the screen"; return 1; fi
   echo "timing[$name]: first character $((t1 - t0)) ms after the send tap"
   echo "timing[$name]: $((t1 - t0)) ms" >> frames/timing.txt
-  adb logcat -d -v time | grep -E 'prepareStep|ChatService|StreamChunk' | head -5 || true
+  adb </dev/null logcat -d -v time | grep -E 'prepareStep|ChatService|StreamChunk' | head -5 || true
   return 0
 }
 
 say() {                       # say MODE1 name previous-state
   local mode="$1" name="$2" prev="$3"
   tap_class "frames/ui-$prev.xml" "android.widget.EditText" "$name input" || return 1
-  adb shell input text "$mode"
+  fresh_dump "$name-before-typing" >/dev/null 2>&1 || true
+  require_input_box "frames/ui-$name-before-typing.xml" "$name input" || return 1
+  # "the box has no caret" is not a diagnosis until the nodes that could be the box are named. This
+  # prints every input-ish node in the dump - class, bounds, focus, focusable - so the next run can
+  # say which of them the app actually offers instead of only that the audit did not find one.
+  python3 - "frames/ui-$name-before-typing.xml" <<'PYIN' 2>/dev/null | sed "s|^|reply[$name]: |" | tee -a frames/timing.txt || true
+import sys, xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception as exc:
+    print("could not read the dump:", exc); raise SystemExit(0)
+total = 0; hits = 0
+for el in root.iter("node"):
+    total += 1
+    c = el.get("class") or ""
+    if "EditText" in c or el.get("focusable") == "true" or el.get("focused") == "true":
+        hits += 1
+        print("input-node %s bounds=%s focused=%s focusable=%s text=%r" % (
+            c.split(".")[-1], el.get("bounds"), el.get("focused"), el.get("focusable"), (el.get("text") or "")[:40]))
+print("%d input-ish node(s) out of %d" % (hits, total))
+PYIN
+  # A tap on the box is not the box taking the text. The caret is what takes it, and the dump says
+  # whether the box has it: without this line "the text went somewhere else" is a guess, and with it
+  # the next run either types into a focused box or reports that the tap did not focus it.
+  local foc; foc=$(python3 /tmp/g/bounds.py "frames/ui-$name-before-typing.xml" "class:android.widget.EditText" --focused 2>/dev/null)
+  echo "reply[$name]: the input box focused=$foc after the tap at $LAST_TAP_XY"
+  if [ "$foc" != "yes" ]; then
+    tap_class "frames/ui-$name-before-typing.xml" "android.widget.EditText" "$name input again" || return 1
+    fresh_dump "$name-before-typing" >/dev/null 2>&1 || true
+    foc=$(python3 /tmp/g/bounds.py "frames/ui-$name-before-typing.xml" "class:android.widget.EditText" --focused 2>/dev/null)
+    echo "reply[$name]: after tapping the box again focused=$foc"
+  fi
+  adb </dev/null shell input text "$mode"
   sleep 1
   dump_now "$name-typed"
   # If the box is empty the picture is an empty chat with a name that says "reply".
-  expect "frames/ui-$name-typed.xml" "$mode" "$name typed" || return 1
+  if ! expect "frames/ui-$name-typed.xml" "$mode" "$name typed"; then
+    if [ "$foc" = "yes" ]; then
+      APP_DEFECTS=$((APP_DEFECTS + 1))
+      echo "defect[reply-typing]: app - the box had the caret and 'input text $mode' put nothing in it, so the app or the IME is dropping typed text" | tee -a frames/summary.txt
+    else
+      AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
+      echo "defect[reply-typing]: audit - the tap did not give the box the caret (focused=$foc), so the text went wherever the caret was" | tee -a frames/summary.txt
+    fi
+    return 1
+  fi
   time_send "frames/ui-$name-typed.xml" "$name" || return 1
   sleep 3
   shot "$name"
@@ -594,7 +1354,8 @@ note_line frames/ui-reply.xml reply
 note_line frames/ui-reply-error.xml reply-error
 note_line frames/ui-reply-tool.xml reply-tool
 if grep -q 'الرد اتقطع' frames/ui-reply-tool.xml; then
-  echo "::warning::[reply-tool] a tool call still shows the line, and the reason it shows is in finish_note[reply-tool]"
+  TN=$(grep -o 'finish_note\[reply-tool\]:.*' frames/summary.txt 2>/dev/null | tail -1)
+  echo "::warning::[reply-tool] the cut-off line shows on a tool call: ${TN:-finish_note[reply-tool] was not printed} - last=tool_calls means the app contradicts its own rule, last=stop means the relay did not send tool_calls"
 fi
 expect frames/ui-reply-tool.xml "أهلًا" "reply-tool bubble is on the screen"
 
@@ -605,15 +1366,17 @@ expect frames/ui-reply-tool.xml "أهلًا" "reply-tool bubble is on the screen
 slow_test() {                 # slow_test previous-state
   local prev="$1" name="reply-slow" t0 t1 base cur i
   tap_class "frames/ui-$prev.xml" "android.widget.EditText" "$name input" || return 1
-  adb shell input text "MODE5"
+  fresh_dump "$name-before-typing" >/dev/null 2>&1 || true
+  require_input_box "frames/ui-$name-before-typing.xml" "$name input" || return 1
+  adb </dev/null shell input text "MODE5"
   sleep 1
   dump_now "$name-typed"
   expect "frames/ui-$name-typed.xml" "MODE5" "$name typed" || return 1
-  if ! python3 /tmp/g/tap.py "frames/ui-$name-typed.xml" "إرسال" "send" > /tmp/xy 2>/dev/null; then
+  if ! resolve_tap "frames/ui-$name-typed.xml" "إرسال" "send" > /tmp/xy 2>/dev/null; then
     err "[$name] the send control is not on the screen"; return 1
   fi
   t0=$(adb shell date +%s%3N | tr -d '\r')
-  adb shell input tap $(cat /tmp/xy)
+  tap_at $(cat /tmp/xy) "${label:-tap}"
   # The question is what the screen shows while the provider has not said anything yet, so that
   # frame is taken inside the wait, not after it.
   sleep 3
@@ -623,8 +1386,9 @@ slow_test() {                 # slow_test previous-state
   t1=""
   for i in $(seq 1 60); do
     sleep 1
-    adb shell uiautomator dump /sdcard/p.xml >/dev/null 2>&1 || true
-    adb shell cat /sdcard/p.xml > frames/ui-probe-slow.xml || true
+    # /sdcard/p.xml kept its last contents the same way u.xml did: remove it first, so a
+    # dump that failed cannot republish the screen before this one.
+    fresh_dump probe-slow >/dev/null 2>&1 || true
     texts frames/ui-probe-slow.xml > /tmp/now-slow.txt
     if comm -13 /tmp/before-slow.txt /tmp/now-slow.txt | grep -q .; then t1=$(adb shell date +%s%3N | tr -d '\r'); break; fi
   done
@@ -638,20 +1402,23 @@ slow_test reply-tool || err "[reply-slow] the message was not sent"
 hang_test() {                 # hang_test previous-state
   local prev="$1" name="reply-hang" t0 t1 base cur now deadline
   tap_class "frames/ui-$prev.xml" "android.widget.EditText" "$name input" || return 1
-  adb shell input text "MODE4"
+  fresh_dump "$name-before-typing" >/dev/null 2>&1 || true
+  require_input_box "frames/ui-$name-before-typing.xml" "$name input" || return 1
+  adb </dev/null shell input text "MODE4"
   sleep 1
   dump_now "$name-typed"
   expect "frames/ui-$name-typed.xml" "MODE4" "$name typed" || return 1
   # What is already on the screen is not an answer to this question.
-  adb shell uiautomator dump /sdcard/p.xml >/dev/null 2>&1 || true
-  adb shell cat /sdcard/p.xml > frames/ui-hang-before.xml || true
+  # /sdcard/p.xml kept its last contents the same way u.xml did: remove it first, so a
+  # dump that failed cannot republish the screen before this one.
+  fresh_dump hang-before >/dev/null 2>&1 || true
   texts frames/ui-hang-before.xml > /tmp/before.txt
   echo "expected note: $NOTE" | tee -a frames/summary.txt
-  if ! python3 /tmp/g/tap.py "frames/ui-$name-typed.xml" "إرسال" "send" > /tmp/xy 2>/dev/null; then
+  if ! resolve_tap "frames/ui-$name-typed.xml" "إرسال" "send" > /tmp/xy 2>/dev/null; then
     err "[$name] the send control is not on the screen"; return 1
   fi
   t0=$(adb shell date +%s%3N | tr -d '\r')
-  adb shell input tap $(cat /tmp/xy)
+  tap_at $(cat /tmp/xy) "${label:-tap}"
   # The first-token limit is 12 seconds, so at this moment the first attempt has just been given
   # up on and the second one is starting: this frame is what the screen says while that happens.
   sleep 13
@@ -662,8 +1429,9 @@ hang_test() {                 # hang_test previous-state
   deadline=$((t0 + 20000))
   while :; do
     sleep 1
-    adb shell uiautomator dump /sdcard/p.xml >/dev/null 2>&1 || true
-    adb shell cat /sdcard/p.xml > frames/ui-probe-hang.xml || true
+    # /sdcard/p.xml kept its last contents the same way u.xml did: remove it first, so a
+    # dump that failed cannot republish the screen before this one.
+    fresh_dump probe-hang >/dev/null 2>&1 || true
     if grep -qF "$NOTE" frames/ui-probe-hang.xml; then
       t1=$(adb shell date +%s%3N | tr -d '\r')
       if [ -n "$WAITING" ] && grep -qF "$WAITING" frames/ui-probe-hang.xml; then
@@ -700,7 +1468,7 @@ hang_test reply-tool || err "[reply-hang] the message was not sent"
 # The one field that decides whether a reply is drawn as it arrives or after it is finished, read
 # from the app's own preferences file. This is the audit build on the emulator, not the phone.
 echo "--- what the app stores about streaming ---"
-adb shell run-as "$PKG" strings files/datastore/*.preferences_pb 2>/dev/null | grep -o '"streamOutput":[a-z]*' | sort | uniq -c || echo "could not read the preferences file"
+adb </dev/null shell run-as "$PKG" strings files/datastore/*.preferences_pb 2>/dev/null | grep -o '"streamOutput":[a-z]*' | sort | uniq -c || echo "could not read the preferences file"
 echo "--- end ---"
 
 # The finish-note rule, attributed rather than counted. A note belongs to the reply it follows, so
@@ -720,14 +1488,84 @@ fi
 
 FATAL=$(adb logcat -d | grep -c 'FATAL EXCEPTION' || true)
 PNGS=$(ls frames/v1-*.png 2>/dev/null | wc -l)
+# Two numbers for two questions. A picture with no dump behind it is a photograph of something, not
+# proof of a screen: captured=15 with seven of them unverified is the most misleading number this
+# report can print, because it reads as "fifteen screens".
+DUMPS_CONTENT=0; DUMPS_ZERO=0
+for f in frames/ui-*.xml; do
+  [ -e "$f" ] || continue
+  if [ -s "$f" ]; then DUMPS_CONTENT=$((DUMPS_CONTENT + 1)); else DUMPS_ZERO=$((DUMPS_ZERO + 1)); fi
+done
+CAP_VERIFIED=0; CAP_UNVERIFIED=0
+for f in frames/v1-*.png; do
+  [ -e "$f" ] || continue
+  b=$(basename "$f" .png); b=${b#v1-}
+  if [ -s "frames/ui-$b.xml" ]; then CAP_VERIFIED=$((CAP_VERIFIED + 1)); else CAP_UNVERIFIED=$((CAP_UNVERIFIED + 1)); fi
+done
 DPNG=$(md5sum frames/v1-*.png 2>/dev/null | cut -d' ' -f1 | sort -u | wc -l)
 DDUMP=$(md5sum frames/ui-*.xml 2>/dev/null | cut -d' ' -f1 | sort -u | wc -l)
+DUPS=$(md5sum frames/v1-*.png 2>/dev/null | sort | awk '{if ($1==h) printf "%s = %s\n", pf, $2; h=$1; pf=$2}')
 echo "FATAL EXCEPTION=$FATAL" | tee -a frames/summary.txt
-echo "frames=$PNGS distinct_png=$DPNG distinct_dumps=$DDUMP errors=$ERRORS (unverified - counting rule under repair)" | tee -a frames/summary.txt
+echo "duplicate_png: $(if [ -n "$DUPS" ]; then echo "$DUPS" | tr '\n' ' '; else echo none; fi)" | tee -a frames/summary.txt
+MISSING=""
+for f in $FRAMES_EXPECTED; do
+  if [ ! -s "frames/v1-$f.png" ]; then MISSING="$MISSING,$f"; fi
+done
+MISSING=${MISSING#,}
+# A picture that is byte-identical to another is one screen photographed twice, and counting it as two
+# frames inflates the coverage: run #100 reported captured=16 and eight of those were two pictures,
+# four each. The distinct numbers are the ones that count; the raw ones stay beside them so the
+# difference is visible instead of hidden.
+DPNG=$(md5sum frames/v1-*.png 2>/dev/null | cut -d' ' -f1 | sort -u | wc -l)
+DDUMP=$(md5sum frames/ui-*.xml 2>/dev/null | cut -d' ' -f1 | sort -u | wc -l)
+CAP_VD=$(for f in frames/v1-*.png; do
+  [ -e "$f" ] || continue
+  b=$(basename "$f" .png); b=${b#v1-}
+  [ -s "frames/ui-$b.xml" ] || continue
+  md5sum "$f" | cut -d' ' -f1
+done | sort -u | wc -l)
+# The number to quote is distinct_dumps: the count of different trees. The pictures are beside it as
+# a second indicator, because a picture can differ for a reason that is not a screen.
+echo "expected_frames=$(echo $FRAMES_EXPECTED | wc -w) captured=$PNGS distinct_dumps=$DDUMP noop=$R_NOOP frames_distinct=$DPNG captured_verified=$CAP_VERIFIED captured_verified_distinct=$CAP_VD captured_unverified=$CAP_UNVERIFIED" | tee -a frames/summary.txt
+echo "dumps_with_content=$DUMPS_CONTENT dumps_zero=$DUMPS_ZERO" | tee -a frames/summary.txt
+# The gate is not allowed to ask for a readable dump - the dump is what this audit measures, and a
+# gate that requires one fails on the very fault it exists to investigate. The verdict is where that
+# question belongs: at the end, with the count in hand. A run that photographed screens it could not
+# read has collected no evidence, and it says so instead of going green on the photographs.
+if [ "$DUMPS_CONTENT" -eq 0 ]; then
+  err "VERDICT: FAIL - zero readable dumps, the run collected no evidence"
+fi
+if [ "$CAP_UNVERIFIED" -ne 0 ]; then
+  err "VERDICT: $CAP_UNVERIFIED of $PNGS frames have no dump behind them, so they are photographs, not proofs"
+fi
+if [ "$CAP_VD" -lt "$CAP_VERIFIED" ]; then
+  err "VERDICT: $CAP_VERIFIED verified frames are only $CAP_VD distinct screens - the rest are the same picture under a different name"
+fi
+echo "missing_frames=${MISSING:-none}" | tee -a frames/summary.txt
+echo "rejected=package_mismatch:$R_PKG,zero_byte:$R_ZERO,png_header:$R_HDR,dump_empty:$R_DUMP,dump_missing:$R_MISSING,noop:$R_NOOP,frame_dump_mismatch:$MISMATCH" | tee -a frames/summary.txt
+echo "frames_kept_at_marker=$KEPT frames_shot_here=$SHOT states_without_expect=$NOEXPECT states_expect_skipped=$SKIPPED" | tee -a frames/summary.txt
+# Two numbers, never one: a defect in the app is work for the app, a defect in the audit is work here,
+# and a report that adds them together hides which one the user is waiting on.
+echo "app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS states_not_reached=$STATE_NOT_REACHED" | tee -a frames/summary.txt
+if [ "$STATE_NOT_REACHED" -ne 0 ]; then
+  err "VERDICT: $STATE_NOT_REACHED state(s) never got their reference screen, so what was photographed instead is not that state"
+fi
+echo "frames=$PNGS distinct_png=$DPNG distinct_dumps=$DDUMP errors=$ERRORS" | tee -a frames/summary.txt
 ls -l frames
 if [ "$FATAL" -ne 0 ]; then err "$FATAL FATAL EXCEPTION lines in the log"; fi
-if [ "$PNGS" -lt 17 ]; then err "only $PNGS frames were captured, not 17"; fi
+if [ -n "$MISSING" ]; then
+  for f in ${MISSING//,/ }; do err "the frame '$f' was not captured: the flow did not reach it"; done
+fi
 if [ "$DPNG" -lt 10 ]; then err "distinct_png=$DPNG: the states are not distinct screens"; fi
+if [ "$R_NOOP" -ne 0 ]; then
+  err "VERDICT: $R_NOOP frame(s) are byte-identical to the frame before them - the tap or the scroll that was supposed to reach them changed nothing, so they are not screens this run reached"
+fi
+if [ "$MISMATCH" -ne 0 ]; then
+  err "VERDICT: $MISMATCH frame(s) have a picture and a dump from different moments - a verdict on one of those is a verdict on something else"
+fi
+if [ "$NOEXPECT" -ne 0 ]; then
+  err "VERDICT: $NOEXPECT state(s) have no expected word, so nothing checked them - a state nobody checked is not a pass"
+fi
 if [ "$ERRORS" -ne 0 ]; then
   echo "::error::$ERRORS checks failed, so this run does not prove the screens it names"
   exit 1
