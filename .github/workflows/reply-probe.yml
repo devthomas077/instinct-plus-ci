@@ -283,8 +283,6 @@ jobs:
           Chat with AI
           User
           عنوان تجريبي
-          audit-1
-          A
           audit-1 (Audit) / Default Assistant
           CHROME
           grep -vxF -f /tmp/chrome.txt /tmp/new.txt > /tmp/proof.txt || true
@@ -316,7 +314,14 @@ jobs:
           else
             summary "verdict=unknown: the message never showed in the chat"
           fi
-          exit 0
+          # A probe that cannot prove a reply must not pass. "app: reply" is the dangerous one: the
+          # message showed and nothing outside the chrome came after it, which is what a broken reply
+          # looks like, and a green tick over it would be the old counter in a new coat.
+          if [ "${INBUBBLE:-0}" -ge 1 ] && [ "${PROOF:-0}" -ge 1 ]; then
+            exit 0
+          fi
+          echo "::error::the probe did not prove a reply - the verdict line above says which case"
+          exit 1
           SH
 
       - name: One message, one reply
