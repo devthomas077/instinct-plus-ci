@@ -1211,6 +1211,25 @@ for pair in $(printf '%s' "$VISITS" | tr '|' '\n'); do
 done
 IFS=$_IFS_SAVE
 echo "reach: learn mode NOT REACHED=$NOT_REACHED of 4 destinations (assistant-settings is proved by its own marker)" | tee -a frames/summary.txt
+# A destination nobody attempted is not a destination that was reached. The two counters above only
+# count a destination the flow tried and lost; a screen the flow never got to the start of leaves no
+# dump and no counter, so run #107 reported states_not_reached=0 while ten frames were missing. The
+# dump is the evidence: a destination with no dump was never attempted, whatever the counters say.
+UNATTEMPTED=0
+UNATTEMPTED_NAMES=""
+for _d in chat-drawer assistant-settings favorite stats chat-search sort-order; do
+  if [ ! -s "frames/ui-$_d.xml" ]; then
+    UNATTEMPTED=$((UNATTEMPTED + 1))
+    UNATTEMPTED_NAMES="$UNATTEMPTED_NAMES $_d"
+  fi
+done
+# The name says what the check does. `[ -s ]` proves a dump exists, which is "the flow attempted
+# this destination" - it does not prove the dump holds the right screen. A destination with a dump of
+# the wrong screen still counts as attempted here, and only the marker checks can call it reached.
+echo "attempted=$((6 - UNATTEMPTED)) of 6 destinations, unattempted=$UNATTEMPTED:$UNATTEMPTED_NAMES" | tee -a frames/summary.txt
+if [ "$UNATTEMPTED" -gt 0 ]; then
+  err "VERDICT: $UNATTEMPTED of 6 destinations have no dump at all ($UNATTEMPTED_NAMES) - the flow never attempted them, and a destination nobody attempted cannot be reported as reached"
+fi
 # Back to the chat screen only if the drawer is still open - never a blind BACK.
 fresh_dump after-visits >/dev/null 2>&1 || true
 if grep -qF "سجل المحادثات" frames/ui-after-visits.xml 2>/dev/null; then adbq shell input keyevent 4; sleep 2; fi
@@ -1552,7 +1571,22 @@ CAP_VD=$(for f in frames/v1-*.png; do
 done | sort -u | wc -l)
 # The number to quote is distinct_dumps: the count of different trees. The pictures are beside it as
 # a second indicator, because a picture can differ for a reason that is not a screen.
-echo "frames_visible_to_parser=$(echo $FRAMES_EXPECTED | wc -w) captured=$PNGS distinct_dumps=$DDUMP noop=$R_NOOP frames_distinct=$DPNG captured_verified=$CAP_VERIFIED captured_verified_distinct=$CAP_VD captured_unverified=$CAP_UNVERIFIED" | tee -a frames/summary.txt
+# Two denominators, never one number beside another. `frames_visible_to_parser` counts the names the
+# parser read out of the flow; `captured` counts every png in the folder. Run #107 printed 27 and 18
+# side by side and neither was wrong - the folder also held v1-before-drawer-open.png, a probe shot
+# the parser never counted, so 17 + 1 = 18 and 18 - 1 = 17 = 27 - 10. A reader cannot do that
+# arithmetic from the two numbers alone, so they are printed apart.
+CAP_IN=0
+CAP_OUT=0
+for _p in frames/v1-*.png; do
+  [ -f "$_p" ] || continue
+  _n=$(basename "$_p" .png); _n=${_n#v1-}
+  case " $FRAMES_EXPECTED " in
+    *" $_n "*) CAP_IN=$((CAP_IN + 1)) ;;
+    *) CAP_OUT=$((CAP_OUT + 1)) ;;
+  esac
+done
+echo "frames_visible_to_parser=$(echo $FRAMES_EXPECTED | wc -w) captured=$PNGS captured_in_expected=$CAP_IN captured_not_expected=$CAP_OUT distinct_dumps=$DDUMP noop=$R_NOOP frames_distinct=$DPNG captured_verified=$CAP_VERIFIED captured_verified_distinct=$CAP_VD captured_unverified=$CAP_UNVERIFIED" | tee -a frames/summary.txt
 echo "dumps_with_content=$DUMPS_CONTENT dumps_zero=$DUMPS_ZERO" | tee -a frames/summary.txt
 # The gate is not allowed to ask for a readable dump - the dump is what this audit measures, and a
 # gate that requires one fails on the very fault it exists to investigate. The verdict is where that
