@@ -1,0 +1,189 @@
+run_started=2026-12-26T04:22:38Z
+frame[open]: png=15593 dump= why=dump_missing focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=04:23:13Z
+frame[drawer]: png=15593 dump= why=dump_missing focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=04:23:14Z
+anr[drawer]: no block for me.rerere.rikkahub in the trace (5818 lines)
+freeze[drawer]: png_md5=c6af7d87 dump_md5= dump_md5_before=
+freeze[drawer]: the last 20 logcat lines at this moment:
+  logcat: 12-26 04:23:17.176   483  2037 D PackageManager: Clear ephemeral installer activity
+  logcat: 12-26 04:23:17.178  1286  6144 I NearbyFastPair: TaskSchedulerUtils cancelTask TAG_FOOTPRINTS_PERIODIC_SCHEDULE success. [CONTEXT service_id=265 ]
+  logcat: 12-26 04:23:17.179  1286  6144 I NearbyFastPair: TSS cancel footprints recon sync [CONTEXT service_id=265 ]
+  logcat: 12-26 04:23:17.179  1286  6144 I NearbyFastPair: TaskSchedulerUtils cancelTask TAG_FOOTPRINTS_RECON_SYNC_SCHEDULE success. [CONTEXT service_id=265 ]
+  logcat: 12-26 04:23:17.181  1286  3273 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+  logcat: 12-26 04:23:17.181  1286  3273 I GmsSyncPolicyEngine: Periodic sync 1 disabled by policy, cancelled.
+  logcat: 12-26 04:23:17.181  1286  3273 I GmsSyncPolicyEngine: Periodic sync 2 disabled by policy, cancelled.
+  logcat: 12-26 04:23:17.181  1286  3273 I GmsSyncPolicyEngine: Periodic sync 3 disabled by policy, cancelled.
+  logcat: 12-26 04:23:17.181  1286  3273 I LocationHistory: [IntentOperation] Handling action com.google.android.gms.phenotype.COMMITTED [CONTEXT service_id=314 ]
+  logcat: 12-26 04:23:17.182   483   869 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+  logcat: 12-26 04:23:17.182   483   869 D PackageManager: Clear ephemeral installer activity
+  logcat: 12-26 04:23:17.185  2948  3182 W Bugle   : TextClassifierLibManagerImpl: Reclaiming memory at level: 40
+  logcat: 12-26 04:23:17.194  1286  3872 I NearbySharing: onBindSlice failed since shareTargets is empty [CONTEXT service_id=194 ]
+  logcat: 12-26 04:23:17.200  1044  1044 I NearbyFastPair: DynamicSupportModule: doReceive update intent [CONTEXT service_id=265 ]
+  logcat: 12-26 04:23:17.389     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6153 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+  logcat: 12-26 04:23:17.204  1286  6119 I NearbySharing: Runtime state initialization complete. Sharing is enabled. [CONTEXT service_id=194 ]
+  logcat: 12-26 04:23:17.206  1286  3872 I NearbySharing: Granted slice and Uri permissions to android [CONTEXT service_id=194 ]
+  logcat: 12-26 04:23:17.214  1943  6133 D DownloadManager: [4] Finished with status SUCCESS
+  logcat: 12-26 04:23:17.224  1044  2940 I ProximityAuth: [FeatureLoader] auth_easyunlock module load status: 2, auth_magictether module load status: 2
+  logcat: 12-26 04:23:17.239  1286  1293 I gle.android.gms: Background concurrent copying GC freed 308507(11MB) AllocSpace objects, 81(4148KB) LOS objects, 49% free, 15MB/31MB, paused 3.879ms,17us total 237.521ms
+frame[settings]: png=15593 dump= why=dump_missing focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=04:23:17Z
+anr[settings]: no block for me.rerere.rikkahub in the trace (5805 lines)
+freeze[settings]: png_md5=c6af7d87 dump_md5= dump_md5_before=
+freeze[settings]: the last 20 logcat lines at this moment:
+  logcat: 12-26 04:23:20.691  1606  2375 W YouTubeMusic: 	at wfa.c(PG:1)
+  logcat: 12-26 04:23:20.691  1606  2375 W YouTubeMusic: 	at wdz.run(PG:21)
+  logcat: 12-26 04:23:20.691  1606  2375 W YouTubeMusic: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+  logcat: 12-26 04:23:20.691  1606  2375 W YouTubeMusic: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+  logcat: 12-26 04:23:20.691  1606  2375 W YouTubeMusic: 	at vvz.run(PG:11)
+  logcat: 12-26 04:23:20.691  1606  2375 W YouTubeMusic: 	... 1 more
+  logcat: 12-26 04:23:20.691  1606  2375 W YouTubeMusic: Caused by: dlh
+  logcat: 12-26 04:23:20.691  1606  2375 W YouTubeMusic: 	at wdz.run(PG:14)
+  logcat: 12-26 04:23:20.691  1606  2375 W YouTubeMusic: 	... 4 more
+  logcat: 12-26 04:23:20.699   757   811 D EGL_emulation: app_time_stats: avg=2608.50ms min=2608.50ms max=2608.50ms count=1
+  logcat: 12-26 04:23:20.701  4422  6123 I ConfigUpdater: Update downloaded, starting installation
+  logcat: 12-26 04:23:20.713  4422  6123 I ConfigUpdater: doneInstall
+  logcat: 12-26 04:23:20.716  1943  5358 V DownloadManager: Deleting /data/data/com.android.providers.downloads/cache/en.fb.metadata via provider delete
+  logcat: 12-26 04:23:20.718  1589  2176 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.fb.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb.metadata
+  logcat: 12-26 04:23:20.718  1589  2176 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 1ms, 0 inserts 0 updates 0 deletes
+  logcat: 12-26 04:23:20.719  1943  5358 V DownloadManager: Deleting /data/data/com.android.providers.downloads/cache/en.fb via provider delete
+  logcat: 12-26 04:23:20.720  1589  2176 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.fb: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb
+  logcat: 12-26 04:23:20.721  1589  2176 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 0ms, 0 inserts 0 updates 0 deletes
+  logcat: 12-26 04:23:20.935     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6503 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+  logcat: 12-26 04:23:20.759  4422  6123 I ConfigUpdater: Update downloaded, starting installation
+frame[settings-bottom]: png=15593 dump= why=dump_missing focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=04:23:24Z
+anr[settings-bottom]: no block for me.rerere.rikkahub in the trace (5853 lines)
+freeze[settings-bottom]: png_md5=c6af7d87 dump_md5= dump_md5_before=
+freeze[settings-bottom]: the last 20 logcat lines at this moment:
+  logcat: 12-26 04:23:27.179  6725  6725 D nativeloader: Configuring vendor-classloader-namespace for unbundled product apk /product/app/Maps/Maps.apk. target_sdk_version=35, uses_libraries=, library_path=/product/app/Maps/lib/x86_64:/product/app/Maps/Maps.apk!/lib/x86_64:/product/lib64:/system/product/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.apps.maps:/product/lib64:/system/product/lib64
+  logcat: 12-26 04:23:27.181  6725  6725 V GraphicsEnvironment: ANGLE Developer option for 'com.google.android.apps.maps' set to: 'default'
+  logcat: 12-26 04:23:27.182  6725  6725 V GraphicsEnvironment: ANGLE GameManagerService for com.google.android.apps.maps: false
+  logcat: 12-26 04:23:27.182  6725  6725 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+  logcat: 12-26 04:23:27.182  6725  6725 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+  logcat: 12-26 04:23:27.182  6725  6725 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+  logcat: 12-26 04:23:27.192  6725  6725 I ecovery_process: System.exit called, status: 0
+  logcat: 12-26 04:23:27.192  6725  6725 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+  logcat: 12-26 04:23:27.200   483  3076 I ActivityManager: Process com.google.android.apps.maps:server_recovery_process (pid 6725) has died: fg  RCVR
+  logcat: 12-26 04:23:27.200   483   521 I libprocessgroup: Successfully killed process cgroup uid 10142 pid 6725 in 0ms
+  logcat: 12-26 04:23:27.396     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6743 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+  logcat: 12-26 04:23:27.204   483   520 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10142; state: ENABLED
+  logcat: 12-26 04:23:27.208   288   288 D Zygote  : Forked child process 6748
+  logcat: 12-26 04:23:27.209   483   520 I ActivityManager: Start proc 6748:com.google.android.apps.maps:server_recovery_process/u0a142 for broadcast {com.google.android.apps.maps/com.google.android.apps.gmm.plugins.serverrecovery.PhenotypeServerRecoveryHandlerImpl}
+  logcat: 12-26 04:23:27.210  2948  3182 W Bugle   : TextClassifierLibManagerImpl: Reclaiming memory at level: 40
+  logcat: 12-26 04:23:27.211   288   288 I Zygote  : Process 6725 exited cleanly (0)
+  logcat: 12-26 04:23:27.213  6748  6748 I ecovery_process: Using CollectorTypeCC GC.
+  logcat: 12-26 04:23:27.213  6748  6748 W ecovery_process: Unexpected CPU variant for x86: x86_64.
+  logcat: 12-26 04:23:27.213  6748  6748 W ecovery_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+  logcat: 12-26 04:23:27.215   379   391 I adbd    : jdwp connection from 6748
+frame[prefs]: png=15644 dump= why=dump_missing focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=04:23:27Z
+frame[theme]: png=15644 dump= why=dump_missing focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=04:23:28Z
+anr[theme]: no block for me.rerere.rikkahub in the trace (5901 lines)
+freeze[theme]: png_md5=fc73b062 dump_md5= dump_md5_before=
+freeze[theme]: the last 20 logcat lines at this moment:
+  logcat: 12-26 04:23:30.804  6304  6831 I GmsSyncPolicyEngine: Periodic sync 2 disabled by policy, cancelled.
+  logcat: 12-26 04:23:30.805  6304  6831 I GmsSyncPolicyEngine: Periodic sync 3 disabled by policy, cancelled.
+  logcat: 12-26 04:23:30.805  6304  6831 I LocationHistory: [IntentOperation] Handling action com.google.android.gms.phenotype.COMMITTED [CONTEXT service_id=314 ]
+  logcat: 12-26 04:23:30.807  2948  3131 W Bugle   : TextClassifierLibManagerImpl: Reclaiming memory at level: 40
+  logcat: 12-26 04:23:30.808   483  1659 W JobScheduler: Job didn't exist in JobStore: 56d35bb #u0a121/7 com.google.android.contacts/com.google.android.apps.contacts.shortcut.ShortcutJobService
+  logcat: 12-26 04:23:30.811  6208  6265 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:7 exec_start_elapsed_seconds: 82 [CONTEXT service_id=218 ]
+  logcat: 12-26 04:23:30.813  6304  6432 W Pay     : Active account was null, notification task will be cancelled. [CONTEXT service_id=198 ]
+  logcat: 12-26 04:23:30.813  6304  6432 E Pay     : [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+  logcat: 12-26 04:23:30.813  6304  6432 I Pay     : Migration flag not enabled. [CONTEXT service_id=198 ]
+  logcat: 12-26 04:23:30.814  6304  6432 I Pay     : Migration already completed. [CONTEXT service_id=198 ]
+  logcat: 12-26 04:23:30.815  6304  6432 I Pay     : Migration already completed. [CONTEXT service_id=198 ]
+  logcat: 12-26 04:23:30.815  6304  6432 I Pay     : Migration flag not enabled. [CONTEXT service_id=198 ]
+  logcat: 12-26 04:23:30.815  6304  6432 I Pay     : Migration flag not enabled. [CONTEXT service_id=198 ]
+  logcat: 12-26 04:23:30.815  6304  6432 I Pay     : Migration flag not enabled. [CONTEXT service_id=198 ]
+  logcat: 12-26 04:23:30.815  6304  6432 I Pay     : Migration flag not enabled. [CONTEXT service_id=198 ]
+  logcat: 12-26 04:23:30.815  6304  6432 I Pay     : [SeTosMigration] walletJpEligibility is not enabled [CONTEXT service_id=198 ]
+  logcat: 12-26 04:23:30.815  6304  6432 I Pay     : Wallet install state NOT_INSTALLED [CONTEXT service_id=198 ]
+  logcat: 12-26 04:23:30.816  6304  6432 I Pay     : Migration flag not enabled. [CONTEXT service_id=198 ]
+  logcat: 12-26 04:23:30.817  6208  6442 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:7 result: 1 elapsed_millis: 11 uptime_millis: 11 exec_start_elapsed_seconds: 82 [CONTEXT service_id=218 ]
+  logcat: 12-26 04:23:31.212     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6935 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+frame[models]: png=15644 dump= why=dump_missing focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=04:23:39Z
+anr[models]: no block for me.rerere.rikkahub in the trace (5847 lines)
+freeze[models]: png_md5=fc73b062 dump_md5= dump_md5_before=
+freeze[models]: the last 20 logcat lines at this moment:
+  logcat: 12-26 04:23:40.452   483  2733 W ScanResultUtil: Empty or null ScanResult list
+  logcat: 12-26 04:23:40.452   483  2733 E WifiService: Attempt to retrieve passpoint with invalid scanResult List
+  logcat: 12-26 04:23:40.452   483  2733 W ScanResultUtil: Empty or null ScanResult list
+  logcat: 12-26 04:23:40.452   483  2733 W WifiService: Attempt to retrieve OsuProviders with invalid scanResult List
+  logcat: 12-26 04:23:40.499  1098  4745 D WifiCallingSliceHelper: Wifi calling is either not provisioned or not enabled by Platform
+  logcat: 12-26 04:23:40.501  1098  3739 D SlicesIndexer: Slices already indexed - returning.
+  logcat: 12-26 04:23:40.502  1098  4745 D SliceBroadcastRelay: Unregistering uri broadcast relay: content://com.android.settings.slices/action/zen_mode_toggle
+  logcat: 12-26 04:23:40.503  1098  3739 D SettingsSliceProvider: Built slice (content://android.settings.slices/action/airplane_mode) in: 2
+  logcat: 12-26 04:23:40.503  1098  1339 D SlicesIndexer: Slices already indexed - returning.
+  logcat: 12-26 04:23:40.503  1098  1339 D SettingsSliceProvider: Built slice (content://android.settings.slices/action/battery_saver) in: 0
+  logcat: 12-26 04:23:40.506  1098  4745 D WifiSlice: calling uid name : com.google.android.settings.intelligence
+  logcat: 12-26 04:23:40.507  1098  1115 D SliceBroadcastRelay: Unregistering uri broadcast relay: content://android.settings.slices/action/bluetooth
+  logcat: 12-26 04:23:40.510  1098  1098 D SettingsSliceProvider: Stopping background worker for: content://android.settings.slices/action/wifi
+  logcat: 12-26 04:23:40.742  1749  1749 V ContactsProvider: Scheduled notifyChange started.
+  logcat: 12-26 04:23:40.743   952   952 D BluetoothPbapService:  onChange on contact uri 
+  logcat: 12-26 04:23:40.748   952  7034 D BluetoothPbapUtils: primaryVersionCounter = 0, secondaryVersionCounter=0
+  logcat: 12-26 04:23:40.757  6208  6442 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.icing.proxy.IcingInternalCorporaUpdateService started execution. cause:9 exec_start_elapsed_seconds: 91 [CONTEXT service_id=218 ]
+  logcat: 12-26 04:23:40.758  6208  6287 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.icing.proxy.IcingInternalCorporaUpdateService finished executing. cause:9 result: 1 elapsed_millis: 7 uptime_millis: 7 exec_start_elapsed_seconds: 91 [CONTEXT service_id=218 ]
+  logcat: 12-26 04:23:41.749   483  1122 W JobScheduler: Job didn't exist in JobStore: 3f2ba80 #u0a121/7 com.google.android.contacts/com.google.android.apps.contacts.shortcut.ShortcutJobService
+  logcat: 12-26 04:23:42.902     0     0 I logd    : logdr: UID=2000 GID=2000 PID=7040 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+frame[models-bottom]: png=15644 dump= why=dump_missing focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=04:23:45Z
+anr[models-bottom]: no block for me.rerere.rikkahub in the trace (5795 lines)
+freeze[models-bottom]: png_md5=fc73b062 dump_md5= dump_md5_before=
+freeze[models-bottom]: the last 20 logcat lines at this moment:
+  logcat: 12-26 04:23:42.786  1019  1019 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=160.0, y[0]=500.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=94022, downTime=94022, deviceId=-1, source=0x1002, displayId=0, eventId=-233171032 }
+  logcat: 12-26 04:23:42.834  5407  5437 D EGL_emulation: app_time_stats: avg=2409.14ms min=16.86ms max=9556.05ms count=4
+  logcat: 12-26 04:23:43.691  1019  1019 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=160.0, y[0]=200.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=94929, downTime=94022, deviceId=-1, source=0x1002, displayId=0, eventId=-702638161 }
+  logcat: 12-26 04:23:43.747   483  2029 D OomAdjuster: Not killing cached processes
+  logcat: 12-26 04:23:44.218   483  2029 D WifiNl80211Manager: Scan result ready event
+  logcat: 12-26 04:23:44.218   483  2029 D WifiNative: Scan result ready event
+  logcat: 12-26 04:23:45.263  5407  5437 D EGL_emulation: app_time_stats: avg=485.78ms min=10.82ms max=1501.06ms count=5
+  logcat: 12-26 04:23:45.481  6208  6208 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.icing.LIGHTWEIGHT_INDEX_SERVICE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+  logcat: 12-26 04:23:45.732  7053  7053 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+  logcat: 12-26 04:23:45.734   127   127 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+  logcat: 12-26 04:23:45.735  7053  7054 I Gralloc4: mapper 4.x is not supported
+  logcat: 12-26 04:23:45.751  7053  7054 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+  logcat: 12-26 04:23:45.770  6304  6304 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.mdd.service.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+  logcat: 12-26 04:23:45.813  6208  6208 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.tapandpay.service.BIND dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+  logcat: 12-26 04:23:45.815  6304  6304 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.pay.service.BIND dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsApiService }
+  logcat: 12-26 04:23:47.300  6208  6208 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.phenotype.service.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+  logcat: 12-26 04:23:47.409  3740  3740 I ProvidersCache: Updating roots due to change on user 0at content://com.android.providers.media.documents/root
+  logcat: 12-26 04:23:47.433  3740  7066 I ProvidersCache: Provider returned no roots. Possibly naughty: com.google.android.apps.docs.storage
+  logcat: 12-26 04:23:48.533  6304  6304 I NearbySharing: SharingTileService destroyed [CONTEXT service_id=194 ]
+  logcat: 12-26 04:23:49.106     0     0 I logd    : logdr: UID=2000 GID=2000 PID=7075 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+frame[provider]: png=15376 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=04:24:20Z
+frame[dark]: png=15376 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=04:24:36Z
+anr[dark]: no block for me.rerere.rikkahub in the trace (5823 lines)
+freeze[dark]: png_md5=d80f65c5 dump_md5=377fcb07 dump_md5_before=db740199
+freeze[dark]: the last 20 logcat lines at this moment:
+  logcat: 12-26 04:24:36.619  6208  7363 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService started execution. cause:9 exec_start_elapsed_seconds: 147 [CONTEXT service_id=218 ]
+  logcat: 12-26 04:24:36.621  6208  6442 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:9 result: 1 elapsed_millis: 11 uptime_millis: 11 exec_start_elapsed_seconds: 147 [CONTEXT service_id=218 ]
+  logcat: 12-26 04:24:36.650  7629  7629 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+  logcat: 12-26 04:24:36.654   127   127 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+  logcat: 12-26 04:24:36.654  7629  7630 I Gralloc4: mapper 4.x is not supported
+  logcat: 12-26 04:24:36.669  7629  7630 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+  logcat: 12-26 04:24:37.777   483   584 D OomAdjuster: Not killing cached processes
+  logcat: 12-26 04:24:37.784  6304  7639 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+  logcat: 12-26 04:24:37.790  6304  7639 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2318189190800+mlkit.ocr.common,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
+  logcat: 12-26 04:24:37.793  6304  7639 I GmsDebugLogger: [73] 1801
+  logcat: 12-26 04:24:37.794  6304  7639 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
+  logcat: 12-26 04:24:37.794  6304  7639 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+  logcat: 12-26 04:24:37.795  6304  7639 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
+  logcat: 12-26 04:24:37.795  6304  7639 I GmsDebugLogger: [83] 1 [vision.ocr]
+  logcat: 12-26 04:24:37.796  6304  7598 W Vision  : Request for optional module download of ocr failed. Request again.
+  logcat: 12-26 04:24:37.796  6304  7598 W Vision  : Would have logged:
+  logcat: 12-26 04:24:37.796  6304  7598 W Vision  : # dsae@37884fe7
+  logcat: 12-26 04:24:37.796  6304  7598 I Vision  : Schedule retrying download ocr at 149034 with backoff 20 seconds
+  logcat: 12-26 04:24:39.444  6208  6208 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.auth.account.data.service.START pkg=com.google.android.gms }
+  logcat: 12-26 04:24:40.042     0     0 I logd    : logdr: UID=2000 GID=2000 PID=7646 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+frame[favorite]: png=10606 dump=5948 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=04:27:35Z
+frame[stats]: png=22889 dump=59365 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=04:27:48Z
+frame[chat-search]: png=38450 dump=11900 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=04:28:01Z
+reach: learn mode NOT REACHED=0 of 4 destinations (assistant-settings is proved by its own marker)
+finish_note[reply]: count=0 last=none
+finish_note[reply-error]: count=0 last=none
+finish_note[reply-tool]: count=0 last=none
+::error::normal: cannot read frames/ui-reply.xml: [Errno 2] No such file or directory: 'frames/ui-reply.xml'
+reply-notes-check: exit=2 (0 = the rule holds on all three frames)
+FATAL EXCEPTION=0
+duplicate_png: frames/v1-drawer.png = frames/v1-open.png frames/v1-open.png = frames/v1-settings-bottom.png frames/v1-settings-bottom.png = frames/v1-settings.png frames/v1-dark.png = frames/v1-provider.png frames/v1-models-bottom.png = frames/v1-models.png frames/v1-models.png = frames/v1-prefs.png frames/v1-prefs.png = frames/v1-theme.png 
+expected_frames=31 captured=16 captured_verified=8 captured_unverified=8
+dumps_with_content=37 dumps_zero=0
+missing_frames=models-top,models-tab,advanced-tab,models-tab2,models-add,models-add-refresh,sort-order,chat-chip,reply,reply-error,reply-tool,reply-wait,reply-retry,reply-hang-late,reply-slow,reply-hang
+rejected=package_mismatch:0,zero_byte:0,png_header:0,dump_empty:0,dump_missing:8
+frames_kept_at_marker=2 frames_shot_here=13 states_without_expect=11
+frames=16 distinct_png=9 distinct_dumps=7 errors=67

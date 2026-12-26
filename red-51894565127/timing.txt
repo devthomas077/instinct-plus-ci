@@ -1,0 +1,137 @@
+frames_at_start=0
+boot: sys.boot_completed=1 init.svc.bootanim=stopped after 124ms (1 check(s))
+animations: 0 0 0
+pre-launch dump: rc=0 out=UI hierchary dumped to: /sdcard/u-first-3226-4465.xml bytes=5910
+startup: the app is on the screen after 2s (pid=5407, dump_bytes=0, dump_says=[none])
+probe[services]: null
+probe[accessibility]:     IdOfLastServiceToMagnify=-1
+probe[accessibility]:      attributes:{id=0, touchExplorationEnabled=false, serviceHandlesDoubleTap=false, requestMultiFingerGestures=false, requestTwoFingerPassthrough=false, sendMotionEventsEnabledfalse, displayMagnificationEnabled=false, autoclickEnabled=false, nonInteractiveUiTimeout=0, interactiveUiTimeout=0, installedServiceCount=4, magnificationModes={0=1}, magnificationCapabilities=3, audioDescriptionByDefaultEnabled=false, magnificationFollowTypingEnabled=true}
+probe[accessibility]:      Bound services:{}
+probe[accessibility]:      Enabled services:{}
+probe[accessibility]:      Binding services:{}
+probe[accessibility]:      Crashed services:{}
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=true isReadyForDisplay()=true mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[secure]:       secure=false
+probe[secure]:         mSimSecure=false
+probe[compressed]: out=UI hierchary dumped to: /sdcard/u-probe-3226-26864.xml bytes=13813
+probe[plain]: out=UI hierchary dumped to: /sdcard/u-probe2-3226-7623.xml bytes=14486
+state=open expect_missing - no expected word for this state, so nothing checked it
+state=drawer expect_missing - no expected word for this state, so nothing checked it
+anr[drawer]: no block for me.rerere.rikkahub in the trace (5818 lines)
+state=settings expect_missing - no expected word for this state, so nothing checked it
+anr[settings]: no block for me.rerere.rikkahub in the trace (5805 lines)
+state=settings-bottom expect_missing - no expected word for this state, so nothing checked it
+anr[settings-bottom]: no block for me.rerere.rikkahub in the trace (5853 lines)
+state=prefs expect_missing - no expected word for this state, so nothing checked it
+anr[theme]: no block for me.rerere.rikkahub in the trace (5901 lines)
+anr[models]: no block for me.rerere.rikkahub in the trace (5847 lines)
+state=models-bottom expect_missing - no expected word for this state, so nothing checked it
+anr[models-bottom]: no block for me.rerere.rikkahub in the trace (5795 lines)
+dumpguard[models-top]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[models-top]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[models-top]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[models-top]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[models-top]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[models-top]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[provider]: attempt=1 device_bytes=14486 copy_bytes=14486
+state=provider expect_missing - no expected word for this state, so nothing checked it
+dumpguard[dark]: attempt=1 device_bytes=14486 copy_bytes=14486
+state=dark expect_missing - no expected word for this state, so nothing checked it
+anr[dark]: no block for me.rerere.rikkahub in the trace (5823 lines)
+dumpguard[before-1]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[after-1]: attempt=1 device_bytes=17865 copy_bytes=17865
+tapcheck[1]: label='tap' at 284 56 before=377fcb07 after=ccd15b40 changed=yes
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=17865 copy_bytes=17865
+timing[chat-drawer]: 5117ms from tap[1] 'tap' to 'سجل المحادثات'
+dumpguard[before-2]: attempt=1 device_bytes=17865 copy_bytes=17865
+dumpguard[after-2]: attempt=1 device_bytes=14486 copy_bytes=14486
+tapcheck[2]: label='tap' at 10 320 before=ccd15b40 after=377fcb07 changed=yes
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[wait-chat-drawer]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[drawer-open]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[before-3]: attempt=1 device_bytes=14486 copy_bytes=14486
+dumpguard[after-3]: attempt=1 device_bytes=17865 copy_bytes=17865
+tapcheck[3]: label='tap' at 284 56 before=377fcb07 after=ccd15b40 changed=yes
+dumpguard[wait-drawer-open]: attempt=1 device_bytes=17865 copy_bytes=17865
+timing[drawer-open]: 5087ms from tap[3] 'tap' to 'سجل المحادثات'
+dumpguard[before-4]: attempt=1 device_bytes=17865 copy_bytes=17865
+dumpguard[after-4]: attempt=1 device_bytes=11832 copy_bytes=11832
+tapcheck[4]: label='tap' at 280 608 before=ccd15b40 after=be0aadd8 changed=yes
+dumpguard[wait-assistant-settings]: attempt=1 device_bytes=11832 copy_bytes=11832
+timing[assistant-settings]: 5088ms from tap[4] 'tap' to 'البحث عن المساعدين'
+dumpguard[drawer-open]: attempt=1 device_bytes=17865 copy_bytes=17865
+dumpguard[before-5]: attempt=1 device_bytes=17865 copy_bytes=17865
+dumpguard[after-5]: attempt=1 device_bytes=5948 copy_bytes=5948
+tapcheck[5]: label='tap' at 184 608 before=ccd15b40 after=c5fb6a61 changed=yes
+dumpguard[learn-favorite]: attempt=1 device_bytes=5948 copy_bytes=5948
+dumpguard[favorite]: attempt=1 device_bytes=5948 copy_bytes=5948
+state=favorite expect_missing - no expected word for this state, so nothing checked it
+dumpguard[drawer-open]: attempt=1 device_bytes=17865 copy_bytes=17865
+dumpguard[before-6]: attempt=1 device_bytes=17865 copy_bytes=17865
+dumpguard[after-6]: attempt=1 device_bytes=59365 copy_bytes=59365
+tapcheck[6]: label='tap' at 136 608 before=ccd15b40 after=19b04025 changed=yes
+dumpguard[learn-stats]: attempt=1 device_bytes=59365 copy_bytes=59365
+dumpguard[stats]: attempt=1 device_bytes=59365 copy_bytes=59365
+state=stats expect_missing - no expected word for this state, so nothing checked it
+dumpguard[drawer-open]: attempt=1 device_bytes=17865 copy_bytes=17865
+dumpguard[before-7]: attempt=1 device_bytes=17865 copy_bytes=17865
+dumpguard[after-7]: attempt=1 device_bytes=11900 copy_bytes=11900
+tapcheck[7]: label='tap' at 52 130 before=ccd15b40 after=b199577a changed=yes
+dumpguard[learn-chat-search]: attempt=1 device_bytes=11900 copy_bytes=11900
+dumpguard[chat-search]: attempt=1 device_bytes=11900 copy_bytes=11900
+state=chat-search expect_missing - no expected word for this state, so nothing checked it
+dumpguard[drawer-open]: attempt=1 device_bytes=11900 copy_bytes=11900
+dumpguard[after-visits]: attempt=1 device_bytes=11900 copy_bytes=11900
+dumpguard[chat]: attempt=1 device_bytes=11900 copy_bytes=11900
+dumpguard[before-8]: attempt=1 device_bytes=17865 copy_bytes=17865
+dumpguard[after-8]: attempt=1 device_bytes=14486 copy_bytes=14486
+tapcheck[8]: label='reply input' at 10 320 before=ccd15b40 after=377fcb07 changed=yes
+dumpguard[reply-before-typing]: attempt=1 device_bytes=14486 copy_bytes=14486
