@@ -1,1 +1,162 @@
-IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiJUaGUgdGhyZWUgdGhpbmdzIHRoYXQgY29zdCB0b25pZ2h0IHRocmVlIHJ1bnMsIGNoZWNrZWQgYmVmb3JlIGEgcHVzaCBpbnN0ZWFkIG9mIGFmdGVyLgoKRWFjaCBvZiB0aGVzZSBtYWRlIGEgd2hvbGUgcnVuIGZhaWwgd2l0aCBubyB0ZXN0IGV4ZWN1dGVkOgoKICAxLiBBIGR1cGxpY2F0ZSBZQU1MIGtleS4gYHNjcmVlbnNgIGVuZGVkIHVwIHdpdGggdHdvIGBpZjpgIGxpbmVzIGFuZCBHaXRIdWIgcmVmdXNlZCB0aGUgZmlsZToKICAgICB0aGUgcnVuIGZhaWxlZCBpbnN0YW50bHkgd2l0aCB6ZXJvIGpvYnMgKHJ1biA0OTAwNTkyOTY4MCkuCiAgMi4gQSBtdWx0aS1saW5lIGBzY3JpcHQ6YCBpbiBhbiBlbXVsYXRvciBzdGVwLiBUaGUgZW11bGF0b3IgYWN0aW9uIHJ1bnMgdGhlIHNjcmlwdCBvbmUgbGluZSBhdCBhCiAgICAgdGltZSwgc28gYGlmIFsgLW4gIiIgXTsgdGhlbmAgYXJyaXZlZCBhdCBzaCBhbG9uZSBhbmQgZGllZCB3aXRoICJleHBlY3RpbmcgZmkiIChydW4KICAgICA0OTAwNjgwNTgyMCwgYWxsIHRocmVlIGpvYnMpLgogIDMuIEEgc2hlbGwgYmxvY2sgdGhhdCBkb2VzIG5vdCBwYXJzZS4gYHJ1bjpgIGJvZGllcyBhbmQgY2kvKi5zaCBhcmUgaGFuZGVkIHRvIGBiYXNoIC1uYC4KCkV4aXQgY29kZSBpcyAxIHdoZW4gYW55dGhpbmcgaXMgZm91bmQsIHNvIGEgcHJlLXB1c2ggaG9vayBjYW4gcmVmdXNlIHRoZSBwdXNoLgoiIiIKaW1wb3J0IGdsb2IKaW1wb3J0IHN1YnByb2Nlc3MKaW1wb3J0IHN5cwoKdHJ5OgogICAgaW1wb3J0IHlhbWwKZXhjZXB0IEltcG9ydEVycm9yOgogICAgcHJpbnQoIjo6ZXJyb3I6OmNoZWNrLXdvcmtmbG93czogUHlZQU1MIGlzIG5vdCBpbnN0YWxsZWQsIHNvIG5vdGhpbmcgd2FzIGNoZWNrZWQiKQogICAgc3lzLmV4aXQoMSkKCgpjbGFzcyBTdHJpY3QoeWFtbC5TYWZlTG9hZGVyKToKICAgIHBhc3MKCgpkZWYgX25vX2R1cGxpY2F0ZXMobG9hZGVyLCBub2RlLCBkZWVwPUZhbHNlKToKICAgIG1hcHBpbmcgPSB7fQogICAgZm9yIGtleV9ub2RlLCB2YWx1ZV9ub2RlIGluIG5vZGUudmFsdWU6CiAgICAgICAga2V5ID0gbG9hZGVyLmNvbnN0cnVjdF9vYmplY3Qoa2V5X25vZGUsIGRlZXA9ZGVlcCkKICAgICAgICBpZiBrZXkgaW4gbWFwcGluZzoKICAgICAgICAgICAgcmFpc2UgeWFtbC5ZQU1MRXJyb3IoCiAgICAgICAgICAgICAgICAiZHVwbGljYXRlIGtleSAlciBhdCBsaW5lICVkIiAlIChrZXksIGtleV9ub2RlLnN0YXJ0X21hcmsubGluZSArIDEpCiAgICAgICAgICAgICkKICAgICAgICBtYXBwaW5nW2tleV0gPSBsb2FkZXIuY29uc3RydWN0X29iamVjdCh2YWx1ZV9ub2RlLCBkZWVwPWRlZXApCiAgICByZXR1cm4gbWFwcGluZwoKClN0cmljdC5hZGRfY29uc3RydWN0b3IoeWFtbC5yZXNvbHZlci5CYXNlUmVzb2x2ZXIuREVGQVVMVF9NQVBQSU5HX1RBRywgX25vX2R1cGxpY2F0ZXMpCgpwcm9ibGVtcyA9IFtdCiMgQSBjaGVjayB0aGF0IHJlYWRzIG5vdGhpbmcgYW5kIHNheXMgImNsZWFuIiBpcyB0aGUgZmF1bHQgdGhpcyBmaWxlIGV4aXN0cyB0byBjYXRjaCwgc28gdGhlIGNvdW50CiMgaXMgcHJpbnRlZCBhbmQgemVybyBpcyBhIGZhaWx1cmUgKG1haW4sIDI2IERlYzogZXZlcnkgY2hlY2sgcHJpbnRzIGhvdyBtYW55IGl0IHJlYWQsIGFuZCBmYWlscwojIG9uIHplcm8pLgpjaGVja2VkID0gWzBdCgoKZGVmIHdhbGsobm9kZSwgcGF0aCwgZmlsZSk6CiAgICBpZiBpc2luc3RhbmNlKG5vZGUsIGRpY3QpOgogICAgICAgIGZvciBrLCB2IGluIG5vZGUuaXRlbXMoKToKICAgICAgICAgICAgd2Fsayh2LCBwYXRoICsgW3N0cihrKV0sIGZpbGUpCiAgICBlbGlmIGlzaW5zdGFuY2Uobm9kZSwgbGlzdCk6CiAgICAgICAgZm9yIGksIHYgaW4gZW51bWVyYXRlKG5vZGUpOgogICAgICAgICAgICB3YWxrKHYsIHBhdGggKyBbc3RyKGkpXSwgZmlsZSkKICAgIGVsaWYgaXNpbnN0YW5jZShub2RlLCBzdHIpOgogICAgICAgICMgKDIpIGFuIGVtdWxhdG9yIHN0ZXAncyBzY3JpcHQgbWF5IGJlIGEgbGlzdCBvZiBjb21tYW5kcywgYnV0IG5vdCBjb250cm9sIGZsb3c6IGEKICAgICAgICAjIG11bHRpLWxpbmUgYGlmIC4uLiBmaWAgYXJyaXZlZCBhdCBzaCBhcyBpdHMgZmlyc3QgbGluZSBhbmQgZGllZCB3aXRoICJleHBlY3RpbmcgZmkiCiAgICAgICAgIyAocnVuIDQ5MDA2ODA1ODIwKS4gUGxhaW4gc2VxdWVuY2VzIG9mIGNvbW1hbmRzIGhhdmUgYWx3YXlzIHdvcmtlZCwgc28gb25seSBjb250cm9sIGZsb3cKICAgICAgICAjIGlzIHJlZnVzZWQgaGVyZS4KICAgICAgICBpZiBwYXRoIGFuZCBwYXRoWy0xXSA9PSAic2NyaXB0IiBhbmQgIlxuIiBpbiBub2RlLnN0cmlwKCk6CiAgICAgICAgICAgICMgY29tbWVudHMgdGFsayBhYm91dCB0aGUgY29kZTsgb25seSB0aGUgbGluZXMgc2ggd291bGQgcnVuIGFyZSBpbnNwZWN0ZWQKICAgICAgICAgICAgY29kZSA9ICJcbiIuam9pbihsIGZvciBsIGluIG5vZGUuc3BsaXRsaW5lcygpIGlmIG5vdCBsLnN0cmlwKCkuc3RhcnRzd2l0aCgiIyIpKQogICAgICAgICAgICB3b3JkcyA9IGNvZGUuc3BsaXQoKQogICAgICAgICAgICBpZiBhbnkodyBpbiB3b3JkcyBmb3IgdyBpbiAoImlmIiwgInRoZW4iLCAiZmkiLCAiZm9yIiwgIndoaWxlIiwgImRvIiwgImRvbmUiKSk6CiAgICAgICAgICAgICAgICBwcm9ibGVtcy5hcHBlbmQoIiVzOiAlcyBpcyBhIG11bHRpLWxpbmUgc2NyaXB0IHdpdGggY29udHJvbCBmbG93OyB0aGUgZW11bGF0b3IgIgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICJhY3Rpb24gZG9lcyBub3Qga2VlcCBpdCBpbiBvbmUgcGllY2UgKHB1dCBpdCBpbiBjaS8qLnNoIGFuZCBjYWxsICIKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAidGhhdCBpbnN0ZWFkKSIgJSAoZmlsZSwgIi4iLmpvaW4ocGF0aCkpKQogICAgICAgICMgKDMpIHNoZWxsIGJvZGllcyBoYXZlIHRvIHBhcnNlCiAgICAgICAgaWYgcGF0aCBhbmQgcGF0aFstMV0gaW4gKCJydW4iLCAic2NyaXB0IikgYW5kIG5vdCBub2RlLnN0cmlwKCkuc3RhcnRzd2l0aCgiYmFzaCAiKToKICAgICAgICAgICAgaWYgcGF0aFstMV0gPT0gInJ1biI6CiAgICAgICAgICAgICAgICBjaGVja2VkWzBdICs9IDEKICAgICAgICAgICAgICAgIHIgPSBzdWJwcm9jZXNzLnJ1bihbImJhc2giLCAiLW4iXSwgaW5wdXQ9bm9kZSwgdGV4dD1UcnVlLCBjYXB0dXJlX291dHB1dD1UcnVlKQogICAgICAgICAgICAgICAgaWYgci5yZXR1cm5jb2RlICE9IDA6CiAgICAgICAgICAgICAgICAgICAgcHJvYmxlbXMuYXBwZW5kKCIlczogJXMgZG9lcyBub3QgcGFyc2U6ICVzIiAlICgKICAgICAgICAgICAgICAgICAgICAgICAgZmlsZSwgIi4iLmpvaW4ocGF0aCksIHIuc3RkZXJyLnN0cmlwKCkuc3BsaXRsaW5lcygpWzBdIGlmIHIuc3RkZXJyIGVsc2UgIiIpKQoKCiMgQSBkaXJlY3RvcnkgbmFtZWQgbGlrZSBhIHdvcmtmbG93IGZpbGUgaXMgbm90IGEgd29ya2Zsb3c6IGAuZ2l0aHViL3dvcmtmbG93cy9uZXdjaGF0LWZyYW1lcy55bWxgCiMgaXMgb25lLCBhbmQgdGhlIGdsb2IgY3Jhc2hlZCB0aGUgd2hvbGUgY2hlY2sgb24gaXQgd2l0aCBJc0FEaXJlY3RvcnlFcnJvciBpbnN0ZWFkIG9mIHJlcG9ydGluZy4KIyBOYW1lZCBmaWxlcyBuYXJyb3cgdGhlIGNoZWNrIHRvIHRoZSB3b3JrZmxvd3MgdGhhdCBzaGlwOiB0aGUgcmVwbyBjYXJyaWVzIDEwNiBzY3JhdGNoIHdvcmtmbG93cwojIGZyb20gZWFybGllciBleHBlcmltZW50cywgYW5kIGEgZ2F0ZSB0aGF0IGZhaWxzIG9uIGFsbCBvZiB0aGVtIGlzIGEgZ2F0ZSB0aGF0IGdldHMgc3dpdGNoZWQgb2ZmLgpXT1JLRkxPV1MgPSBzeXMuYXJndlsxOl0gb3IgW2YgZm9yIGYgaW4gc29ydGVkKGdsb2IuZ2xvYigiLmdpdGh1Yi93b3JrZmxvd3MvKi55bWwiKSkgKyBzb3J0ZWQoZ2xvYi5nbG9iKCIuZ2l0aHViL3dvcmtmbG93cy8qLnlhbWwiKSkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICBpZiBfX2ltcG9ydF9fKCJvcyIpLnBhdGguaXNmaWxlKGYpXQoKZm9yIGYgaW4gV09SS0ZMT1dTOgogICAgdHJ5OgogICAgICAgIGRvYyA9IHlhbWwubG9hZChvcGVuKGYsIGVuY29kaW5nPSJ1dGYtOCIpLCBMb2FkZXI9U3RyaWN0KQogICAgZXhjZXB0IHlhbWwuWUFNTEVycm9yIGFzIGU6CiAgICAgICAgcHJvYmxlbXMuYXBwZW5kKCIlczogJXMiICUgKGYsIHN0cihlKS5yZXBsYWNlKCJcbiIsICIgIikpKQogICAgICAgIGNvbnRpbnVlCiAgICB3YWxrKGRvYywgW10sIGYpCgpLTk9XTiA9IHsKICAgICJQQVRIIiwgIkhPTUUiLCAiUFdEIiwgIklGUyIsICJSQU5ET00iLCAiSE9TVE5BTUUiLCAiU0hFTEwiLCAiVVNFUiIsICJUTVBESVIiLCAiQkFTSF9TT1VSQ0UiLAogICAgIkxJTkVOTyIsICJTRUNPTkRTIiwgIlBQSUQiLCAiVUlEIiwgIkVVSUQiLCAiT1NUWVBFIiwgIkhPU1RUWVBFIiwgIk1BQ0hUWVBFIiwKICAgICMgUElQRVNUQVRVUyBpcyBhIGJhc2ggYnVpbHRpbiBhcnJheSBsaWtlICQ/OiBjaS93YWxrcy5zaCByZWFkcyAke1BJUEVTVEFUVVNbMF19IHRvIG5hbWUgdGhlCiAgICAjIGNvbW1hbmQgYSBwaXBlbGluZSBhY3R1YWxseSByYW4sIGFuZCB0aGUgY2hlY2tlciBjYWxsZWQgdGhhdCBhbiB1bnNldCB2YXJpYWJsZS4KICAgICJQSVBFU1RBVFVTIiwKICAgICMgQVBLIGlzIHdyaXR0ZW4gdG8gJEdJVEhVQl9FTlYgYnkgdGhlIHN0ZXAgdGhhdCBwaWNrcyB0aGUgYXBrIGFuZCByZWFkIGJ5IGNpL2VtdS1hdWRpdDUuc2guCiAgICAiQVBLIiwKfQoKVVNFID0gX19pbXBvcnRfXygicmUiKS5jb21waWxlKHIiXCRcez8oW0EtWmEtel9dW0EtWmEtejAtOV9dKikiKQpBU1NJR04gPSBfX2ltcG9ydF9fKCJyZSIpLmNvbXBpbGUociIoPzpefFtcczt8JihdKShbQS1aYS16X11bQS1aYS16MC05X10qKT0iLCBfX2ltcG9ydF9fKCJyZSIpLk0pCiMgYGxvY2FsIGEgYiBjYCAvIGBkZWNsYXJlIGFgIGFzc2lnbnMgYW4gZW1wdHkgdmFsdWU6IGBzZXQgLXVgIGlzIHNhdGlzZmllZCBieSBpdC4gUmVhZGluZyBvbmx5CiMgYE5BTUU9YCBhdCB0aGUgc3RhcnQgb2YgYSBsaW5lIGNhbGxlZCBldmVyeSBkZWNsYXJlZCBsb2NhbCB1bnNldCwgYW5kIDcwIG9mIHRob3NlIGJ1cmllZCB0aGUKIyBvbmUgbGluZSB0aGF0IG1hdHRlcmVkLgpERUNMID0gX19pbXBvcnRfXygicmUiKS5jb21waWxlKHIiXlxzKig/OmxvY2FsfGRlY2xhcmV8cmVhZG9ubHl8ZXhwb3J0KVxzKyhbQS1aYS16X11bQS1aYS16MC05X10qKD86XHMrW0EtWmEtel9dW0EtWmEtejAtOV9dKikqKSIsIF9faW1wb3J0X18oInJlIikuTSkKR1VBUkRFRCA9IF9faW1wb3J0X18oInJlIikuY29tcGlsZShyIlwkXHsoW0EtWmEtel9dW0EtWmEtejAtOV9dKik6Wy09P10iKQoKCmRlZiB1bnNldF92YXJzKGYsIHRleHQpOgogICAgIiIiYHNldCAtdWAgdHVybnMgYW4gdW5zZXQgdmFyaWFibGUgaW50byBhIGRlYWQgc2NyaXB0LCBhbmQgYGJhc2ggLW5gIGNhbm5vdCBzZWUgaXQuCgogICAgUnVuIDQ5MDA4NjY1MjY4IGRpZWQgb24gYFBBVVNFX0JFVFdFRU46IHVuYm91bmQgdmFyaWFibGVgIGF0IGxpbmUgOTggb2YgY2kvd2Fsa3Muc2ggd2l0aCB0aHJlZQogICAgam9icyBhbHJlYWR5IGJvb3RlZCBhbmQgdGhlIGFwcCBpbnN0YWxsZWQuIEEgdmFyaWFibGUgYSBzY3JpcHQgcmVhZHMgbXVzdCBiZSBhc3NpZ25lZCBpbiB0aGUKICAgIHNhbWUgZmlsZSwgb3IgY2FycnkgaXRzIG93biBkZWZhdWx0IChgJHtYOi19YCksIG9yIGJlIGEgc2hlbGwgYnVpbHRpbi4KICAgICIiIgogICAgaW1wb3J0IHJlIGFzIF9yZQogICAgYXNzaWduZWQgPSBzZXQoQVNTSUdOLmZpbmRhbGwodGV4dCkpCiAgICBmb3IgZGVjbCBpbiBERUNMLmZpbmRhbGwodGV4dCk6CiAgICAgICAgYXNzaWduZWQgfD0gc2V0KGRlY2wuc3BsaXQoKSkKICAgICMgbG9vcCBhbmQgcmVhZCB0YXJnZXRzIGFyZSBhc3NpZ25lZCBieSB0aGUgY29uc3RydWN0LCBub3QgYnkgYW4gYD1gCiAgICBhc3NpZ25lZCB8PSBzZXQoX3JlLmZpbmRhbGwociJcYmZvclxzKyhbQS1aYS16X11bQS1aYS16MC05X10qKVxzK2luXGIiLCB0ZXh0KSkKICAgIGFzc2lnbmVkIHw9IHNldChfcmUuZmluZGFsbChyIlxicmVhZFxzKyg/Oi1cdytccyspKihbQS1aYS16X11bQS1aYS16MC05X10qKSIsIHRleHQpKQogICAgIyB2YXJpYWJsZXMgdGhlIHJ1bm5lciBpdHNlbGYgZXhwb3J0cwogICAgS05PV05fQ0kgPSAoIlJVTk5FUl8iLCAiR0lUSFVCXyIsICJBTkRST0lEXyIsICJKQVZBX0hPTUUiLCAiR1JBRExFX1VTRVJfSE9NRSIpCiAgICBndWFyZGVkID0gc2V0KEdVQVJERUQuZmluZGFsbCh0ZXh0KSkKICAgIG91dCA9IFtdCiAgICBmb3IgaSwgbGluZSBpbiBlbnVtZXJhdGUodGV4dC5zcGxpdGxpbmVzKCksIDEpOgogICAgICAgIGNvZGUgPSBsaW5lLnNwbGl0KCIjIiwgMSlbMF0KICAgICAgICBmb3IgbmFtZSBpbiBVU0UuZmluZGFsbChjb2RlKToKICAgICAgICAgICAgaWYgbmFtZSBpbiBhc3NpZ25lZCBvciBuYW1lIGluIGd1YXJkZWQgb3IgbmFtZSBpbiBLTk9XTjoKICAgICAgICAgICAgICAgIGNvbnRpbnVlCiAgICAgICAgICAgIGlmIGFueShuYW1lLnN0YXJ0c3dpdGgocCkgZm9yIHAgaW4gS05PV05fQ0kpOgogICAgICAgICAgICAgICAgY29udGludWUKICAgICAgICAgICAgIyBhIHBvc2l0aW9uYWwgb3IgYSBzcGVjaWFsIGxpa2UgJDEsICQ/LCAkQCBpcyBub3QgYSBuYW1lIGFuZCBuZXZlciBtYXRjaGVkIGFib3ZlCiAgICAgICAgICAgIG91dC5hcHBlbmQoIiVzOiVkIHJlYWRzICQlcyB3aXRoIG5vIHZhbHVlIGFzc2lnbmVkIGluIHRoaXMgZmlsZSBhbmQgbm8gZGVmYXVsdCIKICAgICAgICAgICAgICAgICAgICAgICAlIChmLCBpLCBuYW1lKSkKICAgIHJldHVybiBvdXQKCgpmb3IgZiBpbiBzb3J0ZWQoZ2xvYi5nbG9iKCJjaS8qLnNoIikpOgogICAgciA9IHN1YnByb2Nlc3MucnVuKFsiYmFzaCIsICItbiIsIGZdLCBjYXB0dXJlX291dHB1dD1UcnVlLCB0ZXh0PVRydWUpCiAgICBpZiByLnJldHVybmNvZGUgIT0gMDoKICAgICAgICBwcm9ibGVtcy5hcHBlbmQoIiVzOiAlcyIgJSAoZiwgci5zdGRlcnIuc3RyaXAoKS5zcGxpdGxpbmVzKClbMF0gaWYgci5zdGRlcnIgZWxzZSAiIikpCiAgICBwcm9ibGVtcy5leHRlbmQodW5zZXRfdmFycyhmLCBvcGVuKGYsIGVuY29kaW5nPSJ1dGYtOCIpLnJlYWQoKSkpCgppZiBjaGVja2VkWzBdID09IDA6CiAgICBwcm9ibGVtcy5hcHBlbmQoIm5vIHJ1bjogYmxvY2sgd2FzIHJlYWQgYXQgYWxsLCBzbyBub3RoaW5nIHdhcyBjaGVja2VkIikKCmlmIHByb2JsZW1zOgogICAgcHJpbnQoImNoZWNrLXdvcmtmbG93czogJWQgcHJvYmxlbShzKSIgJSBsZW4ocHJvYmxlbXMpKQogICAgZm9yIHAgaW4gcHJvYmxlbXM6CiAgICAgICAgcHJpbnQoIiAgIiArIHApCiAgICBzeXMuZXhpdCgxKQoKcHJpbnQoImNoZWNrLXdvcmtmbG93czogY2xlYW4gKCVkIHdvcmtmbG93cywgJWQgc2hlbGwgZmlsZXMsICVkIHJ1biBibG9ja3MgcGFyc2VkKSIgJSAoCiAgICBsZW4oV09SS0ZMT1dTKSwgbGVuKGdsb2IuZ2xvYigiY2kvKi5zaCIpKSwgY2hlY2tlZFswXSkpCg==
+#!/usr/bin/env python3
+"""The three things that cost tonight three runs, checked before a push instead of after.
+
+Each of these made a whole run fail with no test executed:
+
+  1. A duplicate YAML key. `screens` ended up with two `if:` lines and GitHub refused the file:
+     the run failed instantly with zero jobs (run 49005929680).
+  2. A multi-line `script:` in an emulator step. The emulator action runs the script one line at a
+     time, so `if [ -n "" ]; then` arrived at sh alone and died with "expecting fi" (run
+     49006805820, all three jobs).
+  3. A shell block that does not parse. `run:` bodies and ci/*.sh are handed to `bash -n`.
+
+Exit code is 1 when anything is found, so a pre-push hook can refuse the push.
+"""
+import glob
+import subprocess
+import sys
+
+try:
+    import yaml
+except ImportError:
+    print("::error::check-workflows: PyYAML is not installed, so nothing was checked")
+    sys.exit(1)
+
+
+class Strict(yaml.SafeLoader):
+    pass
+
+
+def _no_duplicates(loader, node, deep=False):
+    mapping = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if key in mapping:
+            raise yaml.YAMLError(
+                "duplicate key %r at line %d" % (key, key_node.start_mark.line + 1)
+            )
+        mapping[key] = loader.construct_object(value_node, deep=deep)
+    return mapping
+
+
+Strict.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _no_duplicates)
+
+problems = []
+# A check that reads nothing and says "clean" is the fault this file exists to catch, so the count
+# is printed and zero is a failure (main, 26 Dec: every check prints how many it read, and fails
+# on zero).
+checked = [0]
+
+
+def walk(node, path, file):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            walk(v, path + [str(k)], file)
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            walk(v, path + [str(i)], file)
+    elif isinstance(node, str):
+        # (2) an emulator step's script may be a list of commands, but not control flow: a
+        # multi-line `if ... fi` arrived at sh as its first line and died with "expecting fi"
+        # (run 49006805820). Plain sequences of commands have always worked, so only control flow
+        # is refused here.
+        if path and path[-1] == "script" and "\n" in node.strip():
+            # comments talk about the code; only the lines sh would run are inspected
+            code = "\n".join(l for l in node.splitlines() if not l.strip().startswith("#"))
+            words = code.split()
+            if any(w in words for w in ("if", "then", "fi", "for", "while", "do", "done")):
+                problems.append("%s: %s is a multi-line script with control flow; the emulator "
+                                "action does not keep it in one piece (put it in ci/*.sh and call "
+                                "that instead)" % (file, ".".join(path)))
+        # (3) shell bodies have to parse
+        if path and path[-1] in ("run", "script") and not node.strip().startswith("bash "):
+            if path[-1] == "run":
+                checked[0] += 1
+                r = subprocess.run(["bash", "-n"], input=node, text=True, capture_output=True)
+                if r.returncode != 0:
+                    problems.append("%s: %s does not parse: %s" % (
+                        file, ".".join(path), r.stderr.strip().splitlines()[0] if r.stderr else ""))
+
+
+# A directory named like a workflow file is not a workflow: `.github/workflows/newchat-frames.yml`
+# is one, and the glob crashed the whole check on it with IsADirectoryError instead of reporting.
+# Named files narrow the check to the workflows that ship: the repo carries 106 scratch workflows
+# from earlier experiments, and a gate that fails on all of them is a gate that gets switched off.
+WORKFLOWS = sys.argv[1:] or [f for f in sorted(glob.glob(".github/workflows/*.yml")) + sorted(glob.glob(".github/workflows/*.yaml"))
+                             if __import__("os").path.isfile(f)]
+
+for f in WORKFLOWS:
+    try:
+        doc = yaml.load(open(f, encoding="utf-8"), Loader=Strict)
+    except yaml.YAMLError as e:
+        problems.append("%s: %s" % (f, str(e).replace("\n", " ")))
+        continue
+    walk(doc, [], f)
+
+KNOWN = {
+    "PATH", "HOME", "PWD", "IFS", "RANDOM", "HOSTNAME", "SHELL", "USER", "TMPDIR", "BASH_SOURCE",
+    "LINENO", "SECONDS", "PPID", "UID", "EUID", "OSTYPE", "HOSTTYPE", "MACHTYPE",
+    # PIPESTATUS is a bash builtin array like $?: ci/walks.sh reads ${PIPESTATUS[0]} to name the
+    # command a pipeline actually ran, and the checker called that an unset variable.
+    "PIPESTATUS",
+    # APK is written to $GITHUB_ENV by the step that picks the apk and read by ci/emu-audit5.sh.
+    "APK",
+}
+
+USE = __import__("re").compile(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)")
+ASSIGN = __import__("re").compile(r"(?:^|[\s;|&(])([A-Za-z_][A-Za-z0-9_]*)=", __import__("re").M)
+# `local a b c` / `declare a` assigns an empty value: `set -u` is satisfied by it. Reading only
+# `NAME=` at the start of a line called every declared local unset, and 70 of those buried the
+# one line that mattered.
+DECL = __import__("re").compile(r"^\s*(?:local|declare|readonly|export)\s+([A-Za-z_][A-Za-z0-9_]*(?:\s+[A-Za-z_][A-Za-z0-9_]*)*)", __import__("re").M)
+GUARDED = __import__("re").compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*):[-=?]")
+
+
+def unset_vars(f, text):
+    """`set -u` turns an unset variable into a dead script, and `bash -n` cannot see it.
+
+    Run 49008665268 died on `PAUSE_BETWEEN: unbound variable` at line 98 of ci/walks.sh with three
+    jobs already booted and the app installed. A variable a script reads must be assigned in the
+    same file, or carry its own default (`${X:-}`), or be a shell builtin.
+    """
+    import re as _re
+    assigned = set(ASSIGN.findall(text))
+    for decl in DECL.findall(text):
+        assigned |= set(decl.split())
+    # loop and read targets are assigned by the construct, not by an `=`
+    assigned |= set(_re.findall(r"\bfor\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\b", text))
+    assigned |= set(_re.findall(r"\bread\s+(?:-\w+\s+)*([A-Za-z_][A-Za-z0-9_]*)", text))
+    # variables the runner itself exports
+    KNOWN_CI = ("RUNNER_", "GITHUB_", "ANDROID_", "JAVA_HOME", "GRADLE_USER_HOME")
+    guarded = set(GUARDED.findall(text))
+    out = []
+    for i, line in enumerate(text.splitlines(), 1):
+        code = line.split("#", 1)[0]
+        for name in USE.findall(code):
+            if name in assigned or name in guarded or name in KNOWN:
+                continue
+            if any(name.startswith(p) for p in KNOWN_CI):
+                continue
+            # a positional or a special like $1, $?, $@ is not a name and never matched above
+            out.append("%s:%d reads $%s with no value assigned in this file and no default"
+                       % (f, i, name))
+    return out
+
+
+for f in sorted(glob.glob("ci/*.sh")):
+    r = subprocess.run(["bash", "-n", f], capture_output=True, text=True)
+    if r.returncode != 0:
+        problems.append("%s: %s" % (f, r.stderr.strip().splitlines()[0] if r.stderr else ""))
+    problems.extend(unset_vars(f, open(f, encoding="utf-8").read()))
+
+if checked[0] == 0:
+    problems.append("no run: block was read at all, so nothing was checked")
+
+if problems:
+    print("check-workflows: %d problem(s)" % len(problems))
+    for p in problems:
+        print("  " + p)
+    sys.exit(1)
+
+print("check-workflows: clean (%d workflows, %d shell files, %d run blocks parsed)" % (
+    len(WORKFLOWS), len(glob.glob("ci/*.sh")), checked[0]))
