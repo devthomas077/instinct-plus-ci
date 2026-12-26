@@ -38,6 +38,30 @@ jobs:
           repository: ${{ github.repository }}
           path: /tmp/apk
 
+      # What is inside the apk that actually reaches a phone, in bytes. The artifact holds every
+      # abi, so the file measured here is the arm64 release one, and the biggest entries are named
+      # rather than guessed at: a size claim that cannot name what carries the size is a guess.
+      - name: What is inside the apk
+        run: |
+          set -uo pipefail
+          APK=$(find /tmp/apk -name '*-arm64-v8a-release.apk' | head -1)
+          [ -n "$APK" ] || APK=$(find /tmp/apk -name '*.apk' | head -1)
+          {
+            echo "## the apk that goes to a phone"
+            echo ""
+            echo "file: $(basename "$APK")"
+            echo ""
+            echo "bytes: $(stat -c%s "$APK")"
+            echo ""
+            echo "| bytes | entry |"
+            echo "|---|---|"
+            unzip -l "$APK" 2>/dev/null | awk 'NR>3 && $1 ~ /^[0-9]+$/ {printf "%s|%s\n", $1, $4}' \
+              | sort -t'|' -k1 -nr | head -25 \
+              | awk -F'|' '{printf "| %s | %s |\n", $1, $2}'
+            echo ""
+            echo "entries: $(unzip -l "$APK" 2>/dev/null | tail -1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Give the emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules || true
