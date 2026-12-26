@@ -411,6 +411,47 @@ jobs:
           n=$(grep -c 'firstOrNull { p ->' "$C" || true); echo "one lookup, not a walk down the list: $n"; test "$n" = "1"
           echo 'proved: one hop, only to an enabled provider, and it carries a model that provider serves'
 
+      - name: The bound, measured against a socket that says nothing
+        run: |
+          STEP_TAG='The bound, measured against a socket that says nothing'
+          set -e
+          # A number in the source is not a measurement. These tests run the two bounds against a
+          # real socket on 127.0.0.1: one that accepts and then stays silent, and one that dribbles a
+          # byte every two seconds. The bounds are shortened inside the test (2s and 5s) so a run
+          # does not sit for minutes; the real values are 12_000ms for the first token and 300s for
+          # the total cap, and what is measured here is that each one cuts, not how big it is.
+          mkdir -p relay1/ai/src/test/java/me/rerere/ai/util
+          cp ci/FirstTokenBoundTest.kt relay1/ai/src/test/java/me/rerere/ai/util/FirstTokenBoundTest.kt
+          wc -c relay1/ai/src/test/java/me/rerere/ai/util/FirstTokenBoundTest.kt
+          cd relay1
+          if ! ./gradlew ":ai:testDebugUnitTest" --tests 'me.rerere.ai.util.FirstTokenBoundTest' --console=plain --no-daemon > /tmp/bound-test.log 2>&1; then
+            echo "::error::the bound test failed"
+            tail -60 /tmp/bound-test.log
+            exit 1
+          fi
+          R=ai/build/test-results/testDebugUnitTest/TEST-me.rerere.ai.util.FirstTokenBoundTest.xml
+          if [ ! -f "$R" ]; then
+            echo "::error::the test task wrote no result file, so nothing was measured"
+            tail -30 /tmp/bound-test.log
+            exit 1
+          fi
+          python3 - "$R" <<'PYBOUND'
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1]).getroot()
+          tests = int(root.get("tests", "0"))
+          failures = int(root.get("failures", "0")) + int(root.get("errors", "0"))
+          print("bound tests read: %d, failures: %d" % (tests, failures))
+          for case in root.iter("testcase"):
+              print("  %s: %s" % (case.get("name"), "FAILED" if len(case) else "passed"))
+          if tests != 3:
+              print("::error::expected 3 bound tests and read %d - a task that ran nothing is not a pass" % tests)
+              sys.exit(1)
+          if failures:
+              print("::error::%d bound test(s) failed" % failures)
+              sys.exit(1)
+          PYBOUND
+          echo 'proved: a silent stream is cut at the bound, a slow-but-inside stream passes, and a dribbling one is ended by the total cap'
+
       - name: Say why the answer stopped, when it did
         run: |
           STEP_TAG='Say why the answer stopped, when it did'
