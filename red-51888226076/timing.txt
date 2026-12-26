@@ -1,0 +1,52 @@
+frames_at_start=0
+boot: sys.boot_completed=1 init.svc.bootanim=stopped after 133ms (1 check(s))
+animations: 0 0 0
+pre-launch dump: rc=0 out=UI hierchary dumped to: /sdcard/u-first-2938-28643.xml bytes=5910
+startup: the app is on the screen after 2s (pid=6489, dump_bytes=0, dump_says=[none])
+probe[services]: null
+probe[accessibility]:     IdOfLastServiceToMagnify=-1
+probe[accessibility]:      attributes:{id=0, touchExplorationEnabled=false, serviceHandlesDoubleTap=false, requestMultiFingerGestures=false, requestTwoFingerPassthrough=false, sendMotionEventsEnabledfalse, displayMagnificationEnabled=false, autoclickEnabled=false, nonInteractiveUiTimeout=0, interactiveUiTimeout=0, installedServiceCount=4, magnificationModes={0=1}, magnificationCapabilities=3, audioDescriptionByDefaultEnabled=false, magnificationFollowTypingEnabled=true}
+probe[accessibility]:      Bound services:{}
+probe[accessibility]:      Enabled services:{}
+probe[accessibility]:      Binding services:{}
+probe[accessibility]:      Crashed services:{}
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=true isReadyForDisplay()=true mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[secure]:       secure=false
+probe[secure]:         mSimSecure=false
+probe[compressed]: out=UI hierchary dumped to: /sdcard/u-probe-2938-4804.xml bytes=13813
+probe[plain]: out=UI hierchary dumped to: /sdcard/u-probe2-2938-5845.xml bytes=14486
+state=open expect_missing - no expected word for this state, so nothing checked it
+state=drawer expect_missing - no expected word for this state, so nothing checked it
+anr[drawer]: no block for me.rerere.rikkahub in the trace (5867 lines)
+state=settings expect_missing - no expected word for this state, so nothing checked it
+anr[settings]: no block for me.rerere.rikkahub in the trace (5865 lines)
+state=settings-bottom expect_missing - no expected word for this state, so nothing checked it
+anr[settings-bottom]: no block for me.rerere.rikkahub in the trace (5864 lines)
+state=prefs expect_missing - no expected word for this state, so nothing checked it
+anr[prefs]: no block for me.rerere.rikkahub in the trace (5891 lines)
+anr[theme]: no block for me.rerere.rikkahub in the trace (5884 lines)
+anr[models]: no block for me.rerere.rikkahub in the trace (5836 lines)
+state=models-bottom expect_missing - no expected word for this state, so nothing checked it
+anr[models-bottom]: no block for me.rerere.rikkahub in the trace (5849 lines)
+state=provider expect_missing - no expected word for this state, so nothing checked it
+state=dark expect_missing - no expected word for this state, so nothing checked it
+anr[dark]: no block for me.rerere.rikkahub in the trace (5829 lines)
+tapcheck[1]: label='tap' at 284 56 before=377fcb07 after=ccd15b40 changed=yes
+timing[chat-drawer]: 5252ms from tap[1] 'tap' to 'سجل المحادثات'
+tapcheck[2]: label='tap' at 10 320 before=ccd15b40 after=377fcb07 changed=yes
+tapcheck[3]: label='tap' at 284 56 before=377fcb07 after=ccd15b40 changed=yes
+timing[drawer-open]: 6046ms from tap[3] 'tap' to 'سجل المحادثات'
+tapcheck[4]: label='tap' at 280 608 before=ccd15b40 after=be0aadd8 changed=yes
+timing[assistant-settings]: 5252ms from tap[4] 'tap' to 'البحث عن المساعدين'
+tapcheck[5]: label='tap' at 184 608 before=ccd15b40 after=c5fb6a61 changed=yes
+state=favorite expect_missing - no expected word for this state, so nothing checked it
+tapcheck[6]: label='tap' at 136 608 before=ccd15b40 after=19b04025 changed=yes
+state=stats expect_missing - no expected word for this state, so nothing checked it
+tapcheck[7]: label='tap' at 52 130 before=ccd15b40 after=b199577a changed=yes
+state=chat-search expect_missing - no expected word for this state, so nothing checked it
+tapcheck[8]: label='reply input' at 10 320 before=ccd15b40 after=377fcb07 changed=yes
