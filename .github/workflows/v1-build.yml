@@ -1060,6 +1060,23 @@ jobs:
           fi
           cd relay1
           chmod +x gradlew
+          # A cheap gate before the long build. Every failure on 26 December was in this phase - an
+          # anchor that did not match, then a Kotlin type error - and each one cost a full run to
+          # find. These two tasks compile the Kotlin and stop; they do not package, do not sign and
+          # do not touch the emulator. A type error shows up here in a couple of minutes instead of
+          # five, and the full build that follows reuses what they compiled.
+          GATE_START=$(date +%s)
+          if ! ./gradlew ":ai:compileDebugKotlin" ":app:compileGithubDebugKotlin" --console=plain --no-daemon > gate.log 2>&1; then
+            GATE_END=$(date +%s)
+            echo "compile_gate_seconds=$((GATE_END-GATE_START)) result=failed"
+            echo "::error::the Kotlin does not compile; the long build was not started"
+            grep -E '^e: |error:' gate.log | head -40 || true
+            tail -30 gate.log
+            exit 1
+          fi
+          GATE_END=$(date +%s)
+          echo "compile_gate_seconds=$((GATE_END-GATE_START)) result=passed"
+          echo "kotlin errors: $(grep -cE '^e: ' gate.log || true)"
           # One retry, and only for a failure that is not about our code: the plugin and dependency
           # repositories are a network away, and run #73 died in 22s because
           # 'org.gradle.kotlin.kotlin-dsl:6.6.4' could not be resolved - the same tree that built in
