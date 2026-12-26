@@ -243,6 +243,17 @@ jobs:
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: bash /tmp/g/reply.sh
 
+      # The job exits 0 whatever the verdict is, so "the run succeeded" says only that the probe
+      # ran. The numbers go where they can be read without downloading anything: the run page.
+      - name: Say what it saw
+        if: always()
+        run: |
+          if [ -s frames/summary.txt ]; then
+            cat frames/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "the probe wrote no summary - it did not get as far as its first line" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Keep what it saw
         if: always()
         uses: actions/upload-artifact@v4
