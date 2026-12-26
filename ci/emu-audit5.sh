@@ -1532,7 +1532,7 @@ CAP_VD=$(for f in frames/v1-*.png; do
 done | sort -u | wc -l)
 # The number to quote is distinct_dumps: the count of different trees. The pictures are beside it as
 # a second indicator, because a picture can differ for a reason that is not a screen.
-echo "expected_frames=$(echo $FRAMES_EXPECTED | wc -w) captured=$PNGS distinct_dumps=$DDUMP noop=$R_NOOP frames_distinct=$DPNG captured_verified=$CAP_VERIFIED captured_verified_distinct=$CAP_VD captured_unverified=$CAP_UNVERIFIED" | tee -a frames/summary.txt
+echo "frames_visible_to_parser=$(echo $FRAMES_EXPECTED | wc -w) captured=$PNGS distinct_dumps=$DDUMP noop=$R_NOOP frames_distinct=$DPNG captured_verified=$CAP_VERIFIED captured_verified_distinct=$CAP_VD captured_unverified=$CAP_UNVERIFIED" | tee -a frames/summary.txt
 echo "dumps_with_content=$DUMPS_CONTENT dumps_zero=$DUMPS_ZERO" | tee -a frames/summary.txt
 # The gate is not allowed to ask for a readable dump - the dump is what this audit measures, and a
 # gate that requires one fails on the very fault it exists to investigate. The verdict is where that
