@@ -211,7 +211,6 @@ jobs:
           python3 patches/patch-j.py relay1
           python3 patches/patch-themes.py relay1
           python3 patches/patch-skills.py relay1
-          python3 patches/patch-fallback.py relay1
 
       # The counter runs last on purpose: it has to read the tree every patch has finished with.
       # It prints how much it read and fails if it read nothing, because a check that counted
@@ -385,6 +384,23 @@ jobs:
           n=$(grep -c '^import me.rerere.ai.util.firstWithin$' "$A" || true); echo "the import: $n"; test "$n" = "1"
           n=$(grep -c 'withTimeout(millis)' relay1/ai/src/main/java/me/rerere/ai/util/FirstToken.kt || true); echo "one bounded wait: $n"; test "$n" = "1"
           echo 'proved: only the first token is bounded, and the failure looks like a network failure'
+
+      - name: One hop to another provider when the first one says nothing
+        run: |
+          STEP_TAG='One hop to another provider when the first one says nothing'
+          set -e
+          # This has to run after the first-token bound above: it rewrites the call site that
+          # bound already changed, and it gives the silent provider's turn to one other provider.
+          python3 patches/patch-fallback.py relay1
+          A=relay1/ai/src/main/java/me/rerere/ai/agent/AgentLoop.kt
+          B=relay1/ai/src/main/java/me/rerere/ai/agent/Agent.kt
+          C=relay1/app/src/main/java/me/rerere/rikkahub/data/ai/ChatRequestFactory.kt
+          n=$(grep -c 'runOnce(other.provider, other.providerSetting, params.copy(model = other.model))' "$A" || true); echo "the hop carries the other provider's own model: $n"; test "$n" = "1"
+          n=$(grep -c 'val fallback: AgentFallback? = null' "$B" || true); echo "the request carries one fallback: $n"; test "$n" = "1"
+          n=$(grep -c 'fallback = fallbackFor()' "$C" || true); echo "the factory supplies it: $n"; test "$n" = "1"
+          n=$(grep -c 'p.enabled && p.id != turn.providerSetting.id' "$C" || true); echo "never a provider the person turned off: $n"; test "$n" = "1"
+          n=$(grep -c 'firstOrNull { p ->' "$C" || true); echo "one lookup, not a walk down the list: $n"; test "$n" = "1"
+          echo 'proved: one hop, only to an enabled provider, and it carries a model that provider serves'
 
       - name: Say why the answer stopped, when it did
         run: |
