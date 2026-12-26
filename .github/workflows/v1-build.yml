@@ -271,8 +271,9 @@ jobs:
           set -e
           # The read timeout is the time BETWEEN two reads, not the length of the answer: a reply may
           # take minutes and still be healthy, but ten silent minutes is a stalled connection that a
-          # person experiences as "two minutes and then nothing". So the stall bound drops to 90s and
-          # the total call stays unbounded, because a cap on the total cuts long answers in half.
+          # person experiences as "two minutes and then nothing". So the stall bound drops to 90s, and
+          # the total gets a cap wide enough not to cut a healthy answer: without one, a stream that
+          # dribbles never trips the stall bound and never ends.
           # Two clients carry this number - the provider client the chat uses, and the backup client
           # (WebDAV/S3). Only the chat one changes here; the backup client keeps its own bound.
           python3 - <<'PY'
@@ -296,8 +297,15 @@ jobs:
               "            // The silence between two reads is what stalls a person, not the length of\n"
               "            // the answer: ten silent minutes is a dead connection they feel as nothing\n"
               "            // happening at all.\n"
-              "            .readTimeout(90, TimeUnit.SECONDS)\n",
-              "provider client readTimeout")
+              "            .readTimeout(90, TimeUnit.SECONDS)\n"
+              // The stall bound alone leaves the total open: a stream that keeps dribbling one
+              // byte at a time never trips readTimeout and never ends, and the screen sits there
+              // for as long as the server keeps it open. Five minutes is longer than any answer a
+              // person reads and shorter than a hang, and it is far wider than the 12s bound on the
+              // first token, so the two do not fight: the first token answers or gives the turn away,
+              // and the total only catches what neither of those ended.
+              "            .callTimeout(300, TimeUnit.SECONDS)\n",
+              "provider client readTimeout and callTimeout")
 
           patch(R,
               "        val NETWORK = RetryPolicy(maxRetries = 3)\n",
@@ -328,10 +336,11 @@ jobs:
           F=relay1/app/src/main/java/me/rerere/rikkahub/data/ai/ChatRequestFactory.kt
           n=$(grep -c 'readTimeout(90, TimeUnit.SECONDS)' "$D" || true); echo "provider readTimeout=90s: $n"; test "$n" = "1"
           b=$(grep -c 'readTimeout(10, TimeUnit.MINUTES)' "$D" || true); echo "backup client keeps its own bound: $b"; test "$b" = "1"
-          c=$(grep -c 'callTimeout' "$D" || true); echo "callTimeout in the client: $c"; test "$c" = "0"
+          c=$(grep -c 'callTimeout' "$D" || true); echo "callTimeout in the client: $c"; test "$c" = "1"
+          c2=$(grep -c 'callTimeout(300, TimeUnit.SECONDS)' "$D" || true); echo "the total cap is 300s, wider than the 12s first-token bound: $c2"; test "$c2" = "1"
           n=$(grep -c 'it !is me.rerere.ai.util.FirstTokenTimeoutException' "$R" || true); echo "a silent provider is not retried: $n"; test "$n" = "1"
           n=$(grep -c 'retryPolicy(turn.assistant.streamOutput)' "$F" || true); echo "stream call site: $n"; test "$n" = "1"
-          echo 'proved: the chat client stalls at 90s, no total cap, one retry for a stream'
+          echo 'proved: the chat client stalls at 90s, is capped at 300s in total, and retries a stream once'
 
       - name: Bound the wait for the first token, not the answer
         run: |
