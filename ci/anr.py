@@ -18,6 +18,23 @@ if start is None:
     print("anr[%s]: no block for %s in the trace (%d lines)" % (name, pkg, len(lines)))
     raise SystemExit(0)
 
+# Why the system took the trace is the first thing anyone asks, and it lives in the header, not in the
+# block. It is printed before the stack, and it is printed even when the header is the only readable
+# line: "Input dispatching timed out" and "Broadcast of Intent" are different bugs.
+reason = "not named in the trace"
+for ln in lines:
+    m = re.match(r"^Reason:\s*(.+)$", ln.strip())
+    if m:
+        reason = m.group(1)[:160]
+        break
+cmd = "unknown"
+for ln in lines[start:start + 4]:
+    if ln.startswith("Cmd line:"):
+        cmd = ln[len("Cmd line:"):].strip()[:120]
+        break
+print("anr[%s]: reason=%s" % (name, reason))
+print("anr[%s]: process=%s" % (name, cmd))
+
 block = []
 for ln in lines[start:]:
     if block and ln.startswith("----- pid"):
