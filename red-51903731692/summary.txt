@@ -1,0 +1,7 @@
+run_started=2026-12-26T05:51:45Z
+run_ended_early=1 frames=0 dumps=0 errors=1 fatal_lines=0
+
+publish: kept=4 blocked=3 out_of=7
+publish: blocked activity.txt: not a screen on the allowed list
+publish: blocked device.txt: not a screen on the allowed list
+publish: blocked package.txt: not a screen on the allowed list
