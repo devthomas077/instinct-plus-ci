@@ -93,6 +93,8 @@ jobs:
               if c.endswith("EditText") or (n.get("focusable") == "true" and not t and not d):
                   boxes.append((c.split(".")[-1], b, n.get("focused"), n.get("focusable"), t))
           print("texts=%d" % len(texts))
+          for i, t in enumerate(texts):
+              print("all[%d]=%s" % (i, t.replace(chr(10), " ")))
           # The last words on the screen, as they are. A bubble appearing is not an answer: an error
           # line is a bubble too, and only the text says which one it is.
           tail = texts[-6:]
@@ -234,6 +236,10 @@ jobs:
             *) summary "text-in-box=no";;
           esac
 
+          # What the screen said before the send, so that after it the difference can be named. A
+          # count going up says something appeared; the difference says whether it was the answer.
+          python3 /tmp/g/reply.py frames/typed.xml 2>/dev/null | sed -n 's/^all\[[0-9]*\]=//p' | sort -u > /tmp/before.txt
+          summary "before-send-texts=$(wc -l < /tmp/before.txt)"
           adb shell input keyevent 66
           sleep 3
           dump sent
@@ -267,6 +273,13 @@ jobs:
           AFTER=$(python3 /tmp/g/reply.py frames/after.xml 2>/dev/null | sed -n 's/^texts=//p')
           summary "after-30s texts=${AFTER:-0}"
           python3 /tmp/g/reply.py frames/after.xml 2>/dev/null | grep -E '^(tail\[|tailcount|markers|marker)' | sed 's/^/after-30s /' >> frames/summary.txt
+          python3 /tmp/g/reply.py frames/after.xml 2>/dev/null | sed -n 's/^all\[[0-9]*\]=//p' | sort -u > /tmp/after.txt
+          comm -13 /tmp/before.txt /tmp/after.txt > /tmp/new.txt || true
+          summary "new-texts=$(wc -l < /tmp/new.txt)"
+          while IFS= read -r nl; do
+            [ -n "$nl" ] && summary "new-text=[$nl]"
+          done < /tmp/new.txt
+          if grep -q 'TEST123' /tmp/new.txt; then summary "new-text-has-sent=yes"; else summary "new-text-has-sent=no"; fi
           # An answer can be slow, and "waiting" and "stopped" look the same in a node count.
           sleep 60
           dump late
