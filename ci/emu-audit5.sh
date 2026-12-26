@@ -779,7 +779,9 @@ PYTXT
 expect() {                    # expect dump text label
   local dump="$1" text="$2" label="${3:-$2}"
   if [ ! -f "$dump" ]; then err "[$label] no dump to check"; return 1; fi
-  if grep -q "$text" "$dump"; then echo "ok: [$label] shows '$text'"; return 0; fi
+  # The dump is in the line so the count can be a count of frames, not of checks: a frame is ok when
+  # something said so about that frame, and nothing here is inferred by subtraction.
+  if grep -q "$text" "$dump"; then echo "ok[$dump]: $label shows '$text'" | tee -a frames/summary.txt; return 0; fi
   err "[$label] expected '$text', the screen says: $(screen_text "$dump")"
   return 1
 }
@@ -1622,8 +1624,13 @@ for _f in $(ls frames/v1-*.png 2>/dev/null | sed 's|frames/v1-||; s|\.png$||' | 
   _h=$(md5sum "$_d" | cut -d' ' -f1)
   if [ -n "${_seen_tree[$_h]:-}" ]; then
     _a="${_seen_tree[$_h]}"
-    case "$_a-$_f" in
-      open-dark|dark-open|drawer-chat-drawer|chat-drawer-drawer) : ;;
+    # The exemption is a family, not a pair: the chat screen is photographed as open, as dark and as
+    # the chip probe, and the drawer as before-drawer-open, drawer and chat-drawer. Pairing only the
+    # two names I happened to think of made the third one count as a duplicate - #110 reported 4 of
+    # its 10 noops that way, all of them the same screen under a third name.
+    case "$_a $_f" in
+      "open dark"|"dark open"|"open chat-chip"|"chat-chip open"|"dark chat-chip"|"chat-chip dark") : ;;
+      "drawer chat-drawer"|"chat-drawer drawer"|"drawer before-drawer-open"|"before-drawer-open drawer"|"chat-drawer before-drawer-open"|"before-drawer-open chat-drawer") : ;;
       *)
         NOOP_DUP=$((NOOP_DUP + 1))
         echo "noop_pair[$_f]: its dump is byte-identical to $_a - the same screen under two names" | tee -a frames/summary.txt
@@ -1697,6 +1704,11 @@ echo "rejected=package_mismatch:$R_PKG,zero_byte:$R_ZERO,png_header:$R_HDR,dump_
 # failure either. It is its own number, and its name says so: captured_unasserted.
 echo "frames_kept_at_marker=$KEPT frames_shot_here=$SHOT captured_unasserted=$NOEXPECT states_expect_skipped=$SKIPPED" | tee -a frames/summary.txt
 echo "unclassified=$UNCLASSIFIED_TAPS:$UNCLASSIFIED_LABELS" | tee -a frames/summary.txt
+# ok is a judgement, not a remainder. A frame counts here only when a check named that frame and
+# passed. captured - audit - app is arithmetic, and arithmetic cannot tell a frame nobody looked at
+# from a frame that passed.
+OK_FRAMES=$(grep -o '^ok\[frames/ui-[^]]*\]' frames/summary.txt 2>/dev/null | sed 's|^ok\[frames/ui-||; s|\]$||' | sort -u | wc -l)
+echo "ok=$OK_FRAMES frames carry an explicit ok check" | tee -a frames/summary.txt
 # Two numbers, never one: a defect in the app is work for the app, a defect in the audit is work here,
 # and a report that adds them together hides which one the user is waiting on.
 echo "app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS states_not_reached=$STATE_NOT_REACHED" | tee -a frames/summary.txt
