@@ -9,11 +9,17 @@ import io, sys
 # This gives that second provider one turn.
 root = sys.argv[1]
 
+MISSES = []
+
+
 def patch(path, old, new, label):
     s = io.open(path, encoding="utf-8").read()
     n = s.count(old)
     print("anchors[%s]: %d" % (label, n))
-    assert n == 1, "anchor %s matched %d times in %s" % (label, n, path)
+    if n != 1:
+        # Keep going: one run should show every anchor that moved, not just the first one.
+        MISSES.append("%s matched %d times in %s" % (label, n, path))
+        return
     io.open(path, "w", encoding="utf-8").write(s.replace(old, new, 1))
 
 A = root + "/ai/src/main/java/me/rerere/ai/agent/Agent.kt"
@@ -119,11 +125,19 @@ patch(C,
     "the factory picks the other provider")
 
 patch(C,
-    """            retry = turn.settings.retryPolicy(),
-        )""",
-    """            retry = turn.settings.retryPolicy(),
+    """            tools = turn.tools,
+            stream = turn.assistant.streamOutput,
+""",
+    """            tools = turn.tools,
+            stream = turn.assistant.streamOutput,
             fallback = fallbackFor(),
-        )""",
+""",
     "the request carries it")
+
+if MISSES:
+    print("patch-fallback: %d anchor(s) did not land:" % len(MISSES))
+    for m in MISSES:
+        print("  " + m)
+    sys.exit(1)
 
 print("patch-fallback: one hop is wired")
