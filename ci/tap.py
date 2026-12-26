@@ -3,14 +3,17 @@ import xml.etree.ElementTree as ET
 
 path, pats = sys.argv[1], [p for p in sys.argv[2:] if p]
 
-def centre(b):
+def rect(b):
     m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b or "")
     if not m:
         return None
     x1, y1, x2, y2 = map(int, m.groups())
     if x2 <= x1 or y2 <= y1:
         return None
-    return ((x1 + x2) // 2, (y1 + y2) // 2)
+    return (x1, y1, x2, y2)
+
+def centre(r):
+    return ((r[0] + r[2]) // 2, (r[1] + r[3]) // 2)
 
 nodes = []
 try:
@@ -25,10 +28,10 @@ except ValueError:
 for n in tree.iter("node"):
     t = (n.get("text") or "").strip()
     d = (n.get("content-desc") or "").strip()
-    b = n.get("bounds") or ""
-    c = centre(b)
-    if not c:
+    r = rect(n.get("bounds") or "")
+    if not r:
         continue
+    c = centre(r)
     # A node in the tree is not a node on the screen. A closed drawer keeps its content composed,
     # so its words sit in the dump with bounds outside the display, and a tap at that centre lands
     # nowhere while the audit reads "nothing happened" as "the app is stuck". The screen size comes
@@ -37,16 +40,48 @@ for n in tree.iter("node"):
         # The line names the next step, not only the state: a strict gate whose line says "failed"
         # is a wall, and the same gate whose line says "needs scroll" is a diagnosis.
         sys.stderr.write("off_screen: %r %r bounds=%s centre=%d,%d outside %dx%d - needs scroll\n"
-                         % (t, d, b, c[0], c[1], W, H))
+                         % (t, d, n.get("bounds") or "", c[0], c[1], W, H))
         continue
-    nodes.append((t, d, c))
+    nodes.append((t, d, r, (n.get("clickable") or "") == "true", c))
+
+def holds(r, c):
+    return r[0] <= c[0] <= r[2] and r[1] <= c[1] <= r[3]
+
+# A word that names a button is not the button. Run #107 aimed at "إضافة نموذج جديد", matched the
+# paragraph above it ("انقر على الزر أدناه لإضافة نماذج"), and the point 160 462 landed on that
+# paragraph - so the tap was refused as static text and the whole models path was skipped in silence.
+# The control that owns the word is what gets pressed: the clickable node the word sits inside, or the
+# nearest clickable one within a thumb's reach of it. Nothing is invented when there is none: the
+# matched point is returned unchanged and the caller's own refusal is what reports it.
+def slide(r, c):
+    for t, d, rr, clk, cc in nodes:
+        if clk and holds(rr, c):
+            return cc
+    best = None
+    for t, d, rr, clk, cc in nodes:
+        if not clk:
+            continue
+        dy = abs(cc[1] - c[1])
+        dx = abs(cc[0] - c[0])
+        if dy <= 160 and dx <= 260:
+            key = (dy, dx)
+            if best is None or key < best[0]:
+                best = (key, cc)
+    return best[1] if best else None
+
+def answer(r, clk, c):
+    if clk:
+        return c
+    return slide(r, c) or c
 
 for pat in pats:
     low = pat.lower()
-    for t, d, c in nodes:
+    for t, d, r, clk, c in nodes:
         if low == t.lower() or low == d.lower():
-            print("%d %d" % c); sys.exit(0)
-    for t, d, c in nodes:
+            x, y = answer(r, clk, c)
+            print("%d %d" % (x, y)); sys.exit(0)
+    for t, d, r, clk, c in nodes:
         if low in t.lower() or low in d.lower():
-            print("%d %d" % c); sys.exit(0)
+            x, y = answer(r, clk, c)
+            print("%d %d" % (x, y)); sys.exit(0)
 sys.exit(1)
