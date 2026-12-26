@@ -720,6 +720,11 @@ tap_at() {                    # tap_at X Y label
     if python3 /tmp/g/tap.py "frames/ui-before-$STEP_N.xml" $LAST_PATS > /tmp/xy-now 2>/dev/null; then
       local nx ny d2
       nx=$(cut -d' ' -f1 /tmp/xy-now); ny=$(cut -d' ' -f2 /tmp/xy-now)
+      # What answered, not only where it answered. A refusal that prints two points and no identity
+      # cannot be argued with: run #118 moved (190,56) to (280,608) and nobody could say whether the
+      # target had scrolled or a different node had matched. tap.py writes the rule, the node's own
+      # words and its bounds beside the point for exactly this line.
+      MATCH_NOW=$(head -c 400 /tmp/xy-info 2>/dev/null || true)
       # A re-resolve may correct a stale point; it may not replace the target. A move of more than
       # 80 px means the screen in front is not the screen this tap was aimed at, and pressing the new
       # point would press something nobody asked for - which is what run #107 did without a word.
@@ -728,7 +733,7 @@ tap_at() {                    # tap_at X Y label
         if [ "$d2" -gt 6400 ]; then
           # The numbers are the message. "the point moved" without them reads as another mystery
           # failure, and a failure nobody can name gets re-run instead of fixed.
-          err "[tap] $label: requested=($x,$y) resolved=($nx,$ny) distance=$(awk -v a="$d2" 'BEGIN{printf "%.0f", sqrt(a)}')px - the target moved or is not on this screen any more, so this tap was not taken"
+          err "[tap] $label: requested=($x,$y) resolved=($nx,$ny) distance=$(awk -v a="$d2" 'BEGIN{printf "%.0f", sqrt(a)}')px - the target moved or is not on this screen any more, so this tap was not taken; what answered: ${MATCH_NOW:-<tap.py wrote no identity>}"
           TAP_REFUSED=$((TAP_REFUSED + 1)); LAST_TAP_REFUSED=1
           return 1
         fi
@@ -748,6 +753,7 @@ tap_at() {                    # tap_at X Y label
   local before_md5 after_md5
   before_md5=$(md5sum "frames/ui-before-$STEP_N.xml" 2>/dev/null | cut -d' ' -f1)
   echo "tap[$STEP_N] $label at $x $y | ${info:-no target info}"
+  if [ -n "${MATCH_NOW:-}" ]; then echo "match[$STEP_N]: $MATCH_NOW" | tee -a frames/timing.txt; fi
   if [ "${TAP_UNCLASS:-0}" = "1" ]; then
     UNCLASSIFIED_TAPS=$((UNCLASSIFIED_TAPS + 1))
     UNCLASSIFIED_LABELS="$UNCLASSIFIED_LABELS $label"
