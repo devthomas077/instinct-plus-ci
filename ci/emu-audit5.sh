@@ -1,4 +1,10 @@
 set -uo pipefail
+# Every call to the device goes through adbq, which is adb with its stdin taken away. `adb` reads
+# stdin, and a loop that reads its list from stdin loses the rest of the list the moment anything
+# inside it runs adb - that is how run #104 ran one destination and then ended with no error at all.
+# The loop is a for now, but the redirect lives here too, so a `while read` added later cannot bring
+# the fault back: no call in this file can reach stdin.
+adbq() { adb "$@" </dev/null; }
 # If a command dies by signal (139 = SIGSEGV) the step stops with that code and the log says nothing
 # about where. This prints the line first. Rule 22 bans set -x; this is one line, only on failure.
 # This trap reports; it does not stop anything, because there is no set -e here. It used to print
@@ -48,7 +54,7 @@ SUMMARY_WRITTEN=0
 finish_summary() {
   [ "$SUMMARY_WRITTEN" = "1" ] && return 0
   SUMMARY_WRITTEN=1
-  FATAL_NOW=$(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION' || true)
+  FATAL_NOW=$(adbq logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION' || true)
   PNGS_NOW=$(ls frames/v1-*.png 2>/dev/null | wc -l)
   DUMPS_NOW=$(ls frames/ui-*.xml 2>/dev/null | wc -l)
   echo "run_ended_early=1 frames=$PNGS_NOW dumps=$DUMPS_NOW errors=$ERRORS fatal_lines=${FATAL_NOW:-0}" >> frames/summary.txt
@@ -56,20 +62,20 @@ finish_summary() {
 # The dump says "dumped to" and the file is empty: the tool works, the tree it reads does not. These
 # probes name which of the known reasons it is, in the same run and at the same moment as the failure.
 probe_accessibility() {
-  echo "probe[services]: $(adb shell settings get secure enabled_accessibility_services 2>/dev/null | tr -d '\r')" | tee -a frames/timing.txt
-  adb </dev/null shell dumpsys accessibility 2>/dev/null | grep -Ei 'enabled|bound|service' | head -6 | tr -d '\r' | sed 's/^/probe[accessibility]: /' | tee -a frames/timing.txt || true
-  adb </dev/null shell dumpsys window windows 2>/dev/null | grep -E 'mCurrentFocus|isSecure|mHasSurface' | head -6 | tr -d '\r' | sed 's/^/probe[window]: /' | tee -a frames/timing.txt || true
-  adb </dev/null shell dumpsys window 2>/dev/null | grep -i 'secure' | head -4 | tr -d '\r' | sed 's/^/probe[secure]: /' | tee -a frames/timing.txt || true
+  echo "probe[services]: $(adbq shell settings get secure enabled_accessibility_services 2>/dev/null | tr -d '\r')" | tee -a frames/timing.txt
+  adbq shell dumpsys accessibility 2>/dev/null | grep -Ei 'enabled|bound|service' | head -6 | tr -d '\r' | sed 's/^/probe[accessibility]: /' | tee -a frames/timing.txt || true
+  adbq shell dumpsys window windows 2>/dev/null | grep -E 'mCurrentFocus|isSecure|mHasSurface' | head -6 | tr -d '\r' | sed 's/^/probe[window]: /' | tee -a frames/timing.txt || true
+  adbq shell dumpsys window 2>/dev/null | grep -i 'secure' | head -4 | tr -d '\r' | sed 's/^/probe[secure]: /' | tee -a frames/timing.txt || true
   local pf="/sdcard/u-probe-$$-$RANDOM.xml"
   local cout
-  cout=$(adb shell uiautomator dump --compressed "$pf" 2>&1 | tr -d '\r')
-  echo "probe[compressed]: out=${cout:-<empty>} bytes=$(adb shell stat -c%s "$pf" 2>/dev/null || echo none)" | tee -a frames/timing.txt
-  adb </dev/null shell rm -f "$pf" >/dev/null 2>&1 || true
+  cout=$(adbq shell uiautomator dump --compressed "$pf" 2>&1 | tr -d '\r')
+  echo "probe[compressed]: out=${cout:-<empty>} bytes=$(adbq shell stat -c%s "$pf" 2>/dev/null || echo none)" | tee -a frames/timing.txt
+  adbq shell rm -f "$pf" >/dev/null 2>&1 || true
   local pf2="/sdcard/u-probe2-$$-$RANDOM.xml"
   local pout
-  pout=$(adb shell uiautomator dump "$pf2" 2>&1 | tr -d '\r')
-  echo "probe[plain]: out=${pout:-<empty>} bytes=$(adb shell stat -c%s "$pf2" 2>/dev/null || echo none)" | tee -a frames/timing.txt
-  adb </dev/null shell rm -f "$pf2" >/dev/null 2>&1 || true
+  pout=$(adbq shell uiautomator dump "$pf2" 2>&1 | tr -d '\r')
+  echo "probe[plain]: out=${pout:-<empty>} bytes=$(adbq shell stat -c%s "$pf2" 2>/dev/null || echo none)" | tee -a frames/timing.txt
+  adbq shell rm -f "$pf2" >/dev/null 2>&1 || true
 }
 
 LAST_PNG=""
@@ -85,15 +91,15 @@ if [ "$FRAMES_AT_START" -ne 0 ]; then
 fi
 echo "frames_at_start=$FRAMES_AT_START" | tee -a frames/timing.txt
 
-adb </dev/null wait-for-device
+adbq wait-for-device
 # A cold boot is not a boot. Run #89 started the app on a device that was still coming up, read an
 # empty dump, and the nine errors after it were all that one fact. So the device is asked, by
 # property, and the answer is printed with the time it took.
 BOOT_T0=$(date +%s%3N)
 BOOT=""; BOOTANIM=""
 for i in $(seq 1 150); do
-  BOOT=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-  BOOTANIM=$(adb shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r')
+  BOOT=$(adbq shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+  BOOTANIM=$(adbq shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r')
   if [ "$BOOT" = "1" ] && [ "$BOOTANIM" = "stopped" ]; then break; fi
   sleep 2
 done
@@ -103,38 +109,38 @@ BOOT_MS=$(( $(date +%s%3N) - BOOT_T0 ))
 if [ "$BOOT_MS" -lt 0 ]; then BOOT_MS=0; fi
 echo "boot: sys.boot_completed=${BOOT:-unset} init.svc.bootanim=${BOOTANIM:-unset} after ${BOOT_MS}ms ($i check(s))" | tee -a frames/timing.txt
 if [ "$BOOT" != "1" ] || [ "$BOOTANIM" != "stopped" ]; then
-  echo "::error::[boot] the device was not ready after ${BOOT_MS}ms: sys.boot_completed=${BOOT:-unset} init.svc.bootanim=${BOOTANIM:-unset} - adb devices says: $(adb devices | tr '\n' ' ')"
+  echo "::error::[boot] the device was not ready after ${BOOT_MS}ms: sys.boot_completed=${BOOT:-unset} init.svc.bootanim=${BOOTANIM:-unset} - adb devices says: $(adbq devices | tr '\n' ' ')"
   exit 1
 fi
-echo "abi=$(adb shell getprop ro.product.cpu.abi | tr -d '\r') sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r') model=$(adb shell getprop ro.product.model | tr -d '\r')" | tee frames/device.txt
-adb </dev/null install -r "$APK" 2>&1 | tee frames/install.txt
+echo "abi=$(adbq shell getprop ro.product.cpu.abi | tr -d '\r') sdk=$(adbq shell getprop ro.build.version.sdk | tr -d '\r') model=$(adbq shell getprop ro.product.model | tr -d '\r')" | tee frames/device.txt
+adbq install -r "$APK" 2>&1 | tee frames/install.txt
 
 AAPT2=$(find /usr/local/lib/android/sdk -name aapt2 -type f 2>/dev/null | tail -1)
 PKG=$("$AAPT2" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
 if [ -z "$PKG" ]; then echo "::error::the apk declares no package name"; exit 1; fi
 echo "package=$PKG" | tee frames/package.txt
-adb </dev/null shell pm list packages | grep -q "$PKG" || { echo "::error::the package is not installed"; exit 1; }
-ACT=$(adb shell cmd package resolve-activity --brief "$PKG" 2>/dev/null | tail -1 | tr -d '\r'); ACT=${ACT#*/}
+adbq shell pm list packages | grep -q "$PKG" || { echo "::error::the package is not installed"; exit 1; }
+ACT=$(adbq shell cmd package resolve-activity --brief "$PKG" 2>/dev/null | tail -1 | tr -d '\r'); ACT=${ACT#*/}
 echo "activity=$ACT" | tee frames/activity.txt
 
-adb </dev/null shell settings put system system_locales ar-EG || true
+adbq shell settings put system system_locales ar-EG || true
 # Animations that never end keep the accessibility tree from ever being idle, and uiautomator then
 # reports nothing at all. The emulator's own animation settings are set to zero before the first
 # dump, so a stuck dump cannot be an animation that never finished.
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do
-  adb </dev/null shell settings put global "$s" 0 >/dev/null 2>&1 || true
+  adbq shell settings put global "$s" 0 >/dev/null 2>&1 || true
 done
-echo "animations: $(adb shell settings get global window_animation_scale 2>/dev/null | tr -d '\r') $(adb shell settings get global transition_animation_scale 2>/dev/null | tr -d '\r') $(adb shell settings get global animator_duration_scale 2>/dev/null | tr -d '\r')" | tee -a frames/timing.txt
-adb </dev/null shell cmd locale set-app-locales "$PKG" --locales ar-EG || true
+echo "animations: $(adbq shell settings get global window_animation_scale 2>/dev/null | tr -d '\r') $(adbq shell settings get global transition_animation_scale 2>/dev/null | tr -d '\r') $(adbq shell settings get global animator_duration_scale 2>/dev/null | tr -d '\r')" | tee -a frames/timing.txt
+adbq shell cmd locale set-app-locales "$PKG" --locales ar-EG || true
 # What the dump actually answers, before any gate judges it: the raw line and the exit code. An
 # empty hierarchy has no package in it, and "no package" has to be readable as "the dump was empty"
 # rather than as "the app is missing".
 # Its own name, like every other dump: /sdcard survives between runs, so a fixed name here could
 # hand back the previous run's file and call it this one's.
 FIRST_FILE="/sdcard/u-first-$$-$RANDOM.xml"
-FIRST_DUMP=$(adb shell uiautomator dump "$FIRST_FILE" 2>&1); FIRST_RC=$?
-echo "pre-launch dump: rc=$FIRST_RC out=${FIRST_DUMP:-<empty>} bytes=$(adb shell stat -c%s "$FIRST_FILE" 2>/dev/null || echo none)" | tee -a frames/timing.txt
-adb </dev/null shell rm -f "$FIRST_FILE" >/dev/null 2>&1 || true
+FIRST_DUMP=$(adbq shell uiautomator dump "$FIRST_FILE" 2>&1); FIRST_RC=$?
+echo "pre-launch dump: rc=$FIRST_RC out=${FIRST_DUMP:-<empty>} bytes=$(adbq shell stat -c%s "$FIRST_FILE" 2>/dev/null || echo none)" | tee -a frames/timing.txt
+adbq shell rm -f "$FIRST_FILE" >/dev/null 2>&1 || true
 # The dump function, before anything calls it. Run #100 took eight frames with no dump and #101 spent
 # 45 attempts on nothing at all, and neither said why: the definition of this function sat at line 626,
 # in the middle of the flow, while its first seven callers were at lines 144-551. A call to a function
@@ -152,31 +158,31 @@ fresh_dump() {
   # file did not exist before this call.
   out=""
   for t in 1 2 3; do
-    out=$(adb shell uiautomator dump "$DUMPFILE" 2>&1 || true)
+    out=$(adbq shell uiautomator dump "$DUMPFILE" 2>&1 || true)
     case "$out" in
       *"dumped to"*)
         # "dumped to" is what the tool says, not what the file is. A file that was not rewritten is
         # the previous screen under a new name, and a marker found in it proves nothing: run #93's
         # four frames with one md5 are either a screen that never changed or a file that was never
         # written again, and this is the check that tells the two apart.
-        dbytes=$(adb shell stat -c %s "$DUMPFILE" 2>/dev/null | tr -d '\r')
+        dbytes=$(adbq shell stat -c %s "$DUMPFILE" 2>/dev/null | tr -d '\r')
         case "$dbytes" in ''|*[!0-9]*) dbytes=0 ;; esac
         # Fail closed. Run #96 proved the dump itself works (13,813 bytes from --compressed and
         # 14,486 from plain at the same moment), while every frame came back empty: both of these
         # reads had failed, both became 0, and "0 is not less than 0" let an empty read through as a
         # success. A guard that cannot read its own evidence has to stop the attempt, not approve it.
-        adb </dev/null shell cat "$DUMPFILE" > "frames/ui-$1.xml"
+        adbq shell cat "$DUMPFILE" > "frames/ui-$1.xml"
         cbytes=$(wc -c < "frames/ui-$1.xml" 2>/dev/null || echo 0)
         case "$cbytes" in ''|*[!0-9]*) cbytes=0 ;; esac
         if [ "$cbytes" -eq 0 ] && [ "$dbytes" -gt 0 ]; then
           # The device holds the bytes and the copy does not: read it a second way before giving up.
-          adb </dev/null exec-out cat "$DUMPFILE" > "frames/ui-$1.xml" 2>/dev/null || true
+          adbq exec-out cat "$DUMPFILE" > "frames/ui-$1.xml" 2>/dev/null || true
           cbytes=$(wc -c < "frames/ui-$1.xml" 2>/dev/null || echo 0)
           case "$cbytes" in ''|*[!0-9]*) cbytes=0 ;; esac
         fi
         # Both sizes, and the attempt they belong to. Nothing here is a comparison of two clocks.
         echo "dumpguard[$1]: attempt=$t device_bytes=$dbytes copy_bytes=$cbytes" | tee -a frames/timing.txt
-        adb </dev/null shell rm -f "$DUMPFILE" >/dev/null 2>&1 || true
+        adbq shell rm -f "$DUMPFILE" >/dev/null 2>&1 || true
         # An empty copy is not a screen: "dumped to" and a fresh mtime both describe the file on the
         # device, and the copy is what the rest of the audit reads. Retry it like any other failure.
         if [ "$cbytes" -eq 0 ]; then
@@ -206,8 +212,8 @@ fresh_dump() {
   # refused one look identical. This line goes straight to the file the publish guard keeps.
   echo "dumpfail[$1]: attempts=3 last_out=[$out]" >> frames/timing.txt
   echo "::error::[$1] uiautomator dump failed three times: $out"
-  echo "::error::[$1] the window in focus at that moment: $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || echo unknown)"
-  adb </dev/null exec-out screencap -p > "frames/screen-$1.png" 2>/dev/null || true
+  echo "::error::[$1] the window in focus at that moment: $(adbq shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || echo unknown)"
+  adbq exec-out screencap -p > "frames/screen-$1.png" 2>/dev/null || true
   echo "::error::[$1] the screen was photographed as frames/screen-$1.png"
   return 1
 }
@@ -216,10 +222,10 @@ fresh_dump() {
 if ! type fresh_dump >/dev/null 2>&1; then
   echo "::error::fresh_dump is not defined at this point, so every dump after it would answer with nothing"; exit 1; fi
 
-adb </dev/null shell am force-stop "$PKG" || true
+adbq shell am force-stop "$PKG" || true
 sleep 2
-adb </dev/null logcat -c || true
-adb </dev/null shell am start -W -n "$PKG/$ACT" 2>&1 | tee frames/start.txt
+adbq logcat -c || true
+adbq shell am start -W -n "$PKG/$ACT" 2>&1 | tee frames/start.txt
 # The app has to be the thing on the screen before a single check reads it. A launcher that never
 # handed over (run #77: "Pixel Launcher isn't responding") is not the app, and every dump after it
 # would describe the dialog. 60 seconds, then the packages that are there are named.
@@ -230,10 +236,10 @@ for i in $(seq 1 30); do
   # app focused, installed and alive with 0 bytes of dump, and a gate on the dump would have failed
   # on the very fault it is there to investigate. Focus is an independent signal, and the process
   # is a second one. dump_bytes stays a number in the report, not a condition.
-  DPID=$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')
+  DPID=$(adbq shell pidof "$PKG" 2>/dev/null | tr -d '\r')
   DBYTES=$(wc -c < frames/ui-startup.xml 2>/dev/null || echo 0)
   case "$DBYTES" in ''|*[!0-9]*) DBYTES=0 ;; esac
-  FOCUSNOW=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus)
+  FOCUSNOW=$(adbq shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus)
   case "$FOCUSNOW" in
     *"$PKG"*) if [ -n "$DPID" ]; then APP_UP=1; break; fi ;;
   esac
@@ -248,14 +254,14 @@ else
   # installed, and whether the app crashed.
   # grep -c returns 1 when it counts zero, and with the ERR trap on that prints "stopped at line" for
   # a number that is simply 0. Each count ends with || true.
-  FOCUS=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -s ' ' || true)
-  RESUMED=$(adb shell dumpsys activity activities 2>/dev/null | grep -m1 mResumedActivity | tr -s ' ' || true)
-  INSTALLED=$(adb shell pm list packages 2>/dev/null | grep -c "$PKG" || true)
+  FOCUS=$(adbq shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -s ' ' || true)
+  RESUMED=$(adbq shell dumpsys activity activities 2>/dev/null | grep -m1 mResumedActivity | tr -s ' ' || true)
+  INSTALLED=$(adbq shell pm list packages 2>/dev/null | grep -c "$PKG" || true)
   # The device log carries other processes' crashes too. The number that matters is the app's, so
   # the FATAL block's own "Process: <pkg>" line is what is counted, and the whole-log count is kept
   # beside it so a difference is visible instead of hidden.
-  FATAL_ANY=$(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION' || true)
-  FATALS=$(adb logcat -d 2>/dev/null | grep -A2 'FATAL EXCEPTION' | grep -c "Process: $PKG" || true)
+  FATAL_ANY=$(adbq logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION' || true)
+  FATALS=$(adbq logcat -d 2>/dev/null | grep -A2 'FATAL EXCEPTION' | grep -c "Process: $PKG" || true)
   err "[startup] the app never became the screen within 60s: packages=[$(grep -o 'package="[^"]*"' frames/ui-startup.xml 2>/dev/null | sort -u | tr '\n' ' ')] dump_bytes=$(wc -c < frames/ui-startup.xml 2>/dev/null || echo 0) boot_completed=${BOOT:-unset} boot_ms=${BOOT_MS:-0} first_dump_rc=${FIRST_RC:-none} installed=$INSTALLED pid=${DPID:-none} dump_bytes_last=${DBYTES:-0} fatal_app=$FATALS fatal_any=$FATAL_ANY focus=$FOCUS resumed=$RESUMED dump_says=[${LAST_DUMP_OUT:-none}]"
   # A gate that records an error and then runs forty checks against a screen that is not the
   # app is not a gate, it is a comment - and it puts a misleading first line on every later
@@ -295,7 +301,7 @@ shot() {
   if [ "$DUMP_RC" -eq 127 ]; then
     err "[$name] fresh_dump is not a command at this point (exit 127): the function is defined after its first use, so this is the script and not the emulator"
   fi
-  adb </dev/null exec-out screencap -p > "frames/v1-$name.png"
+  adbq exec-out screencap -p > "frames/v1-$name.png"
   # A screencap that failed writes an empty file, and one that was cut off writes a partial file
   # that is not empty. Neither is a picture of a screen: the PNG signature is read, not the size.
   local why=""
@@ -390,7 +396,7 @@ shot() {
     MISMATCH=$((MISMATCH + 1))
     echo "frame_dump_mismatch[$name]: the dump was $(wc -c < "frames/ui-$name.xml") bytes and the screen was $(wc -c < "frames/ui-check-$name.xml") bytes a moment after the picture - the picture and the dump describe different moments" | tee -a frames/summary.txt
   fi
-  FOCUS_AT_SHOT=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r' | sed 's/.*u0 //; s/}.*//')
+  FOCUS_AT_SHOT=$(adbq shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r' | sed 's/.*u0 //; s/}.*//')
   echo "frame[$name]: png=$d dump=$(wc -c < "frames/ui-$name.xml") why=${why:-none} focus=${FOCUS_AT_SHOT:-unknown} at=$(date -u +%H:%M:%SZ)" >> frames/summary.txt
   # What the screen actually says, in the log, so the screen can be identified without publishing
   # a single frame: the texts only, never the whole dump.
@@ -450,13 +456,13 @@ PYCONTENT
       # A screen that stops moving is a thread that stopped answering. The app's threads are dumped
       # (kill -3) and the ANR trace is pulled, so the report can name the stack instead of the
       # symptom. Everything here is best effort: a missing trace is written as missing.
-      FPID=$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')
+      FPID=$(adbq shell pidof "$PKG" 2>/dev/null | tr -d '\r')
       if [ -n "$FPID" ]; then
-        adb </dev/null shell kill -3 "$FPID" >/dev/null 2>&1 || true
+        adbq shell kill -3 "$FPID" >/dev/null 2>&1 || true
         sleep 3
-        adb </dev/null shell cat /data/anr/traces.txt > "frames/anr-$name.txt" 2>/dev/null || true
+        adbq shell cat /data/anr/traces.txt > "frames/anr-$name.txt" 2>/dev/null || true
         if [ ! -s "frames/anr-$name.txt" ]; then
-          adb </dev/null shell dumpsys activity processes > "frames/anr-$name.txt" 2>/dev/null || true
+          adbq shell dumpsys activity processes > "frames/anr-$name.txt" 2>/dev/null || true
         fi
       fi
       # The trace itself stays off the public branch: it is 450 KB of other people's threads. The
@@ -476,7 +482,7 @@ PYCONTENT
       {
         echo "freeze[$name]: png_md5=${p:0:8} dump_md5=${h:0:8} dump_md5_before=${LAST_CONTENT:0:8}"
         echo "freeze[$name]: the last 20 logcat lines at this moment:"
-        adb </dev/null logcat -d 2>/dev/null | tail -20 | sed 's/^/  logcat: /'
+        adbq logcat -d 2>/dev/null | tail -20 | sed 's/^/  logcat: /'
       } | tee -a frames/summary.txt
     fi
   fi
@@ -507,9 +513,9 @@ dump_now() {
   # The same rule as fresh_dump: its own file, so there is no previous screen to read by mistake, and
   # a dump that fails is named instead of being written as an empty frame that looks like a screen.
   local f="/sdcard/u-$$-$RANDOM.xml"
-  if adb shell uiautomator dump "$f" >/dev/null 2>&1; then
-    adb </dev/null shell cat "$f" > "frames/ui-$1.xml" || true
-    adb </dev/null shell rm -f "$f" >/dev/null 2>&1 || true
+  if adbq shell uiautomator dump "$f" >/dev/null 2>&1; then
+    adbq shell cat "$f" > "frames/ui-$1.xml" || true
+    adbq shell rm -f "$f" >/dev/null 2>&1 || true
   else
     : > "frames/ui-$1.xml"
     err "[$1] dump_now failed: uiautomator wrote nothing"
@@ -534,9 +540,9 @@ find_or_scroll() {
   local i
   for i in 1 2 3 4; do
     f="/sdcard/u-$$-$RANDOM.xml"
-    if adb shell uiautomator dump "$f" >/dev/null 2>&1; then
-      adb </dev/null shell cat "$f" > "$dump" || true
-      adb </dev/null shell rm -f "$f" >/dev/null 2>&1 || true
+    if adbq shell uiautomator dump "$f" >/dev/null 2>&1; then
+      adbq shell cat "$f" > "$dump" || true
+      adbq shell rm -f "$f" >/dev/null 2>&1 || true
     else
       : > "$dump"
       err "[$label] dump failed: uiautomator wrote nothing"
@@ -547,7 +553,7 @@ find_or_scroll() {
       sleep 4
       return 0
     fi
-    adb </dev/null shell input swipe 540 1500 540 800 900 || true
+    adbq shell input swipe 540 1500 540 800 900 || true
     sleep 2
   done
   err "[$label] neither '$ar' nor '$en' is on the screen after three scrolls"
@@ -590,8 +596,8 @@ resolve_tap() {               # resolve_tap dump pattern...
   LAST_PATS="$*"
   # What decides whether a node in the dump is a node on the screen is the screen's size. It is read
   # here, on every call, so a device that changed size mid-run is judged by its current one.
-  TAP_W=$(adb shell wm size 2>/dev/null | sed -n 's/.*Physical size: \([0-9]*\)x\([0-9]*\).*/\1/p' | head -1)
-  TAP_H=$(adb shell wm size 2>/dev/null | sed -n 's/.*Physical size: \([0-9]*\)x\([0-9]*\).*/\2/p' | head -1)
+  TAP_W=$(adbq shell wm size 2>/dev/null | sed -n 's/.*Physical size: \([0-9]*\)x\([0-9]*\).*/\1/p' | head -1)
+  TAP_H=$(adbq shell wm size 2>/dev/null | sed -n 's/.*Physical size: \([0-9]*\)x\([0-9]*\).*/\2/p' | head -1)
   export TAP_W TAP_H
   local xy
   xy=$(python3 /tmp/g/tap.py "$LAST_DUMP" $LAST_PATS) || return 1
@@ -684,7 +690,7 @@ tap_at() {                    # tap_at X Y label
   local before_md5 after_md5
   before_md5=$(md5sum "frames/ui-before-$STEP_N.xml" 2>/dev/null | cut -d' ' -f1)
   echo "tap[$STEP_N] $label at $x $y | ${info:-no target info}"
-  adb </dev/null shell input tap "$x" "$y"
+  adbq shell input tap "$x" "$y"
   sleep 1
   fresh_dump "after-$STEP_N" >/dev/null 2>&1 || true
   d="frames/ui-after-$STEP_N.xml"
@@ -770,7 +776,7 @@ shot settings
 
 # 3b) the rest of the settings page. A row below the fold is still a screen: scroll and photograph
 #     it, and say so in the log when the row that should be there is not.
-adb </dev/null shell input swipe 160 500 160 200 900 || true
+adbq shell input swipe 160 500 160 200 900 || true
 sleep 2
 shot settings-bottom
 grep -q 'المزوّدون' frames/ui-settings-bottom.xml || err "[settings] المزوّدون is not in the scrolled settings page"
@@ -784,8 +790,8 @@ grep -q 'المظهر' frames/ui-prefs.xml || err "[prefs] المظهر is not i
 tap_text frames/ui-prefs.xml "المظهر" "appearance" theme || err "[theme] the appearance row is not in the preferences page"
 shot theme
 expect frames/ui-theme.xml "الألوان الديناميكية" "theme is the appearance page"
-adb </dev/null shell input keyevent 4; sleep 2
-adb </dev/null shell input keyevent 4; sleep 2
+adbq shell input keyevent 4; sleep 2
+adbq shell input keyevent 4; sleep 2
 dump_now settings2
 expect frames/ui-settings2.xml "وضع الألوان" "settings again"
 
@@ -799,7 +805,7 @@ expect frames/ui-settings-dark.xml "وضع الألوان" "the dark choice is o
 tap_text frames/ui-settings-dark.xml "تكوين" "configure" models || err "[models] the configure button is not on settings"
 shot models
 expect frames/ui-models.xml "المزوّدون" "models is the providers screen"
-adb </dev/null shell input swipe 160 500 160 200 900 || true
+adbq shell input swipe 160 500 160 200 900 || true
 sleep 2
 shot models-bottom
 
@@ -823,8 +829,8 @@ models_top() {
       echo "models-top: the row is in the dump after $i scroll(s)"
       return 0
     fi
-    if [ $((i % 2)) -eq 0 ]; then adb shell input swipe 160 200 160 500 900 || true
-    else adb shell input swipe 160 500 160 200 900 || true; fi
+    if [ $((i % 2)) -eq 0 ]; then adbq shell input swipe 160 200 160 500 900 || true
+    else adbq shell input swipe 160 500 160 200 900 || true; fi
     sleep 2
     i=$((i + 1))
   done
@@ -878,7 +884,7 @@ probe_settle() {              # probe_settle name tap-time-ms
     cur=$(md5sum frames/ui-settle.xml 2>/dev/null | cut -d' ' -f1)
     if [ "$cur" = "$prev" ] && [ -n "$cur" ]; then stable=$((stable + 1)); else stable=0; fi
     if [ "$stable" -ge 1 ]; then
-      t1=$(adb shell date +%s%3N | tr -d '\r')
+      t1=$(adbq shell date +%s%3N | tr -d '\r')
       echo "settle[$name]: the screen stopped changing $((t1 - t0)) ms after the tap"
       echo "settle[$name]: $((t1 - t0)) ms" >> frames/timing.txt
       break
@@ -898,7 +904,7 @@ probe_settle() {              # probe_settle name tap-time-ms
 }
 if resolve_tap frames/ui-models-tab2.xml "إضافة نموذج جديد" "add a new model" > /tmp/xy 2>/dev/null; then
   echo "probe: tapping 'إضافة نموذج جديد' at $(cat /tmp/xy)"
-  T0=$(adb shell date +%s%3N | tr -d '\r')
+  T0=$(adbq shell date +%s%3N | tr -d '\r')
   tap_at $(cat /tmp/xy) "${label:-tap}"
   probe_settle models-add "$T0"
   # The button was tapped and the tree did not change. The verdict says whether the tap was inside the
@@ -907,7 +913,7 @@ if resolve_tap frames/ui-models-tab2.xml "إضافة نموذج جديد" "add a
   verdict models-add frames/ui-models-tab2.xml frames/ui-models-add.xml ${LAST_TAP_XY:-0 0} "إضافة نموذج جديد" || true
   if resolve_tap frames/ui-models-add.xml "تحديث" "refresh" > /tmp/xy 2>/dev/null; then
     echo "probe: tapping 'تحديث' at $(cat /tmp/xy)"
-    T0=$(adb shell date +%s%3N | tr -d '\r')
+    T0=$(adbq shell date +%s%3N | tr -d '\r')
     tap_at $(cat /tmp/xy) "${label:-tap}"
     probe_settle models-add-refresh "$T0"
   else
@@ -916,15 +922,15 @@ if resolve_tap frames/ui-models-tab2.xml "إضافة نموذج جديد" "add a
 else
   err "[probe] the button 'إضافة نموذج جديد' is not on the models tab"
 fi
-adb </dev/null shell input keyevent 4
+adbq shell input keyevent 4
 sleep 3
 
 # 6) the chat screen in dark, which is a different picture from the light one it opened in. A
 #    restart lands on the chat screen every time, where pressing back a guessed number of times does
 #    not: the colour mode is stored, so the app comes back up dark.
-adb </dev/null shell am force-stop "$PKG" || true
+adbq shell am force-stop "$PKG" || true
 sleep 2
-adb </dev/null shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1 || true
+adbq shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1 || true
 sleep 8
 shot dark
 
@@ -963,7 +969,7 @@ probe_step() {                # probe_step name tap-text dump-to-tap-from
   local name="$1" want="$2" from="$3" T0
   if resolve_tap "$from" "$want" "$want" > /tmp/xy 2>/dev/null; then
     echo "probe: tapping '$want' at $(cat /tmp/xy)"
-    T0=$(adb shell date +%s%3N | tr -d '\r')
+    T0=$(adbq shell date +%s%3N | tr -d '\r')
     tap_at $(cat /tmp/xy) "${label:-tap}"
     probe_settle "$name" "$T0"
     probe_groups "$name"
@@ -1003,7 +1009,7 @@ wait_for() {                  # wait_for marker dump-name [seconds]
       cp "frames/ui-wait-$name.xml" "frames/ui-$name.xml"
       # The picture is taken here, in the same breath as the dump that matched. Taken later, it
       # describes whatever the screen did next: run #92's drawer frame was the chat screen again.
-      adb </dev/null exec-out screencap -p > "frames/v1-$name.png" 2>/dev/null || true
+      adbq exec-out screencap -p > "frames/v1-$name.png" 2>/dev/null || true
       # ...and then the tree is read once more, because "the same breath" is not a measurement. Run
       # #104's chat-drawer picture held the drawer open while its dump held the chat screen: the
       # drawer was still animating between the two. If the second read differs from the first, this
@@ -1066,8 +1072,8 @@ reach chat-drawer "قائمة المحادثات" "سجل المحادثات" fr
 home() {                      # home <who>
   local who="${1:-state}" i
   for i in 1 2 3; do
-    adb </dev/null shell am force-stop "$PKG" >/dev/null 2>&1 || true
-    adb </dev/null shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1 || true
+    adbq shell am force-stop "$PKG" >/dev/null 2>&1 || true
+    adbq shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1 || true
     sleep 3
     fresh_dump home >/dev/null 2>&1 || true
     if grep -qF "دردشة جديدة" frames/ui-home.xml 2>/dev/null && ! grep -qF "رجوع" frames/ui-home.xml 2>/dev/null; then
@@ -1152,7 +1158,7 @@ visit() {                     # visit name tap-desc [marker]
       texts "frames/ui-$name.xml" | sed "s|^|reach[$name]: |"
     fi
   fi
-  adb </dev/null shell input keyevent 4; sleep 2
+  adbq shell input keyevent 4; sleep 2
   return 0
 }
 
@@ -1187,14 +1193,14 @@ IFS=$_IFS_SAVE
 echo "reach: learn mode NOT REACHED=$NOT_REACHED of 4 destinations (assistant-settings is proved by its own marker)" | tee -a frames/summary.txt
 # Back to the chat screen only if the drawer is still open - never a blind BACK.
 fresh_dump after-visits >/dev/null 2>&1 || true
-if grep -qF "سجل المحادثات" frames/ui-after-visits.xml 2>/dev/null; then adb shell input keyevent 4; sleep 2; fi
+if grep -qF "سجل المحادثات" frames/ui-after-visits.xml 2>/dev/null; then adbq shell input keyevent 4; sleep 2; fi
 
 # 6c) PROOF: the model button in the chat bar (patch-m). Before patch-m the button was the letter
 #     "A": text "A", no content-desc, 22x36 px, measured in run #76. After patch-m it carries a
 #     spoken name in the reader's language, an edge, and a target of at least 48 dp. Five proofs
 #     come out of this one step, and each one says which proof failed instead of saying "missing".
 fresh_dump chat >/dev/null 2>&1 || true
-DENSITY=$(adb shell wm density | grep -o '[0-9]\+' | head -1)
+DENSITY=$(adbq shell wm density | grep -o '[0-9]\+' | head -1)
 echo "probe[chat-chip]: density ${DENSITY:-unknown} dpi"
 # The button is on the chat screen, and "the chat screen" is not one file: run #103 read
 # ui-chat.xml, which does not carry the model name, and reported that the app has no spoken name for
@@ -1224,7 +1230,7 @@ fi
 if grep -q '^tap ' /tmp/chip.txt; then
   CHIP_XY=$(grep '^tap ' /tmp/chip.txt | awk '{print $2, $3}')
   BEFORE=$(md5sum frames/ui-chat.xml | cut -d' ' -f1)
-  T0=$(adb shell date +%s%3N | tr -d '\r')
+  T0=$(adbq shell date +%s%3N | tr -d '\r')
   echo "probe[chat-chip]: tapping the model button at $CHIP_XY"
   tap_at $CHIP_XY "chat chip"
   probe_settle chat-chip "$T0"
@@ -1242,7 +1248,7 @@ if grep -q '^tap ' /tmp/chip.txt; then
     err "[chat-chip] the model sheet did not open: $GROUPS of 7 group names on the screen"
   fi
 fi
-adb </dev/null shell input keyevent 4; sleep 2
+adbq shell input keyevent 4; sleep 2
 
 # 7-9) the reply path.# 7-9) the reply path. The audit build carries a provider that answers from inside the app, so a
 #      real message is typed and a real bubble is drawn: three endings, three pictures.
@@ -1250,12 +1256,12 @@ adb </dev/null shell input keyevent 4; sleep 2
 # character are both timed on the device clock, not guessed from a fixed sleep.
 time_send() {                 # time_send typed-dump name
   local dump="$1" name="$2" t0 t1 i
-  adb </dev/null logcat -c || true
+  adbq logcat -c || true
   if ! resolve_tap "$dump" "إرسال" "send" > /tmp/xy 2>/dev/null; then
     err "[$name] the send control is not on the screen"
     return 1
   fi
-  t0=$(adb shell date +%s%3N | tr -d '\r')
+  t0=$(adbq shell date +%s%3N | tr -d '\r')
   tap_at $(cat /tmp/xy) "${label:-tap}"
   t1=""
   for i in $(seq 1 80); do
@@ -1263,7 +1269,7 @@ time_send() {                 # time_send typed-dump name
     # dump that failed cannot republish the screen before this one.
     fresh_dump probe >/dev/null 2>&1 || true
     if grep -q 'أهلًا' frames/ui-probe.xml; then
-      t1=$(adb shell date +%s%3N | tr -d '\r')
+      t1=$(adbq shell date +%s%3N | tr -d '\r')
       break
     fi
     sleep 0.2
@@ -1271,7 +1277,7 @@ time_send() {                 # time_send typed-dump name
   if [ -z "$t1" ]; then err "[$name] no reply text appeared on the screen"; return 1; fi
   echo "timing[$name]: first character $((t1 - t0)) ms after the send tap"
   echo "timing[$name]: $((t1 - t0)) ms" >> frames/timing.txt
-  adb </dev/null logcat -d -v time | grep -E 'prepareStep|ChatService|StreamChunk' | head -5 || true
+  adbq logcat -d -v time | grep -E 'prepareStep|ChatService|StreamChunk' | head -5 || true
   return 0
 }
 
@@ -1310,7 +1316,7 @@ PYIN
     foc=$(python3 /tmp/g/bounds.py "frames/ui-$name-before-typing.xml" "class:android.widget.EditText" --focused 2>/dev/null)
     echo "reply[$name]: after tapping the box again focused=$foc"
   fi
-  adb </dev/null shell input text "$mode"
+  adbq shell input text "$mode"
   sleep 1
   dump_now "$name-typed"
   # If the box is empty the picture is an empty chat with a name that says "reply".
@@ -1368,14 +1374,14 @@ slow_test() {                 # slow_test previous-state
   tap_class "frames/ui-$prev.xml" "android.widget.EditText" "$name input" || return 1
   fresh_dump "$name-before-typing" >/dev/null 2>&1 || true
   require_input_box "frames/ui-$name-before-typing.xml" "$name input" || return 1
-  adb </dev/null shell input text "MODE5"
+  adbq shell input text "MODE5"
   sleep 1
   dump_now "$name-typed"
   expect "frames/ui-$name-typed.xml" "MODE5" "$name typed" || return 1
   if ! resolve_tap "frames/ui-$name-typed.xml" "إرسال" "send" > /tmp/xy 2>/dev/null; then
     err "[$name] the send control is not on the screen"; return 1
   fi
-  t0=$(adb shell date +%s%3N | tr -d '\r')
+  t0=$(adbq shell date +%s%3N | tr -d '\r')
   tap_at $(cat /tmp/xy) "${label:-tap}"
   # The question is what the screen shows while the provider has not said anything yet, so that
   # frame is taken inside the wait, not after it.
@@ -1390,7 +1396,7 @@ slow_test() {                 # slow_test previous-state
     # dump that failed cannot republish the screen before this one.
     fresh_dump probe-slow >/dev/null 2>&1 || true
     texts frames/ui-probe-slow.xml > /tmp/now-slow.txt
-    if comm -13 /tmp/before-slow.txt /tmp/now-slow.txt | grep -q .; then t1=$(adb shell date +%s%3N | tr -d '\r'); break; fi
+    if comm -13 /tmp/before-slow.txt /tmp/now-slow.txt | grep -q .; then t1=$(adbq shell date +%s%3N | tr -d '\r'); break; fi
   done
   if [ -z "$t1" ]; then err "[$name] the slow provider never answered"; return 1; fi
   echo "timing[slow]: $((t1 - t0)) ms" | tee -a frames/timing.txt frames/summary.txt
@@ -1404,7 +1410,7 @@ hang_test() {                 # hang_test previous-state
   tap_class "frames/ui-$prev.xml" "android.widget.EditText" "$name input" || return 1
   fresh_dump "$name-before-typing" >/dev/null 2>&1 || true
   require_input_box "frames/ui-$name-before-typing.xml" "$name input" || return 1
-  adb </dev/null shell input text "MODE4"
+  adbq shell input text "MODE4"
   sleep 1
   dump_now "$name-typed"
   expect "frames/ui-$name-typed.xml" "MODE4" "$name typed" || return 1
@@ -1417,7 +1423,7 @@ hang_test() {                 # hang_test previous-state
   if ! resolve_tap "frames/ui-$name-typed.xml" "إرسال" "send" > /tmp/xy 2>/dev/null; then
     err "[$name] the send control is not on the screen"; return 1
   fi
-  t0=$(adb shell date +%s%3N | tr -d '\r')
+  t0=$(adbq shell date +%s%3N | tr -d '\r')
   tap_at $(cat /tmp/xy) "${label:-tap}"
   # The first-token limit is 12 seconds, so at this moment the first attempt has just been given
   # up on and the second one is starting: this frame is what the screen says while that happens.
@@ -1433,14 +1439,14 @@ hang_test() {                 # hang_test previous-state
     # dump that failed cannot republish the screen before this one.
     fresh_dump probe-hang >/dev/null 2>&1 || true
     if grep -qF "$NOTE" frames/ui-probe-hang.xml; then
-      t1=$(adb shell date +%s%3N | tr -d '\r')
+      t1=$(adbq shell date +%s%3N | tr -d '\r')
       if [ -n "$WAITING" ] && grep -qF "$WAITING" frames/ui-probe-hang.xml; then
         err "[$name] the note and the waiting line are on the screen together"
       fi
       echo "hang note seen: $NOTE" | tee -a frames/summary.txt
       break
     fi
-    now=$(adb shell date +%s%3N | tr -d '\r')
+    now=$(adbq shell date +%s%3N | tr -d '\r')
     if [ "$now" -ge "$deadline" ]; then break; fi
   done
   if [ -z "$t1" ]; then
@@ -1468,7 +1474,7 @@ hang_test reply-tool || err "[reply-hang] the message was not sent"
 # The one field that decides whether a reply is drawn as it arrives or after it is finished, read
 # from the app's own preferences file. This is the audit build on the emulator, not the phone.
 echo "--- what the app stores about streaming ---"
-adb </dev/null shell run-as "$PKG" strings files/datastore/*.preferences_pb 2>/dev/null | grep -o '"streamOutput":[a-z]*' | sort | uniq -c || echo "could not read the preferences file"
+adbq shell run-as "$PKG" strings files/datastore/*.preferences_pb 2>/dev/null | grep -o '"streamOutput":[a-z]*' | sort | uniq -c || echo "could not read the preferences file"
 echo "--- end ---"
 
 # The finish-note rule, attributed rather than counted. A note belongs to the reply it follows, so
@@ -1486,7 +1492,7 @@ else
   err "reply-notes-check.py missing"
 fi
 
-FATAL=$(adb logcat -d | grep -c 'FATAL EXCEPTION' || true)
+FATAL=$(adbq logcat -d | grep -c 'FATAL EXCEPTION' || true)
 PNGS=$(ls frames/v1-*.png 2>/dev/null | wc -l)
 # Two numbers for two questions. A picture with no dump behind it is a photograph of something, not
 # proof of a screen: captured=15 with seven of them unverified is the most misleading number this
