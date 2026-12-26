@@ -1503,7 +1503,7 @@ jobs:
 
   audit:
     needs: build
-    if: ${{ inputs.ui_audit == 'true' && (needs.build.result == 'success' || inputs.apk_run_id != '') }}
+    if: ${{ always() && inputs.ui_audit == 'true' && (needs.build.result == 'success' || inputs.apk_run_id != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps: &audit_steps
