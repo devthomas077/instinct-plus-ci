@@ -1647,7 +1647,13 @@ done
 #     is counted, then each one's own description is counted: a row with a name and no description is
 #     a skill whose frontmatter did not parse, and the reader cannot tell what it is for.
 SKILL_NAMES=("arabic-reply" "study-plan" "frontend-ui" "security-audit" "database-sql" "backend-api")
+# SKILL_TITLES is what patch-skills.py writes as "# <title>" in the body. The description the app has to
+# read is the frontmatter's "description:", and it is a different sentence. Until run 52110133869 these
+# two were the same thing in this file: the check grepped for the TITLE and called the result
+# "descriptions", so it answered 0 of 6 about a string the page was never going to carry - and a zero
+# that measures the wrong text is not a finding about the app, it is a broken probe.
 SKILL_TITLES=("Arabic replies in the reader's own dialect" "A study plan built around the real exam dates" "Spacing, sizes and direction in a screen" "Find keys, secrets and open routes in code" "Queries against Supabase and D1, with the number's source" "Worker routes and errors that say what happened")
+SKILL_DESCS=("Use when the person writes in Arabic, or asks for an answer in Arabic. Not for translating a document." "Use when the person asks what to study, in what order, or how to fit a subject into the weeks left before an exam." "Use when building or reviewing a screen: spacing, type sizes, tap targets, right-to-left layout." "Use when reviewing a repository, a diff or a config for a key that should not be there, a secret in a log, or a route left open." "Use when writing or checking a query, a migration or a schema, and when a number in a report has to name the query it came from." "Use when adding or reviewing an API route: what it accepts, what it returns, and which error it sends when it cannot.")
 home skills >/dev/null 2>&1 || true
 open_drawer || err "[skills] the drawer did not open, so the skills page was not reached"
 SKD=frames/ui-before-drawer-open.xml
@@ -1662,11 +1668,17 @@ if ! grep -qF "الإضافات" frames/ui-skills-settings-bottom.xml 2>/dev/nul
 else
   tap_text frames/ui-skills-settings-bottom.xml "الإضافات" "extensions" extensions || err "[skills] the extensions row could not be tapped"
   dump_now extensions
-  SKILL_HITS=0; SKILL_DESC=0
+  SKILL_HITS=0; SKILL_DESC=0; SKILL_TITLE=0
   for i in 0 1 2 3 4 5; do
     if grep -qF "${SKILL_NAMES[$i]}" frames/ui-extensions.xml 2>/dev/null; then SKILL_HITS=$((SKILL_HITS + 1)); fi
-    if grep -qF "${SKILL_TITLES[$i]}" frames/ui-extensions.xml 2>/dev/null; then SKILL_DESC=$((SKILL_DESC + 1)); fi
+    # The first 30 characters of the description, because a list row shortens what it shows: a page
+    # that carries the sentence cut off at 40 characters is a page that read it, and a full-string
+    # match would call that missing.
+    if grep -qF "${SKILL_DESCS[$i]:0:30}" frames/ui-extensions.xml 2>/dev/null; then SKILL_DESC=$((SKILL_DESC + 1)); fi
+    if grep -qF "${SKILL_TITLES[$i]}" frames/ui-extensions.xml 2>/dev/null; then SKILL_TITLE=$((SKILL_TITLE + 1)); fi
   done
+  echo "skills: every word the extensions page carries, so a missing name can be read here instead of guessed:"
+  texts frames/ui-extensions.xml 2>/dev/null | sed 's/^/extensions: /' | head -80 | tee -a frames/timing.txt || true
   if [ "$SKILL_HITS" = "0" ]; then
     # The names are not on the first page behind the row: say what that page carries, then try the
     # one entry that could hold them, once, and count on that page instead.
@@ -1674,10 +1686,11 @@ else
     texts frames/ui-extensions.xml 2>/dev/null | sed 's/^/extensions: /' | head -60 | tee -a frames/timing.txt || true
     if tap_text frames/ui-extensions.xml "المهارات" "skills" skills-page; then
       dump_now skills-page
-      SKILL_HITS=0; SKILL_DESC=0
+      SKILL_HITS=0; SKILL_DESC=0; SKILL_TITLE=0
       for i in 0 1 2 3 4 5; do
         if grep -qF "${SKILL_NAMES[$i]}" frames/ui-skills-page.xml 2>/dev/null; then SKILL_HITS=$((SKILL_HITS + 1)); fi
-        if grep -qF "${SKILL_TITLES[$i]}" frames/ui-skills-page.xml 2>/dev/null; then SKILL_DESC=$((SKILL_DESC + 1)); fi
+        if grep -qF "${SKILL_DESCS[$i]:0:30}" frames/ui-skills-page.xml 2>/dev/null; then SKILL_DESC=$((SKILL_DESC + 1)); fi
+        if grep -qF "${SKILL_TITLES[$i]}" frames/ui-skills-page.xml 2>/dev/null; then SKILL_TITLE=$((SKILL_TITLE + 1)); fi
       done
       echo "skills: every word the skills page carries:"
       texts frames/ui-skills-page.xml 2>/dev/null | sed 's/^/skills-page: /' | head -60 | tee -a frames/timing.txt || true
@@ -1685,13 +1698,16 @@ else
       err "[skills] no 'المهارات' entry on the extensions page, so the skills page was not reached"
     fi
   fi
-  echo "skills: $SKILL_HITS of 6 own names and $SKILL_DESC of 6 own descriptions on the page that lists them" | tee -a frames/summary.txt
+  echo "skills: $SKILL_HITS of 6 own names, $SKILL_DESC of 6 own descriptions (first 30 chars of the frontmatter line), $SKILL_TITLE of 6 own titles on the page that lists them" | tee -a frames/summary.txt
   if [ "$SKILL_HITS" != "6" ]; then
     err "[skills] only $SKILL_HITS of 6 own skills are on the page - a skill that is not listed is not a skill the app has"
   fi
   if [ "$SKILL_DESC" != "6" ]; then
-    err "[skills] only $SKILL_DESC of 6 own descriptions are on the page - a name with no description is a frontmatter that did not parse"
+    err "[skills] only $SKILL_DESC of 6 own descriptions are on the page - the description is the frontmatter line, and a skill listed without it is a frontmatter that did not parse"
   fi
+  # Titles are printed and never asserted: the page is not required to carry the body's heading, and a
+  # check that fails on something the page never shows is the broken probe this line replaces.
+  echo "skills: titles are counted and printed, not asserted - a page that lists name and description is a page that works" | tee -a frames/timing.txt
 fi
 
 # The skills probe leaves the app on the extensions page; the steps after this one start from the
