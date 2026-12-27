@@ -42,6 +42,11 @@ R_DUMP=0
 KEPT=0
 SHOT=0
 R_MISSING=0
+# Counters live here, above everything that touches them. FR_UNKNOWN was declared at the tally, 150
+# lines below the note_line calls that increment it, and this script runs with `set -u`: the first
+# finish_note line died on an unbound variable, took the run with it, and #146 stopped there with no
+# tally at all. A counter is declared before its first use, not before its last.
+FR_UNKNOWN=0
 NOEXPECT=0
 NOEXPECT_NAMES=""
 # The frames this flow is meant to produce. A missing one is named at the end, so a run that stops
@@ -1903,7 +1908,10 @@ if grep -q '^tap ' /tmp/chip.txt; then
     # used to be printed and stepped over, which reads as "the sheet did not open" when the truth is
     # "nothing was photographed".
     if [ -f frames/ui-chat-chip.xml ]; then
-      GROUPS=$(grep -oF -e 'سريع' -e 'متوازن' -e 'تفكير عميق' -e 'رؤية' -e 'كود' -e 'مجاني' -e 'أخرى' frames/ui-chat-chip.xml 2>/dev/null | sort -u | wc -l)
+      # `grep` exits 1 when the file has none of these words, and that is a real answer: the sheet
+      # did not open. Without the `|| true` the trap prints it as an unguarded failure on every run
+      # where the sheet stays shut, which reads as a broken step rather than as the finding it is.
+      GROUPS=$(grep -oF -e 'سريع' -e 'متوازن' -e 'تفكير عميق' -e 'رؤية' -e 'كود' -e 'مجاني' -e 'أخرى' frames/ui-chat-chip.xml 2>/dev/null | sort -u | wc -l || true)
       echo "probe[chat-chip]: group names on the screen after the tap: $GROUPS of 7"
       if [ "$GROUPS" -ge 2 ]; then
         echo "probe[chat-chip]: the model sheet opened"
@@ -2039,7 +2047,7 @@ note_line() {                 # note_line dump label
     # One line for the whole run, printed where the run is tallied, instead of the same sentence
     # four times over: the count of states that carried no finish_reason is the fact, and the reason
     # is the same for all of them.
-    FR_UNKNOWN=$((FR_UNKNOWN + 1))
+    FR_UNKNOWN=$(( ${FR_UNKNOWN:-0} + 1 ))
   fi
 }
 note_line frames/ui-reply.xml reply
@@ -2192,7 +2200,6 @@ CAP_VERIFIED=0; CAP_UNVERIFIED=0
 # The frames whose whole job is to photograph a screen this run already has. Named once, used by the
 # noop check and by the distinct-frame count, so the two cannot disagree about what a re-shoot is.
 REPEAT_OF="models-top models-tab2 reply-retry reply-hang-late reply-slow"
-FR_UNKNOWN=0
 for f in frames/v1-*.png; do
   [ -e "$f" ] || continue
   b=$(basename "$f" .png); b=${b#v1-}
