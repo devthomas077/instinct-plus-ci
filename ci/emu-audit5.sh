@@ -646,8 +646,9 @@ resolve_tap() {               # resolve_tap dump pattern...
   # clickable=false and every one of them works. A control (or something with a control above it) is a
   # target; a paragraph with no control above it is a description of one, and the empty screen is
   # neither. The two refusals are named as audit defects, and the screen is not on trial for them.
-  local under
-  under=$(python3 /tmp/g/bounds.py "$LAST_DUMP" --at $xy 2>/dev/null)
+  local under under_rc under_err
+  under_err=$(mktemp)
+  under=$(python3 /tmp/g/bounds.py "$LAST_DUMP" --at $xy 2>"$under_err"); under_rc=$?
   case "$under" in
     button*|container*) : ;;
     text*)
@@ -665,7 +666,10 @@ resolve_tap() {               # resolve_tap dump pattern...
       # never taken is not.
       AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
       TAP_UNCLASS=1
-      echo "defect[tap:$LAST_PATS]: audit - bounds.py could not classify the point $xy in $LAST_DUMP (answer='${under}'), so the tap was taken unclassified and the frame it reaches is unverified" >> frames/summary.txt
+      # An empty answer is not a finding until it says why it is empty: rc=2 is "the dump did not
+      # parse", rc=1 is "nothing there", and a python error is something else again. Run #123 printed
+      # "could not classify" four times with no way to tell which.
+      echo "defect[tap:$LAST_PATS]: audit - bounds.py could not classify the point $xy in $LAST_DUMP (answer='${under}' rc=${under_rc} dump_bytes=$(wc -c < "$LAST_DUMP" 2>/dev/null || echo 0) stderr='$(head -c 240 "$under_err" 2>/dev/null | tr '\n' ' ')'), so the tap was taken unclassified and the frame it reaches is unverified" >> frames/summary.txt
       echo "$xy"
       return 0 ;;
   esac
@@ -1221,7 +1225,12 @@ open_drawer() {
   tap_at $(cat /tmp/xy) "${label:-tap}"
   if ! wait_for "سجل المحادثات" before-drawer-open 20; then
     err "[drawer] the drawer did not open within 20s"
-    verdict drawer frames/ui-before-drawer.xml frames/ui-wait-drawer-open.xml ${LAST_TAP_XY:-0 0} "قائمة المحادثات" || true
+    # The verdict needs the pattern, and it was reaching it with none: the unquoted ${LAST_TAP_XY:-0 0}
+    # made the argument count depend on how many words the point happened to have, so the pattern was
+    # swallowed as the y coordinate and every drawer verdict read "'' is not in the dump" (run #123,
+    # four times). The point is unpacked first, so the pattern always lands in the same place.
+    set -- ${LAST_TAP_XY:-0 0}
+    verdict drawer frames/ui-before-drawer.xml frames/ui-wait-drawer-open.xml "${1:-0}" "${2:-0}" "قائمة المحادثات" || true
     return 1
   fi
   return 0
