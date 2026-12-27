@@ -440,10 +440,23 @@ jobs:
           # byte every two seconds. The bounds are shortened inside the test (2s and 5s) so a run
           # does not sit for minutes; the real values are 12_000ms for the first token and 300s for
           # the total cap, and what is measured here is that each one cuts, not how big it is.
-          mkdir -p relay1/ai/src/test/java/me/rerere/ai/util
-          cp ci/FirstTokenBoundTest.kt relay1/ai/src/test/java/me/rerere/ai/util/FirstTokenBoundTest.kt
+          # Each command before gradle says what it is and fails with its own message. Run 52152946721
+          # reached this step, died before gradle wrote /tmp/bound-test.log, and the trap could only
+          # say "line 1" - because LINENO in an EXIT trap is the trap's own line, not the command's.
+          # A checkpoint per command is what actually names the failure.
+          echo "bound-step: mkdir"
+          mkdir -p relay1/ai/src/test/java/me/rerere/ai/util || { echo "::error::bound-step: could not create the test directory under relay1/ai - the vendored tree is not there"; ls -d relay1 relay1/ai 2>&1 | head -5; exit 1; }
+          echo "bound-step: copy the test"
+          if [ ! -f ci/FirstTokenBoundTest.kt ]; then
+            echo "::error::bound-step: ci/FirstTokenBoundTest.kt is not in the checkout, so there is no test to run"
+            ls ci 2>&1 | head -20
+            exit 1
+          fi
+          cp ci/FirstTokenBoundTest.kt relay1/ai/src/test/java/me/rerere/ai/util/FirstTokenBoundTest.kt || { echo "::error::bound-step: the copy failed"; exit 1; }
           wc -c relay1/ai/src/test/java/me/rerere/ai/util/FirstTokenBoundTest.kt
-          cd relay1
+          echo "bound-step: entering relay1"
+          cd relay1 || { echo "::error::bound-step: relay1 is not a directory"; exit 1; }
+          echo "bound-step: running gradle :ai:testDebugUnitTest"
           if ! ./gradlew ":ai:testDebugUnitTest" --tests 'me.rerere.ai.util.FirstTokenBoundTest' --console=plain --no-daemon > /tmp/bound-test.log 2>&1; then
             echo "::error::the bound test failed"
             tail -60 /tmp/bound-test.log
