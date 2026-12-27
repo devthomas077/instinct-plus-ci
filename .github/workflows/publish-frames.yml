@@ -168,6 +168,10 @@ jobs:
           DENIED_STEMS = {"deadlink", "ui-deadlink"}
 
           # A room link path, a long hex run (token or digest), a long base64 run, or a key.
+          # Anything 24 characters or longer in a trace is replaced by <elided> before it is kept:
+          # digests, addresses, tokens and base64 payloads all look the same in a log line, and a trace
+          # is worth reading for its stack, not for its strings.
+          LONG_TOKEN = re.compile(r"[A-Za-z0-9+/_\-]{24,}")
           SECRETS = [
               ("room link", re.compile(r"/r/[A-Za-z0-9_\-]{8,}")),
               ("long hex", re.compile(r"\b[0-9a-fA-F]{32,}\b")),
@@ -184,10 +188,21 @@ jobs:
                   blocked.append((rel, "the chat screen is never published"))
                   p.unlink()
                   continue
-              if suffix not in ALLOWED_SUFFIX or stem not in ALLOWED_STEMS:
+              # anr-<state>.txt: the trace the audit captured when a screen did not change. It is not a
+              # screen, so it is allowed by prefix instead of by name - and it is elided before the
+              # secret scan runs, not after and not instead of it. A trace carries whatever the device
+              # logged, so the guard still applies to the file; the elision is what lets a file whose
+              # only long strings are timestamps and addresses be read at all.
+              is_anr = stem.startswith("anr-") and suffix == ".txt"
+              if suffix not in ALLOWED_SUFFIX or (stem not in ALLOWED_STEMS and not is_anr):
                   blocked.append((rel, "not a screen on the allowed list"))
                   p.unlink()
                   continue
+              if is_anr:
+                  raw = p.read_text(encoding="utf-8", errors="ignore")
+                  elided = LONG_TOKEN.sub("<elided>", raw)
+                  p.write_text(elided, encoding="utf-8")
+                  print(f"guard: elided {len(LONG_TOKEN.findall(raw))} long token(s) in {rel}")
               if suffix in {".xml", ".txt"}:
                   txt = p.read_text(encoding="utf-8", errors="ignore")
                   hit = next((name for name, rx in SECRETS if rx.search(txt)), None)
