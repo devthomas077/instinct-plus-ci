@@ -1581,7 +1581,10 @@ visit() {                     # visit name tap-desc [marker]
     err "[reach] '$want' is not in $ddump - nothing to tap for $name"
     return 1
   fi
-  # The point this destination resolved to, and the rule that produced it, written before the tap:
+  # The label is the one the apk in front carries: run 52157912593 was built with patch-label.py, its
+# drawer-dump said البحث في الرسائل, and this pattern still said البحث في الدردشات - so chat-search was
+# the one destination the run never attempted. The apk was rebuilt, so the pattern follows it.
+# The point this destination resolved to, and the rule that produced it, written before the tap:
   # a destination aimed at the drawer button's own point is visible in the log instead of looking
   # like a screen that would not move.
   echo "reach[$name]: aimed at '$want' -> point $(cat /tmp/xy) $(sed -n 's/^rule=\([^ ]*\).*/rule=\1/p' /tmp/xy-info 2>/dev/null | head -1)" | tee -a frames/timing.txt
@@ -1650,9 +1653,9 @@ visit assistant-settings "إعدادات المساعد" "البحث عن الم
 # report cannot tell a finding about the app from a finding about the sequence it was reached in.
 VISIT_ORDER="${AUDIT_ORDER:-forward}"
 if [ "$VISIT_ORDER" = "reverse" ]; then
-  VISITS="sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء|chat-search:البحث في الدردشات:|stats:الإحصائيات:الخريطة الحرارية للدردشة|favorite:المفضلة:لا توجد مفضلات بعد"
+  VISITS="sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء|chat-search:البحث في الرسائل:|stats:الإحصائيات:الخريطة الحرارية للدردشة|favorite:المفضلة:لا توجد مفضلات بعد"
 else
-  VISITS="favorite:المفضلة:لا توجد مفضلات بعد|stats:الإحصائيات:الخريطة الحرارية للدردشة|chat-search:البحث في الدردشات:|sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء"
+  VISITS="favorite:المفضلة:لا توجد مفضلات بعد|stats:الإحصائيات:الخريطة الحرارية للدردشة|chat-search:البحث في الرسائل:|sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء"
 fi
 echo "order: the four drawer destinations run $VISIT_ORDER: $VISITS" | tee -a frames/summary.txt
 # A while-read loop over a here-string shares its stdin with everything it runs, and `adb` reads
