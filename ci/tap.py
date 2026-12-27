@@ -1,4 +1,4 @@
-import os, re, sys
+import math, os, re, sys
 import xml.etree.ElementTree as ET
 
 path, pats = sys.argv[1], [p for p in sys.argv[2:] if p]
@@ -26,6 +26,15 @@ try:
     H = int(os.environ.get("TAP_H", "0") or 0)
 except ValueError:
     W = H = 0
+
+# The point the caller aimed at, from the picture it was looking at. Absent on an old call site,
+# which then keeps the old first-in-the-tree behaviour.
+try:
+    REQ_X = int(os.environ.get("TAP_X", "0") or 0)
+    REQ_Y = int(os.environ.get("TAP_Y", "0") or 0)
+except ValueError:
+    REQ_X = REQ_Y = 0
+HAVE_REQ = ("TAP_X" in os.environ and "TAP_Y" in os.environ)
 for n in tree.iter("node"):
     t = (n.get("text") or "").strip()
     d = (n.get("content-desc") or "").strip()
@@ -89,20 +98,52 @@ def identify(pat, how, t, d, r, clk, c, hits, x, y):
     except Exception:
         pass
 
+# The point in the picture is the truth. Run #118 aimed at (190,56), matched the first node in
+# document order that contained the word, and landed 559 px away; the order of the tree has nothing
+# to do with what the reader was looking at. So a candidate is judged by where it is, not by where
+# it sits in the dump:
+#   1. a candidate whose bounds contain the requested point is the target, and the deepest one
+#      (smallest area) wins, because that is the element drawn on top of the others;
+#   2. failing that, the nearest candidate within 40 px, and the log says the tap is approximate;
+#   3. anything further is a different element: the tap is refused and the identity is written.
+AREA = lambda r: (r[2] - r[0]) * (r[3] - r[1])
+
+def choose(cands, how, pat):
+    if not HAVE_REQ:
+        t, d, r, clk, c = cands[0]
+        x, y = answer(r, clk, c)
+        identify(pat, how, t, d, r, clk, c, len(cands), x, y)
+        print("%d %d" % (x, y)); sys.exit(0)
+    inside = [q for q in cands if q[2][0] <= REQ_X <= q[2][2] and q[2][1] <= REQ_Y <= q[2][3]]
+    if inside:
+        inside.sort(key=lambda q: AREA(q[2]))
+        t, d, r, clk, c = inside[0]
+        x, y = answer(r, clk, c)
+        identify(pat, how + "+holds_point", t, d, r, clk, c, len(cands), x, y)
+        print("%d %d" % (x, y)); sys.exit(0)
+    scored = sorted(((math.hypot(q[4][0] - REQ_X, q[4][1] - REQ_Y), q) for q in cands),
+                    key=lambda p: p[0])
+    dist, q = scored[0]
+    t, d, r, clk, c = q
+    if dist <= 40:
+        x, y = answer(r, clk, c)
+        sys.stderr.write("approx: the nearest %r was %.0fpx from the requested point, inside the 40px "
+                         "reach - tapping it\n" % (pat, dist))
+        identify(pat, how + "+nearest40", t, d, r, clk, c, len(cands), x, y)
+        print("%d %d" % (x, y)); sys.exit(0)
+    identify(pat, how + "+too_far", t, d, r, clk, c, len(cands), c[0], c[1])
+    sys.stderr.write("refused: the nearest %r is %.0fpx from the requested point (the limit is 40), "
+                     "so it is a different element\n" % (pat, dist))
+    sys.exit(1)
+
 for pat in pats:
     low = pat.lower()
     exact = [(t, d, r, clk, c) for t, d, r, clk, c in nodes
              if low == t.lower() or low == d.lower()]
     if exact:
-        t, d, r, clk, c = exact[0]
-        x, y = answer(r, clk, c)
-        identify(pat, "exact", t, d, r, clk, c, len(exact), x, y)
-        print("%d %d" % (x, y)); sys.exit(0)
+        choose(exact, "exact", pat)
     loose = [(t, d, r, clk, c) for t, d, r, clk, c in nodes
              if low in t.lower() or low in d.lower()]
     if loose:
-        t, d, r, clk, c = loose[0]
-        x, y = answer(r, clk, c)
-        identify(pat, "contains", t, d, r, clk, c, len(loose), x, y)
-        print("%d %d" % (x, y)); sys.exit(0)
+        choose(loose, "contains", pat)
 sys.exit(1)

@@ -717,7 +717,7 @@ tap_at() {                    # tap_at X Y label
   # is now. Run #88 aimed at the input box and hit "إعدادات المساعد" on a screen that had moved on.
   if [ -n "$LAST_PATS" ]; then
     fresh_dump "before-$STEP_N" >/dev/null 2>&1 || true
-    if python3 /tmp/g/tap.py "frames/ui-before-$STEP_N.xml" $LAST_PATS > /tmp/xy-now 2>/dev/null; then
+    if TAP_X="$x" TAP_Y="$y" python3 /tmp/g/tap.py "frames/ui-before-$STEP_N.xml" $LAST_PATS > /tmp/xy-now 2>/dev/null; then
       local nx ny d2
       nx=$(cut -d' ' -f1 /tmp/xy-now); ny=$(cut -d' ' -f2 /tmp/xy-now)
       # What answered, not only where it answered. A refusal that prints two points and no identity
@@ -725,15 +725,21 @@ tap_at() {                    # tap_at X Y label
       # target had scrolled or a different node had matched. tap.py writes the rule, the node's own
       # words and its bounds beside the point for exactly this line.
       MATCH_NOW=$(head -c 400 /tmp/xy-info 2>/dev/null || true)
-      # A re-resolve may correct a stale point; it may not replace the target. A move of more than
-      # 80 px means the screen in front is not the screen this tap was aimed at, and pressing the new
-      # point would press something nobody asked for - which is what run #107 did without a word.
+      RULE_NOW=$(sed -n 's/^rule=\([^ ]*\).*/\1/p' /tmp/xy-info 2>/dev/null | head -1)
+      # The point in the picture is the truth: a node that CONTAINS it is the target even when its
+      # centre is far away, because a full-width row's centre is not where the reader pressed. A node
+      # that only comes NEAR is accepted at 40 px and tap.py says so; anything further is a different
+      # element, not a moved one, and pressing it would press something nobody asked for.
+      local limit=1600
+      case "$RULE_NOW" in
+        *holds_point*) limit=999999999 ;;
+      esac
       if [ -n "$nx" ] && [ -n "$ny" ]; then
         d2=$(( (nx - x) * (nx - x) + (ny - y) * (ny - y) ))
-        if [ "$d2" -gt 6400 ]; then
+        if [ "$d2" -gt "$limit" ]; then
           # The numbers are the message. "the point moved" without them reads as another mystery
           # failure, and a failure nobody can name gets re-run instead of fixed.
-          err "[tap] $label: requested=($x,$y) resolved=($nx,$ny) distance=$(awk -v a="$d2" 'BEGIN{printf "%.0f", sqrt(a)}')px - the target moved or is not on this screen any more, so this tap was not taken; what answered: ${MATCH_NOW:-<tap.py wrote no identity>}"
+          err "[tap] $label: requested=($x,$y) resolved=($nx,$ny) distance=$(awk -v a="$d2" 'BEGIN{printf "%.0f", sqrt(a)}')px rule=${RULE_NOW:-none} - the target moved or is not on this screen any more, so this tap was not taken; what answered: ${MATCH_NOW:-<tap.py wrote no identity>}"
           TAP_REFUSED=$((TAP_REFUSED + 1)); LAST_TAP_REFUSED=1
           return 1
         fi
@@ -1361,20 +1367,34 @@ if grep -q '^tap ' /tmp/chip.txt; then
   BEFORE=$(md5sum frames/ui-chat.xml | cut -d' ' -f1)
   T0=$(adbq shell date +%s%3N | tr -d '\r')
   echo "probe[chat-chip]: tapping the model button at $CHIP_XY"
-  tap_at $CHIP_XY "chat chip"
-  probe_settle chat-chip "$T0"
-  AFTER=$(md5sum frames/ui-chat-chip.xml 2>/dev/null | cut -d' ' -f1)
-  if [ "$BEFORE" = "$AFTER" ]; then
-    err "[chat-chip] the screen after the tap is byte-identical to the chat screen before it"
+  # The chip has a name of its own, and the re-resolve has to ask for that name. It used to inherit
+  # whatever pattern the previous step left behind ("قائمة", the drawer), match the drawer button,
+  # and refuse the tap at 549 px (run 52042451724). A stale question is not a safety check.
+  LAST_PATS='موديل الدردشة'
+  if tap_at $CHIP_XY "chat chip"; then
+    probe_settle chat-chip "$T0"
+    AFTER=$(md5sum frames/ui-chat-chip.xml 2>/dev/null | cut -d' ' -f1)
+    if [ "$BEFORE" = "$AFTER" ]; then
+      err "[chat-chip] the screen after the tap is byte-identical to the chat screen before it"
+    else
+      echo "probe[chat-chip]: the screen changed: md5 $BEFORE -> $AFTER"
+    fi
+    # Guarded: with no dump there is nothing to count, and `grep` on a missing file is an error that
+    # used to be printed and stepped over, which reads as "the sheet did not open" when the truth is
+    # "nothing was photographed".
+    if [ -f frames/ui-chat-chip.xml ]; then
+      GROUPS=$(grep -oF -e 'سريع' -e 'متوازن' -e 'تفكير عميق' -e 'رؤية' -e 'كود' -e 'مجاني' -e 'أخرى' frames/ui-chat-chip.xml 2>/dev/null | sort -u | wc -l)
+      echo "probe[chat-chip]: group names on the screen after the tap: $GROUPS of 7"
+      if [ "$GROUPS" -ge 2 ]; then
+        echo "probe[chat-chip]: the model sheet opened"
+      else
+        err "[chat-chip] the model sheet did not open: $GROUPS of 7 group names on the screen"
+      fi
+    else
+      err "[chat-chip] no dump after the tap, so the group names were not counted at all"
+    fi
   else
-    echo "probe[chat-chip]: the screen changed: md5 $BEFORE -> $AFTER"
-  fi
-  GROUPS=$(grep -oF -e 'سريع' -e 'متوازن' -e 'تفكير عميق' -e 'رؤية' -e 'كود' -e 'مجاني' -e 'أخرى' frames/ui-chat-chip.xml 2>/dev/null | sort -u | wc -l)
-  echo "probe[chat-chip]: group names on the screen after the tap: $GROUPS of 7"
-  if [ "$GROUPS" -ge 2 ]; then
-    echo "probe[chat-chip]: the model sheet opened"
-  else
-    err "[chat-chip] the model sheet did not open: $GROUPS of 7 group names on the screen"
+    echo "probe[chat-chip]: the tap was refused, so the model sheet was not opened and the group names were not counted"
   fi
 fi
 adbq shell input keyevent 4; sleep 2
