@@ -654,7 +654,12 @@ resolve_tap() {               # resolve_tap dump pattern...
   # neither. The two refusals are named as audit defects, and the screen is not on trial for them.
   local under under_rc under_err
   under_err=$(mktemp)
-  under=$(python3 /tmp/g/bounds.py "$LAST_DUMP" --at $xy 2>"$under_err"); under_rc=$?
+  # Split with cut, not with word splitting: the drawer loop runs under IFS=$'\n' so that a label with
+  # a space stays one label, and inside that loop "$xy" is ONE argument - "284 56" - which bounds.py
+  # cannot read as two numbers. Run 52062695316 printed exactly that: ValueError: invalid literal for
+  # int() with base 10: '284 56'. A split that depends on IFS is a split that breaks somewhere else.
+  PX=$(printf '%s' "$xy" | cut -d' ' -f1); PY=$(printf '%s' "$xy" | cut -d' ' -f2)
+  under=$(python3 /tmp/g/bounds.py "$LAST_DUMP" --at "$PX" "$PY" 2>"$under_err"); under_rc=$?
   case "$under" in
     button*|container*) : ;;
     text*)
@@ -1272,8 +1277,12 @@ open_drawer() {
     # made the argument count depend on how many words the point happened to have, so the pattern was
     # swallowed as the y coordinate and every drawer verdict read "'' is not in the dump" (run #123,
     # four times). The point is unpacked first, so the pattern always lands in the same place.
-    set -- ${LAST_TAP_XY:-0 0}
-    verdict drawer frames/ui-before-drawer.xml frames/ui-wait-drawer-open.xml "${1:-0}" "${2:-0}" "قائمة المحادثات" || true
+    # Same reason as above: under IFS=$'\n' the unquoted expansion is one argument, so $2 was empty,
+    # $ty became 0, and every drawer verdict read "the tap at 284 56 0 is outside bounds" - a defect
+    # about the audit, printed four times, while the tap itself was fine.
+    VTX=$(printf '%s' "${LAST_TAP_XY:-0 0}" | cut -d' ' -f1)
+    VTY=$(printf '%s' "${LAST_TAP_XY:-0 0}" | cut -d' ' -f2)
+    verdict drawer frames/ui-before-drawer.xml frames/ui-wait-drawer-open.xml "${VTX:-0}" "${VTY:-0}" "قائمة المحادثات" || true
     return 1
   fi
   return 0
@@ -1357,13 +1366,14 @@ echo "order: the four drawer destinations run $VISIT_ORDER: $VISITS" | tee -a fr
 # stdin: run #104's loop ran one destination and then ended with no error at all. A for loop reads
 # no stdin, so nothing inside it can end it early. The split is on newlines only, because the
 # labels carry spaces ("sort-order:ترتيب المحادثات") and a plain word split would cut them in two.
-_IFS_SAVE=$IFS
-IFS=$'\n'
-for pair in $(printf '%s' "$VISITS" | tr '|' '\n'); do
+# The newline IFS belongs to the split and to nothing else. Setting it around the whole loop made every
+# unquoted expansion inside it a single word: "$xy" reached bounds.py as "284 56" (ValueError: invalid
+# literal for int()), and ${LAST_TAP_XY} reached the drawer verdict as "284 56 0". The subshell keeps
+# the split and gives the loop body its normal IFS back.
+for pair in $(IFS=$'\n'; printf '%s' "$VISITS" | tr '|' '\n'); do
   [ -n "$pair" ] || continue
   visit "${pair%%:*}" "${pair#*:}" || true
 done
-IFS=$_IFS_SAVE
 echo "reach: learn mode NOT REACHED=$NOT_REACHED of 4 destinations (assistant-settings is proved by its own marker)" | tee -a frames/summary.txt
 # A destination nobody attempted is not a destination that was reached. The two counters above only
 # count a destination the flow tried and lost; a screen the flow never got to the start of leaves no
