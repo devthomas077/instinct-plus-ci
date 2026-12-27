@@ -1,0 +1,216 @@
+run_started=2026-12-27T05:54:23Z
+frame[open]: png=15294 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=05:55:44Z
+frame[drawer]: png=29977 dump=17835 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=05:55:59Z
+frame[settings]: png=38713 dump=15984 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=05:56:13Z
+frame[settings-bottom]: png=46174 dump=19019 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=05:56:21Z
+frame[prefs]: png=46174 dump=19019 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=05:56:31Z
+not_attempted[prefs]: the tap before this frame was refused, so the identical tree is the expected result and is neither a pass nor a failure
+anr[prefs]: no block for me.rerere.rikkahub in the trace (5802 lines)
+anr[prefs]: unverified - the trace on this device carries no block for me.rerere.rikkahub, so the stack is not known; only the frozen screen is a finding
+freeze[prefs]: png_md5=2da418d3 dump_md5=d93a3bfa dump_md5_before=880fb393
+freeze[prefs]: the last 20 logcat lines at this moment:
+  logcat: 12-27 05:56:33.278 3715 7742 I ProvidersCache: Provider returned no roots. Possibly naughty: <elided 36>
+  logcat: 12-27 05:56:34.733 1670 2177 W A : Batch timed out; batchId=1 taskId=-1000006
+  logcat: 12-27 05:56:34.900 0 0 I logd : logdr: UID=2000 GID=2000 PID=7753 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+  logcat: 12-27 05:56:34.737 484 1577 W JobScheduler: Job didn't exist in JobStore: 5634dc7 #u0a119/-1000006 <elided 99>
+  logcat: 12-27 05:56:34.809 1670 6972 D t : Starting download: <elided 99>
+  logcat: 12-27 05:56:34.810 1670 6972 V t : Is http uri, downloading (uri: <elided 100>
+  logcat: 12-27 05:56:34.814 1670 2098 D t : Starting download: <elided 99>
+  logcat: 12-27 05:56:34.814 1670 2098 V t : Is http uri, downloading (uri: <elided 100>
+  logcat: 12-27 05:56:34.825 1670 2177 I A : NGA Sync: MDD Task: <elided 26> done.
+  logcat: 12-27 05:56:34.825 1670 2177 I A : NGA Sync: isNgaSyncEnabled: false; <elided 25> false; requiresMddAssets: false
+  logcat: 12-27 05:56:34.825 1670 2173 I A : Refresh account policy.
+  logcat: 12-27 05:56:34.832 1670 2187 W SearchServiceCore: Abort, client detached.
+  logcat: 12-27 05:56:34.832 1670 2187 W SearchServiceCore: Abort, client detached.
+  logcat: 12-27 05:56:34.834 1670 6972 E MDD : <elided 24> Can't find file group for uri: <elided 113>
+  logcat: 12-27 05:56:34.835 1670 1670 I BgTaskExecutorImpl: Starting EXCLUSIVE background task <elided 33>
+  logcat: 12-27 05:56:34.842 1670 2098 E MDD : <elided 24> Can't find file group for uri: <elided 113>
+  logcat: 12-27 05:56:34.844 1670 6970 D t : Starting download: <elided 83>
+  logcat: 12-27 05:56:34.844 1670 6970 V t : Is http uri, downloading (uri: <elided 84>
+  logcat: 12-27 05:56:34.851 1670 2098 D t : Starting download: <elided 83>
+  logcat: 12-27 05:56:34.851 1670 2098 V t : Is http uri, downloading (uri: <elided 84>
+frame[theme]: png=41037 dump=12815 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=05:56:48Z
+ok[frames/ui-theme.xml]: theme is the appearance page shows 'الألوان الديناميكية'
+frame[models]: png=30089 dump=17835 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=05:57:01Z
+frame[models-bottom]: png=30019 dump=17835 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=05:57:08Z
+noop[models-bottom]: the tree is byte-identical to models - the tap or the scroll before it changed nothing in it, so this is not a new screen
+frame[provider]: png=30065 dump=17835 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=05:57:42Z
+noop[provider]: the tree is byte-identical to models-bottom - the tap or the scroll before it changed nothing in it, so this is not a new screen
+frame[dark]: png=15360 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=05:58:00Z
+order: the four drawer destinations run forward: favorite:المفضلة|stats:الإحصائيات|chat-search:البحث في الدردشات|sort-order:ترتيب المحادثات
+defect[tap:قائمة المحادثات]: audit - bounds.py could not classify the point 284 56 in frames/ui-before-drawer.xml (answer='' rc=1 dump_bytes=14486 stderr='Traceback (most recent call last):   File "/tmp/g/bounds.py", line 45, in <module>     px, py = int(sys.argv[idx + 1]), int(sys.argv[idx + 2])              ~~~^^^^^^^^^^^^^^^^^^^ ValueError: invalid literal for int() with base 10: '284 56' '), so the tap was taken unclassified and the frame it reaches is unverified
+defect[drawer]: audit - the tap at 284 56 0 is outside bounds=[272 44 296 68], so it never landed on the element
+defect[tap:قائمة المحادثات]: audit - bounds.py could not classify the point 284 56 in frames/ui-before-drawer.xml (answer='' rc=1 dump_bytes=14486 stderr='Traceback (most recent call last):   File "/tmp/g/bounds.py", line 45, in <module>     px, py = int(sys.argv[idx + 1]), int(sys.argv[idx + 2])              ~~~^^^^^^^^^^^^^^^^^^^ ValueError: invalid literal for int() with base 10: '284 56' '), so the tap was taken unclassified and the frame it reaches is unverified
+defect[drawer]: audit - the tap at 284 56 0 is outside bounds=[272 44 296 68], so it never landed on the element
+defect[tap:قائمة المحادثات]: audit - bounds.py could not classify the point 284 56 in frames/ui-before-drawer.xml (answer='' rc=1 dump_bytes=14486 stderr='Traceback (most recent call last):   File "/tmp/g/bounds.py", line 45, in <module>     px, py = int(sys.argv[idx + 1]), int(sys.argv[idx + 2])              ~~~^^^^^^^^^^^^^^^^^^^ ValueError: invalid literal for int() with base 10: '284 56' '), so the tap was taken unclassified and the frame it reaches is unverified
+defect[drawer]: audit - the tap at 284 56 0 is outside bounds=[272 44 296 68], so it never landed on the element
+defect[tap:قائمة المحادثات]: audit - bounds.py could not classify the point 284 56 in frames/ui-before-drawer.xml (answer='' rc=1 dump_bytes=14486 stderr='Traceback (most recent call last):   File "/tmp/g/bounds.py", line 45, in <module>     px, py = int(sys.argv[idx + 1]), int(sys.argv[idx + 2])              ~~~^^^^^^^^^^^^^^^^^^^ ValueError: invalid literal for int() with base 10: '284 56' '), so the tap was taken unclassified and the frame it reaches is unverified
+defect[drawer]: audit - the tap at 284 56 0 is outside bounds=[272 44 296 68], so it never landed on the element
+reach: learn mode NOT REACHED=0 of 4 destinations (assistant-settings is proved by its own marker)
+attempted=1 of 6 destinations, unattempted=5: assistant-settings favorite stats chat-search sort-order
+tap_refused=7 tap_missing=0 not_attempted=1
+unclassified[13]: chat chip at 251 604 - taken, photographed, and not counted as a verified frame
+frame[chat-chip]: png=19458 dump=11780 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=06:03:53Z
+ok[frames/ui-reply-typed.xml]: reply typed shows 'MODE1'
+frame[reply]: png=27430 dump=27190 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=06:04:22Z
+ok[frames/ui-reply.xml]: reply bubble is on the screen shows 'أهلًا'
+ok[frames/ui-reply-error-typed.xml]: reply-error typed shows 'MODE2'
+frame[reply-error]: png=38866 dump=38910 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=06:04:47Z
+ok[frames/ui-reply-error.xml]: reply-error shows the cut-off line shows 'الرد اتقطع'
+ok[frames/ui-reply-tool-typed.xml]: reply-tool typed shows 'MODE3'
+frame[reply-tool]: png=39056 dump=44364 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=06:05:12Z
+finish_note[reply]: count=0 last=none
+finish_note[reply-error]: count=1 last=الرد اتقطع [error]
+finish_note[reply-tool]: count=1 last=الرد اتقطع [error]
+ok[frames/ui-reply-tool.xml]: reply-tool bubble is on the screen shows 'أهلًا'
+ok[frames/ui-reply-slow-typed.xml]: reply-slow typed shows 'MODE5'
+frame_dump_mismatch[reply-wait]: the dump was 37920 bytes and the screen was 44698 bytes a moment after the picture - the picture and the dump describe different moments
+frame[reply-wait]: png=37764 dump=37920 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=06:05:36Z
+timing[slow]: 16520 ms
+frame[reply-slow]: png=37764 dump=44698 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=06:05:45Z
+anr[reply-slow]: no block for me.rerere.rikkahub in the trace (3108 lines)
+anr[reply-slow]: unverified - the trace on this device carries no block for me.rerere.rikkahub, so the stack is not known; only the frozen screen is a finding
+freeze[reply-slow]: png_md5=d5fa4966 dump_md5=656f8859 dump_md5_before=b6dc3218
+freeze[reply-slow]: the last 20 logcat lines at this moment:
+  logcat: 12-27 06:05:45.653 14024 14024 W oid.apps.photos: Accessing hidden method <elided 97> (max-target-o, reflection, denied)
+  logcat: 12-27 06:05:45.656 14024 14024 D <elided 28> Compat change id reported: 183155436; UID 10144; state: ENABLED
+  logcat: 12-27 06:05:45.689 14024 14044 D <elided 28> Compat change id reported: 194532703; UID 10144; state: ENABLED
+  logcat: 12-27 06:05:45.700 484 861 D ConnectivityService: requestNetwork for uid/pid:10144/14024 activeRequest: null callbackRequest: 161 [NetworkRequest [ REQUEST id=162, [ Capabilities: <elided 47> Uid: 10144 RequestorUid: 10144 RequestorPkg: <elided 30> UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+  logcat: 12-27 06:05:45.701 484 700 D ConnectivityService: NetReassign [162 : null → 100] [c 0] [a 0] [i 0]
+  logcat: 12-27 06:05:45.701 484 693 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=162, [ Capabilities: <elided 47> Uid: 10144 RequestorUid: 10144 RequestorPkg: <elided 30> UnderlyingNetworks: Null] ]
+  logcat: 12-27 06:05:45.701 484 693 D <elided 28> got request NetworkRequest [ REQUEST id=162, [ Capabilities: <elided 47> Uid: 10144 RequestorUid: 10144 RequestorPkg: <elided 30> UnderlyingNetworks: Null] ]
+  logcat: 12-27 06:05:45.702 484 693 D <elided 26> got request NetworkRequest [ REQUEST id=162, [ Capabilities: <elided 47> Uid: 10144 RequestorUid: 10144 RequestorPkg: <elided 30> UnderlyingNetworks: Null] ]
+  logcat: 12-27 06:05:45.702 484 693 D <elided 32> got request NetworkRequest [ REQUEST id=162, [ Capabilities: <elided 47> Uid: 10144 RequestorUid: 10144 RequestorPkg: <elided 30> UnderlyingNetworks: Null] ]
+  logcat: 12-27 06:05:45.712 14024 14044 D <elided 28> Compat change id reported: 210923482; UID 10144; state: ENABLED
+  logcat: 12-27 06:05:45.714 484 1933 D <elided 28> Compat change id reported: 194532703; UID 10144; state: ENABLED
+  logcat: 12-27 06:05:45.735 484 861 W JobScheduler: Job didn't exist in JobStore: 7ce9d56 #u0a144/1034 <elided 111>
+  logcat: 12-27 06:05:45.742 484 1933 D <elided 28> Compat change id reported: 161145287; UID 10144; state: DISABLED
+  logcat: 12-27 06:05:45.746 484 861 W <elided 24> No permission grants found for <elided 30>
+  logcat: 12-27 06:05:45.746 484 861 W <elided 24> No permission grants found for <elided 30>
+  logcat: 12-27 06:05:45.758 484 1933 W <elided 24> No permission grants found for <elided 30>
+  logcat: 12-27 06:05:45.758 484 1933 W <elided 24> No permission grants found for <elided 30>
+  logcat: 12-27 06:05:45.765 484 1933 W <elided 24> No permission grants found for <elided 30>
+  logcat: 12-27 06:05:45.765 484 861 W <elided 24> No permission grants found for <elided 30>
+  logcat: 12-27 06:05:48.421 0 0 I logd : logdr: UID=2000 GID=2000 PID=14067 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+ok[frames/ui-reply-hang-typed.xml]: reply-hang typed shows 'MODE4'
+expected note: الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+frame[reply-retry]: png=36534 dump=42539 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=06:06:24Z
+hang note seen: الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+timing[hang]: 26215 ms
+frame[reply-hang-late]: png=36753 dump=42539 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=06:08:29Z
+noop[reply-hang-late]: the tree is byte-identical to reply-retry - the tap or the scroll before it changed nothing in it, so this is not a new screen
+hang late: the note is still on the screen after two minutes
+frame[reply-hang]: png=36753 dump=42539 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=06:08:35Z
+stable: [reply-hang] says the same thing as the frame before it
+finish_note[reply-hang]: count=0 last=none
+normal: finish note=no (on screen=0, on this reply=0)
+error: finish note=yes (on screen=1, on this reply=1)
+tool: finish note=no (on screen=1, on this reply=0)
+note::tool: 1 note(s) on screen belong to an earlier message, not this frame
+reply-notes-check: exit=0 (0 = the rule holds on all three frames)
+noop_pair[dark]: its dump is byte-identical to before-drawer-open - the same screen under two names
+noop_pair[models]: its dump is byte-identical to chat-drawer - the same screen under two names
+noop_pair[models-bottom]: its dump is byte-identical to chat-drawer - the same screen under two names
+noop_pair[open]: its dump is byte-identical to before-drawer-open - the same screen under two names
+noop_pair[provider]: its dump is byte-identical to chat-drawer - the same screen under two names
+noop_pair[reply-hang-late]: its dump is byte-identical to reply-hang - the same screen under two names
+noop_pair[reply-retry]: its dump is byte-identical to reply-hang - the same screen under two names
+noop_pair[settings-bottom]: its dump is byte-identical to prefs - the same screen under two names
+FATAL EXCEPTION=0
+duplicate_png: frames/v1-reply-hang-late.png = frames/v1-reply-hang.png frames/v1-before-drawer-open.png = frames/v1-chat-drawer.png frames/v1-prefs.png = frames/v1-settings-bottom.png frames/v1-reply-slow.png = frames/v1-reply-wait.png 
+frames_visible_to_parser=27 captured=21 captured_in_expected=20 captured_not_expected=1 distinct_dumps=23 noop=11 frames_distinct=17 captured_verified=20 captured_verified_distinct=17 captured_unverified=0
+dumps_with_content=103 dumps_zero=0
+missing_frames=models-top,models-tab,advanced-tab,models-tab2,models-add,models-add-refresh,assistant-settings
+rejected=package_mismatch:0,zero_byte:0,png_header:0,dump_empty:0,dump_missing:0,noop:11,frame_dump_mismatch:1
+frames_kept_at_marker=2 frames_shot_here=19 captured_unasserted=6 states_expect_skipped=1
+unclassified=1: chat chip
+ok=9 frames carry an explicit ok check
+app_defects=0 audit_defects=8 states_not_reached=0
+frames=21 distinct_png=17 distinct_dumps=23 errors=39
+
+publish: kept=48 blocked=85 out_of=133
+publish: blocked activity.txt: not a screen on the allowed list
+publish: blocked device.txt: not a screen on the allowed list
+publish: blocked package.txt: not a screen on the allowed list
+publish: blocked ui-after-1.xml: not a screen on the allowed list
+publish: blocked ui-after-13.xml: not a screen on the allowed list
+publish: blocked ui-after-14.xml: not a screen on the allowed list
+publish: blocked ui-after-15.xml: not a screen on the allowed list
+publish: blocked ui-after-16.xml: not a screen on the allowed list
+publish: blocked ui-after-17.xml: not a screen on the allowed list
+publish: blocked ui-after-18.xml: not a screen on the allowed list
+publish: blocked ui-after-19.xml: not a screen on the allowed list
+publish: blocked ui-after-2.xml: not a screen on the allowed list
+publish: blocked ui-after-20.xml: not a screen on the allowed list
+publish: blocked ui-after-21.xml: not a screen on the allowed list
+publish: blocked ui-after-22.xml: not a screen on the allowed list
+publish: blocked ui-after-23.xml: not a screen on the allowed list
+publish: blocked ui-after-4.xml: not a screen on the allowed list
+publish: blocked ui-after-5.xml: not a screen on the allowed list
+publish: blocked ui-after-7.xml: not a screen on the allowed list
+publish: blocked ui-after-assistant-settings.xml: not a screen on the allowed list
+publish: blocked ui-after-visits.xml: not a screen on the allowed list
+publish: blocked ui-before-1.xml: not a screen on the allowed list
+publish: blocked ui-before-10.xml: not a screen on the allowed list
+publish: blocked ui-before-11.xml: not a screen on the allowed list
+publish: blocked ui-before-12.xml: not a screen on the allowed list
+publish: blocked ui-before-13.xml: not a screen on the allowed list
+publish: blocked ui-before-15.xml: not a screen on the allowed list
+publish: blocked ui-before-17.xml: not a screen on the allowed list
+publish: blocked ui-before-19.xml: not a screen on the allowed list
+publish: blocked ui-before-2.xml: not a screen on the allowed list
+publish: blocked ui-before-21.xml: not a screen on the allowed list
+publish: blocked ui-before-23.xml: not a screen on the allowed list
+publish: blocked ui-before-3.xml: not a screen on the allowed list
+publish: blocked ui-before-4.xml: not a screen on the allowed list
+publish: blocked ui-before-5.xml: not a screen on the allowed list
+publish: blocked ui-before-6.xml: not a screen on the allowed list
+publish: blocked ui-before-7.xml: not a screen on the allowed list
+publish: blocked ui-before-8.xml: not a screen on the allowed list
+publish: blocked ui-before-9.xml: not a screen on the allowed list
+publish: blocked ui-before-drawer-open.xml: not a screen on the allowed list
+publish: blocked ui-before-drawer.xml: not a screen on the allowed list
+publish: blocked ui-check-before-drawer-open.xml: not a screen on the allowed list
+publish: blocked ui-check-chat-chip.xml: not a screen on the allowed list
+publish: blocked ui-check-chat-drawer.xml: not a screen on the allowed list
+publish: blocked ui-check-dark.xml: not a screen on the allowed list
+publish: blocked ui-check-drawer.xml: not a screen on the allowed list
+publish: blocked ui-check-models-bottom.xml: not a screen on the allowed list
+publish: blocked ui-check-models.xml: not a screen on the allowed list
+publish: blocked ui-check-open.xml: not a screen on the allowed list
+publish: blocked ui-check-prefs.xml: not a screen on the allowed list
+publish: blocked ui-check-provider.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-error.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-hang-late.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-hang.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-retry.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-slow.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-tool.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-wait.xml: not a screen on the allowed list
+publish: blocked ui-check-reply.xml: not a screen on the allowed list
+publish: blocked ui-check-settings-bottom.xml: not a screen on the allowed list
+publish: blocked ui-check-settings.xml: not a screen on the allowed list
+publish: blocked ui-check-theme.xml: not a screen on the allowed list
+publish: blocked ui-hang-before.xml: not a screen on the allowed list
+publish: blocked ui-home.xml: not a screen on the allowed list
+publish: blocked ui-instrument.xml: not a screen on the allowed list
+publish: blocked ui-probe-hang.xml: not a screen on the allowed list
+publish: blocked ui-probe-slow.xml: not a screen on the allowed list
+publish: blocked ui-probe.xml: not a screen on the allowed list
+publish: blocked ui-reply-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-error-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-error-typed.xml: not a screen on the allowed list
+publish: blocked ui-reply-hang-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-hang-typed.xml: not a screen on the allowed list
+publish: blocked ui-reply-slow-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-slow-typed.xml: not a screen on the allowed list
+publish: blocked ui-reply-tool-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-tool-typed.xml: not a screen on the allowed list
+publish: blocked ui-reply-typed.xml: not a screen on the allowed list
+publish: blocked ui-settings-dark.xml: not a screen on the allowed list
+publish: blocked ui-settings2.xml: not a screen on the allowed list
+publish: blocked ui-settle.xml: not a screen on the allowed list
+publish: blocked ui-startup.xml: not a screen on the allowed list
+publish: blocked ui-wait-before-drawer-open.xml: not a screen on the allowed list
+publish: blocked ui-wait-chat-drawer.xml: not a screen on the allowed list
+publish: blocked v1-before-drawer-open.png: not a screen on the allowed list
