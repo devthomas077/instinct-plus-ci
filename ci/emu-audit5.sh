@@ -30,6 +30,8 @@ POINT_REUSE=0
 TAP_MISSING=0
 NOT_ATTEMPTED=0
 LAST_TAP_REFUSED=0
+# A tap that only came near its target. Not a failure and not a clean hit: a number to read.
+APPROX_TAPS=0
 ANR_SEEN=0
 APP_UP=0
 FRAMES_REJECTED=0
@@ -775,6 +777,12 @@ tap_at() {                    # tap_at X Y label
       # the clickable control that owns it, the substitution goes into the log: a tap that lands on
       # the wrong thing has to read as a wrong tap, not look like a clean pass.
       if [ -s /tmp/tap-err ]; then grep '^resolved:' /tmp/tap-err | head -1 | tee -a frames/timing.txt >/dev/null || true; fi
+      # A tap that only came near is counted and named. approx=0 is the healthy reading; a number
+      # that keeps appearing on the same destination says that destination's point is wrong.
+      if [ -s /tmp/tap-err ] && grep -q '^approx:' /tmp/tap-err; then
+        APPROX_TAPS=$((APPROX_TAPS + 1))
+        grep '^approx:' /tmp/tap-err | head -1 | tee -a frames/timing.txt >/dev/null || true
+      fi
       # The point in the picture is the truth: a node that CONTAINS it is the target even when its
       # centre is far away, because a full-width row's centre is not where the reader pressed. A node
       # that only comes NEAR is accepted at 40 px and tap.py says so; anything further is a different
@@ -1432,7 +1440,7 @@ done
 echo "attempted=$((6 - UNATTEMPTED)) of 6 destinations, unattempted=$UNATTEMPTED:$UNATTEMPTED_NAMES" | tee -a frames/summary.txt
 # The taps the guard refused are counted separately, because they are neither passes nor failures.
 # Run #118 read a refused tap as "the screen did not change" and called the chat chip a defect.
-echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING point_reuse=$POINT_REUSE not_attempted=$NOT_ATTEMPTED" | tee -a frames/summary.txt
+echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING point_reuse=$POINT_REUSE not_attempted=$NOT_ATTEMPTED approx=$APPROX_TAPS" | tee -a frames/summary.txt
 if [ "$UNATTEMPTED" -gt 0 ]; then
   err "VERDICT: $UNATTEMPTED of 6 destinations have no dump at all ($UNATTEMPTED_NAMES) - the flow never attempted them, and a destination nobody attempted cannot be reported as reached"
 fi

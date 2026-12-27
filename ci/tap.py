@@ -172,8 +172,11 @@ def choose(cands, how, pat):
     dist, p = scored[0]
     t, d, r, clk, c, tr, tc, moved = p
     if dist <= 40:
-        sys.stderr.write("approx: the nearest %r was %.0fpx from the requested point, inside the 40px "
-                         "reach - tapping it\n" % (pat, dist))
+        # A tap that only comes near is a measurement, not a clean hit: it is named on every run and
+        # counted, because approx=0 is the healthy reading and a number that keeps appearing on the
+        # same destination is the tree telling us the destination's point is wrong.
+        sys.stderr.write("approx: %r resolved to row center (%d,%d) at %.0fpx\n"
+                         % (pat, tc[0], tc[1], dist))
         identify(pat, how + "+nearest40", t, d, r, clk, c, len(cands), tc[0], tc[1],
                  (tr, tc, moved))
         print("%d %d" % (tc[0], tc[1])); sys.exit(0)
