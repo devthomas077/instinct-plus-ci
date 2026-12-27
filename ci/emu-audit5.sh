@@ -63,7 +63,13 @@ if [ -z "$NOTE" ]; then echo "::error::the expected note text was not passed to 
 # well, where nothing drops it: run 52096132600 lost the skills probe's own errors that way.
 err() {
   echo "::error::$*"; ERRORS=$((ERRORS + 1))
-  [ -d frames ] && echo "error: $*" >> frames/summary.txt
+  if [ -d frames ]; then
+    echo "error: $*" >> frames/summary.txt
+    # The colour line says how many are the app's, and a count without the names cannot answer the
+    # question it raises: run 52129260708 printed app=4 beside app_defects=0 and nothing said which
+    # four, so the only honest reading was "somewhere in the file".
+    printf '%s\n' "$(printf '%s' "$*" | cut -c1-90)" >> frames/app-errors.txt
+  fi
 }
 # A file that is missing and a word that is absent read the same way in a log, and only one of them
 # is a finding about the app. Every reader of a dump asks this first, and the message names the file,
@@ -1721,16 +1727,30 @@ else
       # taken across both dumps, and the line says how many the first screen could see: a count on a
       # screen is a count of what fits on it, not of what is there.
       SKILLS_TOP=$SKILL_HITS
-      adbq shell input swipe 160 520 160 200 900 || true
-      sleep 2
-      dump_now skills-page-2
+      # One scroll was not enough either: run 52129260708 scrolled once, found study-plan, and still
+      # reported 4 of 6. So the list is scrolled until a dump is byte-identical to the one before it,
+      # and the count is taken across every dump. `dumped=` says how many screens the number came from,
+      # so a count that only saw the first one cannot look complete.
+      SKILL_DUMPS=(frames/ui-skills-page.xml)
+      SKILLS_AT=1
+      while [ "$SKILLS_AT" -lt 6 ]; do
+        adbq shell input swipe 160 520 160 200 900 || break
+        sleep 2
+        dump_now "skills-page-$((SKILLS_AT + 1))"
+        SKILL_DUMPS+=("frames/ui-skills-page-$((SKILLS_AT + 1)).xml")
+        SKILLS_AT=$((SKILLS_AT + 1))
+        if cmp -s "${SKILL_DUMPS[$((SKILLS_AT - 1))]}" "${SKILL_DUMPS[$((SKILLS_AT - 2))]}"; then
+          echo "skills-scroll: the page stopped changing after $SKILLS_AT dump(s), so the list ended" | tee -a frames/timing.txt
+          break
+        fi
+      done
       SKILL_HITS=0; SKILL_DESC=0; SKILL_TITLE=0
       for i in 0 1 2 3 4 5; do
-        if grep -qF "${SKILL_NAMES[$i]}" frames/ui-skills-page.xml frames/ui-skills-page-2.xml 2>/dev/null; then SKILL_HITS=$((SKILL_HITS + 1)); fi
-        if grep -qF "${SKILL_DESCS[$i]:0:30}" frames/ui-skills-page.xml frames/ui-skills-page-2.xml 2>/dev/null; then SKILL_DESC=$((SKILL_DESC + 1)); fi
-        if grep -qF "${SKILL_TITLES[$i]}" frames/ui-skills-page.xml frames/ui-skills-page-2.xml 2>/dev/null; then SKILL_TITLE=$((SKILL_TITLE + 1)); fi
+        if grep -qF "${SKILL_NAMES[$i]}" "${SKILL_DUMPS[@]}" 2>/dev/null; then SKILL_HITS=$((SKILL_HITS + 1)); fi
+        if grep -qF "${SKILL_DESCS[$i]:0:30}" "${SKILL_DUMPS[@]}" 2>/dev/null; then SKILL_DESC=$((SKILL_DESC + 1)); fi
+        if grep -qF "${SKILL_TITLES[$i]}" "${SKILL_DUMPS[@]}" 2>/dev/null; then SKILL_TITLE=$((SKILL_TITLE + 1)); fi
       done
-      echo "skills-scroll: dumped=2 visible=$SKILLS_TOP below=$((SKILL_HITS - SKILLS_TOP)) of 6" | tee -a frames/timing.txt
+      echo "skills-scroll: dumped=$SKILLS_AT visible=$SKILLS_TOP below=$((SKILL_HITS - SKILLS_TOP)) of 6" | tee -a frames/timing.txt
       echo "skills: the scrolled page carries these words:" | tee -a frames/timing.txt
       texts frames/ui-skills-page-2.xml 2>/dev/null | sed 's/^/skills-page-2: /' | head -60 | tee -a frames/timing.txt || true
     else
@@ -2245,6 +2265,12 @@ if [ "$NOEXPECT" -ne 0 ]; then
 fi
 APP_ERRORS=$((ERRORS - AUDIT_ERRORS))
 echo "colour: errors=$ERRORS of which app=$APP_ERRORS audit=$AUDIT_ERRORS app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS" | tee -a frames/summary.txt
+# Named, one per line, in the file a reader already opens. A count of the app's errors is a number to
+# argue with; the four lines under it are the argument.
+if [ -s frames/app-errors.txt ]; then
+  echo "colour-app:" | tee -a frames/summary.txt
+  sort -u frames/app-errors.txt | head -12 | sed 's/^/  app: /' | tee -a frames/summary.txt
+fi
 if [ "$APP_ERRORS" -ne 0 ] || [ "$APP_DEFECTS" -ne 0 ]; then
   echo "::error::$APP_ERRORS app-side check(s) and $APP_DEFECTS app defect(s) failed, so this run does not prove the screens it names"
   exit 1
