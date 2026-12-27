@@ -83,3 +83,20 @@ Every row says the name, the category **as a meaning**, and what the size means 
 - `patches/patch-label.py` rewrites the literal in every `res/values*/strings.xml`, and the audit's
   pattern follows the new label. The `drawer-dump: has=` line lists both words, so a patch that did
   not find the literal is visible instead of silent.
+
+## B8. A slow reply froze the screen for 17 seconds, and it is not attributed yet (28 Dec 00:15)
+- Run `52173479385` (`#145`, attempt 2) photographed `reply-slow` at `21:55:42Z`: `timing[slow]:
+  16889 ms`, and the frame is byte-identical to `reply-wait` (`png_md5=6cd21145` in both). The ANR
+  trace was captured (`frames/anr-reply-slow.txt`, 247,846 bytes) and carries no block for
+  `me.rerere.rikkahub`, so the freeze is not a stuck main thread the trace can name.
+- This is the reader's own complaint - a reply that takes two minutes instead of arriving - seen as a
+  number for the first time. It is not a note about a cut line; it is a screen that did not move for
+  17 seconds.
+- Not attributed on purpose. The relay was degraded the same night (Supabase closed the project for
+  `exceed_egress_quota`, every store read returning 402 from `22:06Z`), and this freeze is at
+  `21:55:42Z` - ten minutes before that window. So "the relay was down" does not explain this
+  moment, and neither does the app, yet.
+- Rule for the next measurement: `reply-slow` is the first thing measured once the store is back, and
+  it is not measured before that. A number taken while the relay is degraded is not a measurement of
+  the app, and it does not belong in a report as one.
+- Status: open, waiting on the store. Do not close it by the number going away.
