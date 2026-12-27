@@ -17,6 +17,7 @@ def centre(r):
 
 nodes = []
 CLASS_BY_BOUNDS = {}
+ID_BY_BOUNDS = {}
 try:
     tree = ET.parse(path)
 except Exception:
@@ -53,6 +54,7 @@ for n in tree.iter("node"):
                          % (t, d, n.get("bounds") or "", c[0], c[1], W, H))
         continue
     CLASS_BY_BOUNDS[str(r)] = n.get("class") or ""
+    ID_BY_BOUNDS[str(r)] = n.get("resource-id") or ""
     nodes.append((t, d, r, (n.get("clickable") or "") == "true", c))
 
 def holds(r, c):
@@ -89,14 +91,26 @@ def answer(r, clk, c):
 # reported "requested=(190,56) resolved=(280,608)" and the only honest reading of that line was a
 # guess, because nothing said what had been matched or how. The identity goes to a side file so a
 # caller that parses stdout for "x y" is not disturbed, and the audit prints it beside the refusal.
-def identify(pat, how, t, d, r, clk, c, hits, x, y):
+def identify(pat, how, t, d, r, clk, c, hits, x, y, res=None):
     try:
+        line = ("rule=%s pattern=%r text=%r desc=%r bounds=%s class=%s clickable=%s "
+                "candidates=%d point=%d,%d"
+                % (how, pat, t, d, r, CLASS_BY_BOUNDS.get(str(r), ""), clk, hits, x, y))
+        if res and res[2]:
+            tr = res[0]
+            line += " target_bounds=%s target_class=%s target_id=%r" % (
+                tr, CLASS_BY_BOUNDS.get(str(tr), ""), ID_BY_BOUNDS.get(str(tr), ""))
         with open("/tmp/xy-info", "w", encoding="utf-8") as f:
-            f.write("rule=%s pattern=%r text=%r desc=%r bounds=%s class=%s clickable=%s "
-                    "candidates=%d point=%d,%d\n"
-                    % (how, pat, t, d, r, CLASS_BY_BOUNDS.get(str(r), ""), clk, hits, x, y))
+            f.write(line + "\n")
     except Exception:
         pass
+    # A control that owns the word is not the word. When the two differ the substitution is written
+    # down, because a tap that lands on the wrong thing must read as a wrong tap, not as a clean pass.
+    if res and res[2]:
+        tr = res[0]
+        sys.stderr.write("resolved: text %r (%dx%d) -> clickable ancestor class=%s id=%r bounds=%s\n"
+                         % (t, r[2] - r[0], r[3] - r[1], CLASS_BY_BOUNDS.get(str(tr), ""),
+                            ID_BY_BOUNDS.get(str(tr), ""), tr))
 
 # The point in the picture is the truth. Run #118 aimed at (190,56), matched the first node in
 # document order that contained the word, and landed 559 px away; the order of the tree has nothing
@@ -108,30 +122,62 @@ def identify(pat, how, t, d, r, clk, c, hits, x, y):
 #   3. anything further is a different element: the tap is refused and the identity is written.
 AREA = lambda r: (r[2] - r[0]) * (r[3] - r[1])
 
+def target_of(q):
+    """The rectangle and centre of the control that owns this node, and whether it moved."""
+    t, d, r, clk, c = q
+    if clk:
+        return r, c, False
+    best = None
+    for t2, d2, r2, clk2, c2 in nodes:
+        if not clk2 or not holds(r2, c):
+            continue
+        a = AREA(r2)
+        if best is None or a < best[0]:
+            best = (a, r2, c2)
+    if best:
+        return best[1], best[2], True
+    return r, c, False
+
+def reach(r, x, y):
+    """How far the point is from the rectangle itself, not from its centre."""
+    dx = max(r[0] - x, 0, x - r[2])
+    dy = max(r[1] - y, 0, y - r[3])
+    return math.hypot(dx, dy)
+
+# A word in the tree is not the control on the screen. 'التفضيلات' matched a 60x24 TextView whose
+# centre is 46.5 px from the point the audit aimed at; the row that answers the finger is that
+# text's clickable ancestor [16,130][304,218], which contains the point. Run #127 refused the tap
+# anyway, called a box 14 px away "a different element", and six checks downstream failed on a tap
+# that was never taken. So a candidate is judged by the control that owns it:
+#   1. the control's rectangle holds the requested point - that is the target, smallest area wins;
+#   2. otherwise the nearest control within 40 px, measured to the nearest point INSIDE its
+#      rectangle rather than to its centre, and the log says the tap is approximate;
+#   3. anything further is a different element: the tap is refused and the identity is written.
 def choose(cands, how, pat):
     if not HAVE_REQ:
         t, d, r, clk, c = cands[0]
+        tr, tc, moved = target_of(cands[0])
         x, y = answer(r, clk, c)
-        identify(pat, how, t, d, r, clk, c, len(cands), x, y)
+        identify(pat, how, t, d, r, clk, c, len(cands), x, y, (tr, tc, moved))
         print("%d %d" % (x, y)); sys.exit(0)
-    inside = [q for q in cands if q[2][0] <= REQ_X <= q[2][2] and q[2][1] <= REQ_Y <= q[2][3]]
+    prepared = [q + target_of(q) for q in cands]
+    inside = [p for p in prepared if holds(p[5], (REQ_X, REQ_Y))]
     if inside:
-        inside.sort(key=lambda q: AREA(q[2]))
-        t, d, r, clk, c = inside[0]
-        x, y = answer(r, clk, c)
-        identify(pat, how + "+holds_point", t, d, r, clk, c, len(cands), x, y)
-        print("%d %d" % (x, y)); sys.exit(0)
-    scored = sorted(((math.hypot(q[4][0] - REQ_X, q[4][1] - REQ_Y), q) for q in cands),
-                    key=lambda p: p[0])
-    dist, q = scored[0]
-    t, d, r, clk, c = q
+        inside.sort(key=lambda p: AREA(p[5]))
+        t, d, r, clk, c, tr, tc, moved = inside[0]
+        identify(pat, how + "+holds_point", t, d, r, clk, c, len(cands), tc[0], tc[1],
+                 (tr, tc, moved))
+        print("%d %d" % (tc[0], tc[1])); sys.exit(0)
+    scored = sorted(((reach(p[5], REQ_X, REQ_Y), p) for p in prepared), key=lambda s: s[0])
+    dist, p = scored[0]
+    t, d, r, clk, c, tr, tc, moved = p
     if dist <= 40:
-        x, y = answer(r, clk, c)
         sys.stderr.write("approx: the nearest %r was %.0fpx from the requested point, inside the 40px "
                          "reach - tapping it\n" % (pat, dist))
-        identify(pat, how + "+nearest40", t, d, r, clk, c, len(cands), x, y)
-        print("%d %d" % (x, y)); sys.exit(0)
-    identify(pat, how + "+too_far", t, d, r, clk, c, len(cands), c[0], c[1])
+        identify(pat, how + "+nearest40", t, d, r, clk, c, len(cands), tc[0], tc[1],
+                 (tr, tc, moved))
+        print("%d %d" % (tc[0], tc[1])); sys.exit(0)
+    identify(pat, how + "+too_far", t, d, r, clk, c, len(cands), tc[0], tc[1], (tr, tc, moved))
     sys.stderr.write("refused: the nearest %r is %.0fpx from the requested point (the limit is 40), "
                      "so it is a different element\n" % (pat, dist))
     sys.exit(1)

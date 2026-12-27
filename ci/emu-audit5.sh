@@ -760,7 +760,9 @@ tap_at() {                    # tap_at X Y label
     # Cleared first: tap.py writes this file on a refusal as well as on a match, and a stale copy from
     # the previous tap would make the refusal below quote the wrong identity.
     rm -f /tmp/xy-info
-    if TAP_X="$x" TAP_Y="$y" python3 /tmp/g/tap.py "frames/ui-before-$STEP_N.xml" "${LAST_PATS[@]}" > /tmp/xy-now 2>/dev/null; then
+    # tap.py's own account of what it matched, and of the control it stepped to when the two differ.
+    : > /tmp/tap-err
+    if TAP_X="$x" TAP_Y="$y" python3 /tmp/g/tap.py "frames/ui-before-$STEP_N.xml" "${LAST_PATS[@]}" > /tmp/xy-now 2>/tmp/tap-err; then
       local nx ny d2
       nx=$(cut -d' ' -f1 /tmp/xy-now); ny=$(cut -d' ' -f2 /tmp/xy-now)
       # What answered, not only where it answered. A refusal that prints two points and no identity
@@ -769,6 +771,10 @@ tap_at() {                    # tap_at X Y label
       # words and its bounds beside the point for exactly this line.
       MATCH_NOW=$(head -c 400 /tmp/xy-info 2>/dev/null || true)
       RULE_NOW=$(sed -n 's/^rule=\([^ ]*\).*/\1/p' /tmp/xy-info 2>/dev/null | head -1)
+      # A control that owns the word is not the word. When tap.py stepped from the matched node to
+      # the clickable control that owns it, the substitution goes into the log: a tap that lands on
+      # the wrong thing has to read as a wrong tap, not look like a clean pass.
+      if [ -s /tmp/tap-err ]; then grep '^resolved:' /tmp/tap-err | head -1 | tee -a frames/timing.txt >/dev/null || true; fi
       # The point in the picture is the truth: a node that CONTAINS it is the target even when its
       # centre is far away, because a full-width row's centre is not where the reader pressed. A node
       # that only comes NEAR is accepted at 40 px and tap.py says so; anything further is a different
@@ -791,6 +797,10 @@ tap_at() {                    # tap_at X Y label
     else
       MATCH_NOW=$(head -c 400 /tmp/xy-info 2>/dev/null || true)
       RULE_NOW=$(sed -n 's/^rule=\([^ ]*\).*/\1/p' /tmp/xy-info 2>/dev/null | head -1)
+      # A control that owns the word is not the word. When tap.py stepped from the matched node to
+      # the clickable control that owns it, the substitution goes into the log: a tap that lands on
+      # the wrong thing has to read as a wrong tap, not look like a clean pass.
+      if [ -s /tmp/tap-err ]; then grep '^resolved:' /tmp/tap-err | head -1 | tee -a frames/timing.txt >/dev/null || true; fi
       case "$RULE_NOW" in
         *too_far*)
           # The word is on the screen; what is far away is the node that matched it. Reporting that as
