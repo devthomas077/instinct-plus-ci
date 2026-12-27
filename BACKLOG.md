@@ -64,3 +64,22 @@ Every row says the name, the category **as a meaning**, and what the size means 
   module - `./gradlew :app:compileGithubDebugKotlin` on a tree with the audit patch applied - so an
   error in audit-only code shows up in the cheap build instead of the expensive one. The delivery
   APK is untouched; it is a second, throwaway compilation.
+
+## B6. `finish_reason` is printed nowhere, so "app or relay" cannot be answered (27 Dec 18:12)
+- The audit reads the reply notes and asks the app for the reason a stream ended. The app prints no
+  `finish_reason=` line in its logcat, so every run reports `finish_reason: unknown` and the note
+  `الرد اتقطع` cannot be attributed. Runs 52110133869, 52116773348, 52123203102, 52129260708: three
+  notes each, all `unknown`.
+- The question is not the audit's: `last=tool_calls` means the app ended a complete turn and cut the
+  line itself; `last=stop` means the relay ended the stream without sending `tool_calls`. Two
+  different defects, and the field is the only thing that separates them.
+- Needs, one of: the app logs `finish_reason=<value>` for each stream it opens, or the relay sends the
+  reason in the SSE stream and the app records it. Until then the audit prints `unknown`, which is
+  honest and useless.
+- Status: recorded only, not started. Asked three times on 27 Dec.
+
+## B7. The drawer label said "البحث في الدردشات" for a screen called "البحث في الرسائل" (27 Dec 18:12)
+- The screen is right: it searches the messages, not the conversations. The drawer entry was wrong.
+- `patches/patch-label.py` rewrites the literal in every `res/values*/strings.xml`, and the audit's
+  pattern follows the new label. The `drawer-dump: has=` line lists both words, so a patch that did
+  not find the literal is visible instead of silent.
