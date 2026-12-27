@@ -65,6 +65,15 @@ err() {
   echo "::error::$*"; ERRORS=$((ERRORS + 1))
   [ -d frames ] && echo "error: $*" >> frames/summary.txt
 }
+# A file that is missing and a word that is absent read the same way in a log, and only one of them
+# is a finding about the app. Every reader of a dump asks this first, and the message names the file,
+# because "is not in the drawer" sent a reader hunting for a label while the dump it quoted was empty.
+have_dump() {                 # have_dump <file> <what>
+  local f="$1" what="$2"
+  if [ -s "$f" ]; then return 0; fi
+  err "$what: could not read $f (empty or missing) - nothing was read, so this is not a 'not found'"
+  return 1
+}
 # A run that stops early still owes the numbers it did collect: two runs today ended before the
 # summary section and left a folder with a screenshot and no counts in it.
 SUMMARY_WRITTEN=0
@@ -573,7 +582,7 @@ dump_now() {
 
 tap_text() {
   local dump="$1" ar="$2" en="$3" label="${4:-$3}"
-  if [ ! -f "$dump" ]; then err "[$label] no dump to look in"; return 1; fi
+  have_dump "$dump" "[$label]" || return 1
   if ! resolve_tap "$dump" "$ar" "$en" > /tmp/xy 2>/dev/null; then
     err "[$label] neither '$ar' nor '$en' is on the screen"
     return 1
@@ -611,7 +620,7 @@ find_or_scroll() {
 
 tap_class() {                 # tap_class dump class label
   local dump="$1" cls="$2" label="${3:-$2}"
-  if [ ! -f "$dump" ]; then err "[$label] no dump to look in"; return 1; fi
+  have_dump "$dump" "[$label]" || return 1
   local xy
   xy=$(python3 - "$dump" "$cls" <<'PYTAP'
 import re, sys, xml.etree.ElementTree as ET
@@ -992,8 +1001,34 @@ expect frames/ui-theme.xml "الألوان الديناميكية" "theme is the
 #     the five names, then one of them is chosen and the appearance page is photographed again. The
 #     palette is the difference, so the frame after the choice is the proof - the same rule the dark
 #     frame already carries.
+# The theme list is hidden while dynamic colour is on, and the page says so in its own words:
+# "اللون الديناميكي مُفعّل. قم بتعطيله في التفضيلات > السمة لاستخدام سمات مخصصة." So turning it off is
+# part of reaching the list, not a workaround for a patch that did not apply - run 52102119336 read
+# those words off ui-theme-list.xml after five theme names were reported missing.
+# The appearance page carries two rows, and run 52102119336 printed both: "الألوان الديناميكية" with
+# "توليد ألوان سمة التطبيق ديناميكيًا من خلفية الشاشة", and "السمة" with "تخصيص نظام ألوان التطبيق".
+# So the switch is one row up from the theme row, and it is a switch: the dump carries no text for its
+# state. The order below reads the state off the page that states it - the theme page says the list is
+# hidden - and only then goes back and turns the switch over. Tapping the switch blind would turn it
+# ON on a run where it was already off, and the list would disappear for the opposite reason.
 tap_text frames/ui-theme.xml "السمة" "theme" theme-list || err "[themes] the theme row is not on the appearance page"
 dump_now theme-list
+have_dump frames/ui-theme-list.xml "themes" || true
+if grep -qF "اللون الديناميكي مُفعّل" frames/ui-theme-list.xml 2>/dev/null; then
+  echo "theme-dyn: the theme page says the dynamic colour is on and hides the list, so it is switched off on the appearance page and the theme page is opened again" | tee -a frames/timing.txt
+  adbq shell input keyevent 4; sleep 2
+  dump_now theme-back
+  tap_text frames/ui-theme-back.xml "الألوان الديناميكية" "dynamic colour off" dyn-off || err "[themes] the dynamic-colour row could not be tapped on the appearance page"
+  dump_now theme-after-dyn
+  echo "theme-dyn: the appearance page after the switch carries: $(texts frames/ui-theme-after-dyn.xml 2>/dev/null | tr '\n' ' ')" | tee -a frames/timing.txt
+  tap_text frames/ui-theme-after-dyn.xml "السمة" "theme again" theme-list2 || err "[themes] the theme row is not on the appearance page after switching the dynamic colour off"
+  dump_now theme-list
+  if grep -qF "اللون الديناميكي مُفعّل" frames/ui-theme-list.xml 2>/dev/null; then
+    err "[themes] the theme page still says the dynamic colour is on after switching it off, so the list is still hidden and nothing below was read"
+  else
+    echo "theme-dyn: the theme page no longer says the dynamic colour is on, so the list is readable" | tee -a frames/timing.txt
+  fi
+fi
 THEME_HITS=0
 for th in "نيل" "صحراء" "مرجان" "ليل القاهرة" "زجاج"; do
   if grep -qF "$th" frames/ui-theme-list.xml 2>/dev/null; then
@@ -1268,6 +1303,7 @@ wait_for() {                  # wait_for marker dump-name [seconds]
     if grep -qF "$marker" "frames/ui-wait-$name.xml" 2>/dev/null \
        && resolve_tap "frames/ui-wait-$name.xml" "$marker" >/dev/null 2>&1; then
       cp "frames/ui-wait-$name.xml" "frames/ui-$name.xml"
+      case "$name" in *drawer*) drawer_dump_line "frames/ui-$name.xml" ;; esac
       # The picture is taken here, in the same breath as the dump that matched. Taken later, it
       # describes whatever the screen did next: run #92's drawer frame was the chat screen again.
       adbq exec-out screencap -p > "frames/v1-$name.png" 2>/dev/null || true
@@ -1309,6 +1345,7 @@ reach() {                     # reach name tap-text marker dump-to-tap-from
     texts "$from" 2>/dev/null | sed "s|^|reach[$name]: |" || true
     return 1
   fi
+  have_dump "$from" "[reach] $name" || return 1
   if ! resolve_tap "$from" "$want" "$want" > /tmp/xy 2>/dev/null; then
     err "[reach] '$want' is not in $from - nothing to tap for $name"
     return 1
@@ -1370,6 +1407,14 @@ drawer_gone() {               # drawer_gone name
   return 1
 }
 
+drawer_dump_line() {          # drawer_dump_line <file>
+  local f="$1" has="" w
+  for w in "سجل المحادثات" "المفضلة" "الإحصائيات" "البحث في الدردشات" "ترتيب المحادثات" "إعدادات المساعد"; do
+    grep -qF "$w" "$f" 2>/dev/null && has="$has,$w"
+  done
+  echo "drawer-dump: file=$(basename "$f") bytes=$(wc -c < "$f" 2>/dev/null || echo 0) md5=$(md5sum "$f" 2>/dev/null | cut -c1-8) has=${has#,}" | tee -a frames/timing.txt
+}
+
 open_drawer() {
   # Not "drawer-open": that name described a screen, and run #104's drawer-open dump was byte-identical
   # to the drawer frame (17,835 bytes, md5 b8588846) - the same screen under a second name. This dump is
@@ -1377,6 +1422,10 @@ open_drawer() {
   fresh_dump before-drawer >/dev/null 2>&1 || true
   if grep -qF "سجل المحادثات" frames/ui-before-drawer.xml 2>/dev/null; then
     echo "reach: the drawer is open already"
+    # This screen IS the open drawer, so it is what the next destination is looked for in. Left as a
+    # copy of an older screen, ui-before-drawer-open.xml would answer for a drawer that is not there.
+    cp frames/ui-before-drawer.xml frames/ui-before-drawer-open.xml
+    drawer_dump_line frames/ui-before-drawer-open.xml
     return 0
   fi
   if ! resolve_tap frames/ui-before-drawer.xml "قائمة المحادثات" > /tmp/xy 2>/dev/null; then
@@ -1442,8 +1491,9 @@ visit() {                     # visit name tap-desc [marker]
   # ui-before-drawer-open.xml; when the drawer was already open, before-drawer is that screen.
   local ddump=frames/ui-before-drawer-open.xml
   [ -s "$ddump" ] || ddump=frames/ui-before-drawer.xml
+  have_dump "$ddump" "[reach] $name" || return 1
   if ! resolve_tap "$ddump" "$want" > /tmp/xy 2>/dev/null; then
-    err "[reach] '$want' is not in the drawer - nothing to tap for $name"
+    err "[reach] '$want' is not in $ddump - nothing to tap for $name"
     return 1
   fi
   # The point this destination resolved to, and the rule that produced it, written before the tap:
@@ -1461,7 +1511,7 @@ visit() {                     # visit name tap-desc [marker]
     fi
     shot "$name"
     echo "reached[$name]: yes - proved by '$marker'" | tee -a frames/summary.txt
-    echo "reach[$name]: frame frames/v1-$name.png, dump frames/ui-$name.xml, proved by '$marker'"
+    echo "reach[$name]: frame frames/v1-$name.png, dump frames/ui-$name.xml, proved by '$marker'" | tee -a frames/timing.txt
   else
     after=""
     i=0
@@ -1499,14 +1549,24 @@ reach chat-drawer "قائمة المحادثات" "سجل المحادثات" fr
 # every word the destination carries, and fails only when the screen did not change at all. The next
 # run proves each one with a marker taken from those printed words.
 visit assistant-settings "إعدادات المساعد" "البحث عن المساعدين" || true
+# The three destinations below were reached in run 52102119336 - the tap moved the tree - and every
+# one of them was reported `unproven`, because no marker was set for it. Their markers are taken from
+# the words that run printed off each screen, so each one is a word the destination itself carried:
+#   sort-order  texts[sort-order]: حسب آخر تحديث | حسب تاريخ الإنشاء
+#   stats       texts[stats]: ... الخريطة الحرارية للدردشة ... إجمالي المحادثات ... إجمالي الرسائل ...
+#   favorite    texts[favorite]: لا توجد مفضلات بعد | رجوع | المفضلة
+# The drawer carries none of the three, which is what makes each one a proof of the destination rather
+# than of the drawer it was tapped from. favorite's line is the empty-list state: it holds while the
+# list is empty, and if a later run prints a different list the marker is re-taken from that run's
+# words rather than assumed.
 # The same four states, in the other order on the second attempt. The evidence that the order is not
 # what decides the verdict is the same verdicts coming back from the reverse run; without that, a
 # report cannot tell a finding about the app from a finding about the sequence it was reached in.
 VISIT_ORDER="${AUDIT_ORDER:-forward}"
 if [ "$VISIT_ORDER" = "reverse" ]; then
-  VISITS="sort-order:ترتيب المحادثات|chat-search:البحث في الدردشات|stats:الإحصائيات|favorite:المفضلة"
+  VISITS="sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء|chat-search:البحث في الدردشات:|stats:الإحصائيات:الخريطة الحرارية للدردشة|favorite:المفضلة:لا توجد مفضلات بعد"
 else
-  VISITS="favorite:المفضلة|stats:الإحصائيات|chat-search:البحث في الدردشات|sort-order:ترتيب المحادثات"
+  VISITS="favorite:المفضلة:لا توجد مفضلات بعد|stats:الإحصائيات:الخريطة الحرارية للدردشة|chat-search:البحث في الدردشات:|sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء"
 fi
 echo "order: the four drawer destinations run $VISIT_ORDER: $VISITS" | tee -a frames/summary.txt
 # A while-read loop over a here-string shares its stdin with everything it runs, and `adb` reads
@@ -1529,7 +1589,10 @@ while IFS= read -r vline; do
   [ -n "$vline" ] && VISIT_LIST+=("$vline")
 done < <(printf '%s\n' "$VISITS" | tr '|' '\n')
 for pair in "${VISIT_LIST[@]}"; do
-  visit "${pair%%:*}" "${pair#*:}" || true
+  # name:tap-text:marker - split on the last field only, so the marker keeps its spaces. A destination
+  # with an empty marker (chat-search, whose screen is a search field with no fixed word) still runs in
+  # learn mode and says `unproven`, which is the honest reading rather than a marker invented for it.
+  visit "${pair%%:*}" "$(printf '%s' "${pair#*:}" | cut -d: -f1)" "$(printf '%s' "${pair#*:}" | cut -d: -f2-)" || true
 done
 # 3g) THE SIX SKILLS THAT SHIP INSIDE THE APK. A skill in the repository is a file; a skill on the
 #     phone is the app telling the person it has it. The page that lists them is opened and each name
@@ -1539,10 +1602,13 @@ SKILL_NAMES=("arabic-reply" "study-plan" "frontend-ui" "security-audit" "databas
 SKILL_TITLES=("Arabic replies in the reader's own dialect" "A study plan built around the real exam dates" "Spacing, sizes and direction in a screen" "Find keys, secrets and open routes in code" "Queries against Supabase and D1, with the number's source" "Worker routes and errors that say what happened")
 home skills >/dev/null 2>&1 || true
 open_drawer || err "[skills] the drawer did not open, so the skills page was not reached"
-tap_text frames/ui-before-drawer.xml "الإعدادات" "settings" skills-settings || err "[skills] settings is not in the drawer"
+SKD=frames/ui-before-drawer-open.xml
+[ -s "$SKD" ] || SKD=frames/ui-before-drawer.xml
+tap_text "$SKD" "الإعدادات" "settings" skills-settings || err "[skills] settings is not in $SKD"
 adbq shell input swipe 160 500 160 200 900 || true
 sleep 2
 dump_now skills-settings-bottom
+have_dump frames/ui-skills-settings-bottom.xml "[skills] settings" || true
 if ! grep -qF "الإضافات" frames/ui-skills-settings-bottom.xml 2>/dev/null; then
   err "[skills] 'الإضافات' is not on the settings page, so the skills page was not reached"
 else
@@ -1784,7 +1850,21 @@ note_line() {                 # note_line dump label
     n=$(grep -o 'الرد وقف عند الحد[^"]*' "$1" 2>/dev/null | wc -l || true)
     v=$(grep -o 'الرد وقف عند الحد[^"]*' "$1" 2>/dev/null | tail -1 || true)
   fi
-  echo "finish_note[$2]: count=$n last=${v:-none}" | tee -a frames/summary.txt
+  # The note says a stream was cut; the finish reason says whether the app ended on a tool call or the
+  # relay ended without sending one. Those are two different defects, and without the value the line
+  # cannot tell them apart - so it is printed, and "unknown" is printed as unknown.
+  local fr
+  fr=$(adbq logcat -d 2>/dev/null | grep -o 'finish_reason=[a-zA-Z_]*' | tail -1 || true)
+  echo "finish_note[$2]: count=$n last=${v:-none} finish_reason=${fr#finish_reason=}" | tee -a frames/summary.txt
+  if [ -n "$fr" ]; then
+    case "$fr" in
+      *tool_calls*) echo "finish_reason[$2]: tool_calls - a complete ending, so a cut-off line here is the app contradicting its own rule" | tee -a frames/summary.txt ;;
+      *stop*)       echo "finish_reason[$2]: stop - the reply ended without tool_calls, so the relay did not send them" | tee -a frames/summary.txt ;;
+      *)            echo "finish_reason[$2]: $fr - neither tool_calls nor stop, so neither reading is proved" | tee -a frames/summary.txt ;;
+    esac
+  else
+    echo "finish_reason[$2]: unknown - the app printed no finish_reason in this logcat, so the note cannot be attributed" | tee -a frames/summary.txt
+  fi
 }
 note_line frames/ui-reply.xml reply
 note_line frames/ui-reply-error.xml reply-error

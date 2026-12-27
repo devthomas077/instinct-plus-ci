@@ -83,9 +83,12 @@ def slide(r, c):
     return best[1] if best else None
 
 def answer(r, clk, c):
-    if clk:
-        return c
-    return slide(r, c) or c
+    # The control that answers the finger is the innermost clickable node holding the point - the same
+    # node the guard judges the tap against. `slide` took the FIRST clickable node in tree order that
+    # held the point, and in the drawer that is the whole search row: run 52102119336 aimed
+    # chat-search at (170,130), the row's centre, while the guard measured the same tap against the
+    # 48x48 icon at (28,106,76,154) and refused it as 94 px away. One rule for both: smallest area.
+    return target_of(("", "", r, clk, c))[1]
 
 # Which node answered, and on what rule. A point on its own cannot be argued with: run #118
 # reported "requested=(190,56) resolved=(280,608)" and the only honest reading of that line was a
