@@ -158,6 +158,11 @@ AAPT2=$(find /usr/local/lib/android/sdk -name aapt2 -type f 2>/dev/null | tail -
 PKG=$("$AAPT2" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
 if [ -z "$PKG" ]; then echo "::error::the apk declares no package name"; exit 1; fi
 echo "package=$PKG" | tee frames/package.txt
+# The name and the size are not proof that the file measured is the file built: two builds can share
+# both. The hash is, and it costs one read of a file that is already on disk.
+APK_SHA=$(sha256sum "$APK" 2>/dev/null | cut -d' ' -f1)
+APK_BYTES=$(wc -c < "$APK" 2>/dev/null || echo 0)
+echo "apk: file=$(basename "$APK") bytes=$APK_BYTES sha256=${APK_SHA:-unreadable}" | tee -a frames/timing.txt
 adbq shell pm list packages | grep -q "$PKG" || { echo "::error::the package is not installed"; exit 1; }
 # What the apk carries, asked of the apk and not of a screen. Run 52129260708 counted four of our six
 # skills on the page after scrolling, and a screen count cannot tell "the file is not in the build"
