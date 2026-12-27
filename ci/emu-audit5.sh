@@ -1503,8 +1503,18 @@ echo "order: the four drawer destinations run $VISIT_ORDER: $VISITS" | tee -a fr
 # unquoted expansion inside it a single word: "$xy" reached bounds.py as "284 56" (ValueError: invalid
 # literal for int()), and ${LAST_TAP_XY} reached the drawer verdict as "284 56 0". The subshell keeps
 # the split and gives the loop body its normal IFS back.
-for pair in $(IFS=$'\n'; printf '%s' "$VISITS" | tr '|' '\n'); do
-  [ -n "$pair" ] || continue
+# The IFS inside the command substitution never split the list: word splitting of $(...) is done by
+# the shell that runs the for, with ITS IFS, and that one is still space-tab-newline. Run 52086976456
+# shows what it did instead: 'sort-order:ترتيب المحادثات' arrived as two words, and the second one,
+# 'المحادثات', was visited as if it were a destination of its own - refused[17] label='المحادثات',
+# and 'chat-search:البحث في الدردشات' arrived as 'في' - refused[20] label='في'. Read into an array
+# instead, one line at a time, with IFS set for the read and for nothing else: no word splitting at
+# all, and the loop body keeps its normal IFS.
+VISIT_LIST=()
+while IFS= read -r vline; do
+  [ -n "$vline" ] && VISIT_LIST+=("$vline")
+done < <(printf '%s\n' "$VISITS" | tr '|' '\n')
+for pair in "${VISIT_LIST[@]}"; do
   visit "${pair%%:*}" "${pair#*:}" || true
 done
 # 3g) THE SIX SKILLS THAT SHIP INSIDE THE APK. A skill in the repository is a file; a skill on the
