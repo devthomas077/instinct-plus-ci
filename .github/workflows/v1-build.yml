@@ -2057,30 +2057,35 @@ jobs:
   # is reported as a pass on the second attempt, never as a plain pass. arm64 gets one attempt,
   # because there it is the architecture that is unproven, not the runner around it. If both
   # attempts fail the verdict is "not proven" and it closes; there is no third.
-  # A job that never runs reads like coverage that works. This one says out loud, on every run
-  # that does not ask for arm64, that the eight steps in audit-arm64 have never executed on an
-  # arm64 device - and the phone this app is for is arm64.
+  # A job that never runs reads like coverage that works, and a job that runs and fails in the
+  # environment reads like a code fault. This one says which it is, on every run: the arm64 steps
+  # have executed once and failed at Install Android SDK, so they have never produced a frame.
   audit-arm64-note:
     needs: [build, audit-arm64]
-    if: ${{ always() && inputs.arm64 != 'true' }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Say that the arm64 audit did not run
+      - name: Say what the arm64 audit can and cannot do
         env:
           ARM64_IN: ${{ inputs.arm64 }}
         run: |
-          STEP_TAG='Say that the arm64 audit did not run'
-          echo "::warning::the arm64 audit did not run: arm64 was not requested (arm64=${ARM64_IN:-unset}), so its 8 steps have still never executed on an arm64 device"
+          STEP_TAG='Say what the arm64 audit can and cannot do'
+          echo "::warning::the arm64 audit has never produced a frame: it cannot run on GitHub runners - the arm64 images ship without the Android SDK (run 52049057079 failed at Install Android SDK) and the arm64 fleet exposes no /dev/kvm (actions/runner-images#14062). arm64 requested in this run: ${ARM64_IN:-unset}"
           {
-            echo "### arm64 audit: did not run"
+            echo "### arm64 audit: has never produced a frame"
             echo ""
-            echo "This run did not ask for arm64 (arm64=\`${ARM64_IN:-unset}\`), so \`audit-arm64\` was skipped and its 8 steps have never executed on an arm64 device."
+            echo "The 8 steps in \`audit-arm64\` have executed exactly once, on run 52049057079 (2026-12-27). They failed at"
+            echo "**Install Android SDK**: the arm64 runner images ship without the Android SDK (actions/runner-images#11460),"
+            echo "so no emulator started and the KVM question was never reached."
             echo ""
-            echo "The phone this app is for is arm64 (Samsung Galaxy A23). Every audit frame so far comes from an x86_64 emulator."
+            echo "GitHub's arm64 hosted fleet also exposes no \`/dev/kvm\` (actions/runner-images#14062)."
             echo ""
-            echo "GitHub's arm64 hosted runners (\`ubuntu-24.04-arm\`) are free in public repositories, but they expose no \`/dev/kvm\`"
-            echo "(actions/runner-images#14062), so an Android emulator there can only run in software emulation."
+            echo "So the steps are not dormant any more - they ran and they failed in the environment - but they have never"
+            echo "produced a frame. The phone this app is for is arm64 (Samsung Galaxy A23); every frame in this repository"
+            echo "comes from an x86_64 emulator."
+            echo ""
+            echo "arm64 requested in this run: \`${ARM64_IN:-unset}\`. Asking for it again repeats the same failure."
           } >> "$GITHUB_STEP_SUMMARY"
 
   audit-retry:
