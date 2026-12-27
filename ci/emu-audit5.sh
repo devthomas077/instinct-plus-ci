@@ -659,7 +659,11 @@ resolve_tap() {               # resolve_tap dump pattern...
   # cannot read as two numbers. Run 52062695316 printed exactly that: ValueError: invalid literal for
   # int() with base 10: '284 56'. A split that depends on IFS is a split that breaks somewhere else.
   PX=$(printf '%s' "$xy" | cut -d' ' -f1); PY=$(printf '%s' "$xy" | cut -d' ' -f2)
-  under=$(python3 /tmp/g/bounds.py "$LAST_DUMP" --at "$PX" "$PY" 2>"$under_err"); under_rc=$?
+  if ! need_xy "bounds.py --at in $LAST_DUMP" "$PX" "$PY"; then
+    under=""; under_rc=99
+  else
+    under=$(python3 /tmp/g/bounds.py "$LAST_DUMP" --at "$PX" "$PY" 2>"$under_err"); under_rc=$?
+  fi
   case "$under" in
     button*|container*) : ;;
     text*)
@@ -724,9 +728,30 @@ verdict() {                   # verdict name dump-before dump-after tap-x tap-y 
   return 0
 }
 
+# A point is two numbers. Anything else is a bug in the caller, and a default that invents a
+# coordinate turns that bug into a tap on a screen nobody asked for: ${LAST_TAP_XY:-0 0} sent
+# "284 56 0" to the drawer verdict in run 52062695316, and the verdict then said the tap landed
+# outside the element - a defect about the audit, printed four times, over a tap that was fine.
+# Every value that gets split is checked after the split, not assumed before it.
+need_xy() {                   # need_xy <what> <x> <y>
+  local what="$1" vx="${2-}" vy="${3-}"
+  if [ -z "$vx" ] || [ -z "$vy" ]; then
+    err "[xy] $what: expected two numbers and got '${vx}' '${vy}'"
+    return 1
+  fi
+  case "$vx" in ''|*[!0-9]*) err "[xy] $what: the x is not a number: '$vx'"; return 1 ;; esac
+  case "$vy" in ''|*[!0-9]*) err "[xy] $what: the y is not a number: '$vy'"; return 1 ;; esac
+  return 0
+}
+
 tap_at() {                    # tap_at X Y label
   local x="$1" y="$2" label="${3:-tap}" d info
   STEP_N=$((STEP_N + 1))
+  if ! need_xy "tap_at '$label'" "$x" "$y"; then
+    AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
+    echo "defect[tap:$label]: audit - the point handed to tap_at was not two numbers ('$x' '$y'), so the tap was not taken and nothing here says anything about the app" >> frames/summary.txt
+    return 1
+  fi
   info=""
   # The screen in front must still carry the thing this tap is aimed at, and the tap goes where it
   # is now. Run #88 aimed at the input box and hit "إعدادات المساعد" on a screen that had moved on.
@@ -1280,9 +1305,13 @@ open_drawer() {
     # Same reason as above: under IFS=$'\n' the unquoted expansion is one argument, so $2 was empty,
     # $ty became 0, and every drawer verdict read "the tap at 284 56 0 is outside bounds" - a defect
     # about the audit, printed four times, while the tap itself was fine.
-    VTX=$(printf '%s' "${LAST_TAP_XY:-0 0}" | cut -d' ' -f1)
-    VTY=$(printf '%s' "${LAST_TAP_XY:-0 0}" | cut -d' ' -f2)
-    verdict drawer frames/ui-before-drawer.xml frames/ui-wait-drawer-open.xml "${VTX:-0}" "${VTY:-0}" "قائمة المحادثات" || true
+    VTX=$(printf '%s' "$LAST_TAP_XY" | cut -d' ' -f1)
+    VTY=$(printf '%s' "$LAST_TAP_XY" | cut -d' ' -f2)
+    if need_xy "the drawer verdict" "$VTX" "$VTY"; then
+      verdict drawer frames/ui-before-drawer.xml frames/ui-wait-drawer-open.xml "$VTX" "$VTY" "قائمة المحادثات" || true
+    else
+      echo "detail[drawer]: the verdict was not run - the point of the tap before it was not two numbers, so there is nothing to judge that tap against" | tee -a frames/summary.txt
+    fi
     return 1
   fi
   return 0
