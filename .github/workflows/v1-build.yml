@@ -472,30 +472,41 @@ jobs:
           cp ci/FirstTokenBoundTest.kt relay1/ai/src/test/java/me/rerere/ai/util/FirstTokenBoundTest.kt
           wc -c relay1/ai/src/test/java/me/rerere/ai/util/FirstTokenBoundTest.kt
           cd relay1
-          if ! ./gradlew ":ai:testDebugUnitTest" --tests 'me.rerere.ai.util.FirstTokenBoundTest' --console=plain --no-daemon > /tmp/bound-test.log 2>&1; then
-            echo "::error::the bound test failed"
-            tail -60 /tmp/bound-test.log
-            exit 1
-          fi
+          set +e
+          ./gradlew ":ai:testDebugUnitTest" --tests 'me.rerere.ai.util.FirstTokenBoundTest' --console=plain --no-daemon > /tmp/bound-test.log 2>&1
+          RC=$?
+          set -e
+          echo "gradle exit: $RC"
           R=ai/build/test-results/testDebugUnitTest/TEST-me.rerere.ai.util.FirstTokenBoundTest.xml
           if [ ! -f "$R" ]; then
-            echo "::error::the test task wrote no result file, so nothing was measured"
-            tail -30 /tmp/bound-test.log
+            echo "::error::the test task wrote no result file at $R, so nothing was measured"
+            tail -40 /tmp/bound-test.log
             exit 1
           fi
-          python3 - "$R" <<'PYBOUND'
+          # The result file is written even when tests fail, and it carries what the test expected
+          # and what it got. Printing it on every run is the difference between a barrier that says
+          # why and one that only names the step.
+          python3 - "$R" "$RC" <<'PYBOUND'
           import sys, xml.etree.ElementTree as ET
           root = ET.parse(sys.argv[1]).getroot()
+          rc = sys.argv[2]
           tests = int(root.get("tests", "0"))
           failures = int(root.get("failures", "0")) + int(root.get("errors", "0"))
           print("bound tests read: %d, failures: %d" % (tests, failures))
           for case in root.iter("testcase"):
-              print("  %s: %s" % (case.get("name"), "FAILED" if len(case) else "passed"))
+              bad = list(case)
+              print("  %s: %s" % (case.get("name"), "FAILED" if bad else "passed"))
+              for b in bad:
+                  msg = (b.get("message") or b.text or "").strip()
+                  print("    why: %s" % " ".join(msg.split())[:900])
           if tests != 3:
               print("::error::expected 3 bound tests and read %d - a task that ran nothing is not a pass" % tests)
               sys.exit(1)
           if failures:
-              print("::error::%d bound test(s) failed" % failures)
+              print("::error::%d bound test(s) failed - the why line above says what was expected and what happened" % failures)
+              sys.exit(1)
+          if rc != "0":
+              print("::error::gradle exited %s although the result file shows no failures" % rc)
               sys.exit(1)
           PYBOUND
           echo 'proved: a silent stream is cut at the bound, a slow-but-inside stream passes, and a dribbling one is ended by the total cap'
