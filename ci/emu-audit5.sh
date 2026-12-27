@@ -375,6 +375,10 @@ shot() {
     # word can prove it. It is not counted as checked and it is not counted as missing either - it is
     # named, and the colour choice itself is proved by settings-dark.
     dark) NOWORD_OK=1 ;;
+    # The frame after a theme was chosen is the appearance page with another palette: its words are
+    # that page's words in both palettes, so no word can prove it. The colour is the difference, and
+    # the two pictures are compared byte for byte by the step that took them.
+    theme-after) NOWORD_OK=1 ;;
     *) WANT="" ;;
   esac
   if [ -z "$WANT" ] && [ "$NOWORD_OK" = "1" ]; then
@@ -970,9 +974,52 @@ grep -q 'المظهر' frames/ui-prefs.xml || err "[prefs] المظهر is not i
 tap_text frames/ui-prefs.xml "المظهر" "appearance" theme || err "[theme] the appearance row is not in the preferences page"
 shot theme
 expect frames/ui-theme.xml "الألوان الديناميكية" "theme is the appearance page"
-adbq shell input keyevent 4; sleep 2
-adbq shell input keyevent 4; sleep 2
-dump_now settings2
+
+# 3e) THE FIVE THEMES OUR PATCH ADDS. A theme that is in the APK and not on the list is a colour
+#     nobody can choose, and a name in a list is not a theme that was applied: the list is read for
+#     the five names, then one of them is chosen and the appearance page is photographed again. The
+#     palette is the difference, so the frame after the choice is the proof - the same rule the dark
+#     frame already carries.
+tap_text frames/ui-theme.xml "السمة" "theme" theme-list || err "[themes] the theme row is not on the appearance page"
+dump_now theme-list
+THEME_HITS=0
+for th in "نيل" "صحراء" "مرجان" "ليل القاهرة" "زجاج"; do
+  if grep -qF "$th" frames/ui-theme-list.xml 2>/dev/null; then
+    THEME_HITS=$((THEME_HITS + 1))
+  else
+    err "[themes] '$th' is not on the theme list"
+  fi
+done
+echo "themes: $THEME_HITS of 5 own names on the theme list" | tee -a frames/summary.txt
+echo "themes: every word the theme list carries, so the next marker is read from it:"
+texts frames/ui-theme-list.xml 2>/dev/null | sed 's/^/theme-list: /' | head -60 || true
+THEME_BEFORE=$(md5sum < frames/v1-theme.png 2>/dev/null | cut -d' ' -f1)
+if tap_text frames/ui-theme-list.xml "نيل" "nile" theme-nile; then
+  adbq shell input keyevent 4; sleep 2
+  shot theme-after
+  THEME_AFTER=$(md5sum < frames/v1-theme-after.png 2>/dev/null | cut -d' ' -f1)
+  if [ -z "$THEME_BEFORE" ] || [ "$THEME_BEFORE" = "$THEME_AFTER" ]; then
+    err "[themes] the appearance page is byte-identical after choosing 'نيل' (before=${THEME_BEFORE:0:8} after=${THEME_AFTER:0:8}) - a name in a list is not a theme that was applied"
+  else
+    echo "themes: the appearance page repainted after choosing 'نيل' (before=${THEME_BEFORE:0:8} after=${THEME_AFTER:0:8}) - frames v1-theme.png and v1-theme-after.png" | tee -a frames/summary.txt
+  fi
+else
+  err "[themes] 'نيل' could not be tapped on the theme list, so no theme was applied"
+fi
+
+# Back to the settings page, however many screens deep the theme probe left us: a fixed count of
+# back presses is a guess about a screen, and the guess is what breaks when a list closes itself.
+back_to_settings() {
+  local i=0
+  while [ "$i" -lt 5 ]; do
+    dump_now settings2
+    if grep -qF "وضع الألوان" frames/ui-settings2.xml 2>/dev/null; then return 0; fi
+    adbq shell input keyevent 4; sleep 2
+    i=$((i + 1))
+  done
+  return 1
+}
+back_to_settings || err "[settings] could not get back to the settings page after the theme probe"
 expect frames/ui-settings2.xml "وضع الألوان" "settings again"
 
 # 4) the dark theme. The colour mode is a row with three buttons on the settings page itself, so the
@@ -1451,6 +1498,59 @@ for pair in $(IFS=$'\n'; printf '%s' "$VISITS" | tr '|' '\n'); do
   [ -n "$pair" ] || continue
   visit "${pair%%:*}" "${pair#*:}" || true
 done
+# 3g) THE SIX SKILLS THAT SHIP INSIDE THE APK. A skill in the repository is a file; a skill on the
+#     phone is the app telling the person it has it. The page that lists them is opened and each name
+#     is counted, then each one's own description is counted: a row with a name and no description is
+#     a skill whose frontmatter did not parse, and the reader cannot tell what it is for.
+SKILL_NAMES=("arabic-reply" "study-plan" "frontend-ui" "security-audit" "database-sql" "backend-api")
+SKILL_TITLES=("Arabic replies in the reader's own dialect" "A study plan built around the real exam dates" "Spacing, sizes and direction in a screen" "Find keys, secrets and open routes in code" "Queries against Supabase and D1, with the number's source" "Worker routes and errors that say what happened")
+home skills >/dev/null 2>&1 || true
+open_drawer || err "[skills] the drawer did not open, so the skills page was not reached"
+tap_text frames/ui-before-drawer.xml "الإعدادات" "settings" skills-settings || err "[skills] settings is not in the drawer"
+adbq shell input swipe 160 500 160 200 900 || true
+sleep 2
+dump_now skills-settings-bottom
+if ! grep -qF "الإضافات" frames/ui-skills-settings-bottom.xml 2>/dev/null; then
+  err "[skills] 'الإضافات' is not on the settings page, so the skills page was not reached"
+else
+  tap_text frames/ui-skills-settings-bottom.xml "الإضافات" "extensions" extensions || err "[skills] the extensions row could not be tapped"
+  dump_now extensions
+  SKILL_HITS=0; SKILL_DESC=0
+  for i in 0 1 2 3 4 5; do
+    if grep -qF "${SKILL_NAMES[$i]}" frames/ui-extensions.xml 2>/dev/null; then SKILL_HITS=$((SKILL_HITS + 1)); fi
+    if grep -qF "${SKILL_TITLES[$i]}" frames/ui-extensions.xml 2>/dev/null; then SKILL_DESC=$((SKILL_DESC + 1)); fi
+  done
+  if [ "$SKILL_HITS" = "0" ]; then
+    # The names are not on the first page behind the row: say what that page carries, then try the
+    # one entry that could hold them, once, and count on that page instead.
+    echo "skills: the extensions page carries none of the six names; every word it does carry:"
+    texts frames/ui-extensions.xml 2>/dev/null | sed 's/^/extensions: /' | head -60 || true
+    if tap_text frames/ui-extensions.xml "المهارات" "skills" skills-page; then
+      dump_now skills-page
+      SKILL_HITS=0; SKILL_DESC=0
+      for i in 0 1 2 3 4 5; do
+        if grep -qF "${SKILL_NAMES[$i]}" frames/ui-skills-page.xml 2>/dev/null; then SKILL_HITS=$((SKILL_HITS + 1)); fi
+        if grep -qF "${SKILL_TITLES[$i]}" frames/ui-skills-page.xml 2>/dev/null; then SKILL_DESC=$((SKILL_DESC + 1)); fi
+      done
+      echo "skills: every word the skills page carries:"
+      texts frames/ui-skills-page.xml 2>/dev/null | sed 's/^/skills-page: /' | head -60 || true
+    else
+      err "[skills] no 'المهارات' entry on the extensions page, so the skills page was not reached"
+    fi
+  fi
+  echo "skills: $SKILL_HITS of 6 own names and $SKILL_DESC of 6 own descriptions on the page that lists them" | tee -a frames/summary.txt
+  if [ "$SKILL_HITS" != "6" ]; then
+    err "[skills] only $SKILL_HITS of 6 own skills are on the page - a skill that is not listed is not a skill the app has"
+  fi
+  if [ "$SKILL_DESC" != "6" ]; then
+    err "[skills] only $SKILL_DESC of 6 own descriptions are on the page - a name with no description is a frontmatter that did not parse"
+  fi
+fi
+
+# The skills probe leaves the app on the extensions page; the steps after this one start from the
+# chat screen, so it is put back there rather than assumed.
+home skills-done >/dev/null 2>&1 || true
+
 echo "reach: learn mode NOT REACHED=$NOT_REACHED of 4 destinations (assistant-settings is proved by its own marker)" | tee -a frames/summary.txt
 # A destination nobody attempted is not a destination that was reached. The two counters above only
 # count a destination the flow tried and lost; a screen the flow never got to the start of leaves no
