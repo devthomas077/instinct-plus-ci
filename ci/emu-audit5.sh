@@ -58,7 +58,13 @@ fi
 NOTE=$(cat /tmp/g/note.txt 2>/dev/null || true)
 WAITING=$(cat /tmp/g/waiting.txt 2>/dev/null || true)
 if [ -z "$NOTE" ]; then echo "::error::the expected note text was not passed to the script"; exit 1; fi
-err() { echo "::error::$*"; ERRORS=$((ERRORS + 1)); }
+# GitHub keeps about ten annotations per step and drops the rest, so the tail of a run's errors can
+# be invisible in the check-run while the run is red. Every error goes into the published summary as
+# well, where nothing drops it: run 52096132600 lost the skills probe's own errors that way.
+err() {
+  echo "::error::$*"; ERRORS=$((ERRORS + 1))
+  [ -d frames ] && echo "error: $*" >> frames/summary.txt
+}
 # A run that stops early still owes the numbers it did collect: two runs today ended before the
 # summary section and left a folder with a screenshot and no counts in it.
 SUMMARY_WRITTEN=0
