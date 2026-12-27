@@ -998,7 +998,7 @@ for th in "نيل" "صحراء" "مرجان" "ليل القاهرة" "زجاج";
 done
 echo "themes: $THEME_HITS of 5 own names on the theme list" | tee -a frames/summary.txt
 echo "themes: every word the theme list carries, so the next marker is read from it:"
-texts frames/ui-theme-list.xml 2>/dev/null | sed 's/^/theme-list: /' | head -60 || true
+texts frames/ui-theme-list.xml 2>/dev/null | sed 's/^/theme-list: /' | head -60 | tee -a frames/timing.txt || true
 THEME_BEFORE=$(md5sum < frames/v1-theme.png 2>/dev/null | cut -d' ' -f1)
 if tap_text frames/ui-theme-list.xml "نيل" "nile" theme-nile; then
   adbq shell input keyevent 4; sleep 2
@@ -1429,7 +1429,14 @@ visit() {                     # visit name tap-desc [marker]
     texts frames/ui-before-drawer.xml | sed "s|^|reach[$name]: |"
     return 1
   fi
-  if ! resolve_tap frames/ui-before-drawer.xml "$want" > /tmp/xy 2>/dev/null; then
+  # The drawer a destination is in is the one that is OPEN, not the screen it was opened from:
+  # before-drawer is the dump taken before the tap, so it never carries a destination. Run
+  # 52096132600 asked it for 'المفضلة' and was told the drawer does not have it, while the published
+  # ui-drawer.xml carries all six words. open_drawer's own wait leaves the open drawer in
+  # ui-before-drawer-open.xml; when the drawer was already open, before-drawer is that screen.
+  local ddump=frames/ui-before-drawer-open.xml
+  [ -s "$ddump" ] || ddump=frames/ui-before-drawer.xml
+  if ! resolve_tap "$ddump" "$want" > /tmp/xy 2>/dev/null; then
     err "[reach] '$want' is not in the drawer - nothing to tap for $name"
     return 1
   fi
@@ -1544,7 +1551,7 @@ else
     # The names are not on the first page behind the row: say what that page carries, then try the
     # one entry that could hold them, once, and count on that page instead.
     echo "skills: the extensions page carries none of the six names; every word it does carry:"
-    texts frames/ui-extensions.xml 2>/dev/null | sed 's/^/extensions: /' | head -60 || true
+    texts frames/ui-extensions.xml 2>/dev/null | sed 's/^/extensions: /' | head -60 | tee -a frames/timing.txt || true
     if tap_text frames/ui-extensions.xml "المهارات" "skills" skills-page; then
       dump_now skills-page
       SKILL_HITS=0; SKILL_DESC=0
@@ -1553,7 +1560,7 @@ else
         if grep -qF "${SKILL_TITLES[$i]}" frames/ui-skills-page.xml 2>/dev/null; then SKILL_DESC=$((SKILL_DESC + 1)); fi
       done
       echo "skills: every word the skills page carries:"
-      texts frames/ui-skills-page.xml 2>/dev/null | sed 's/^/skills-page: /' | head -60 || true
+      texts frames/ui-skills-page.xml 2>/dev/null | sed 's/^/skills-page: /' | head -60 | tee -a frames/timing.txt || true
     else
       err "[skills] no 'المهارات' entry on the extensions page, so the skills page was not reached"
     fi
