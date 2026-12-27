@@ -95,17 +95,32 @@ class FirstTokenBoundTest {
             .callTimeout(5, TimeUnit.SECONDS)
             .build()
         val started = System.currentTimeMillis()
+        var read = 0
+        // Read until something stops us, and count what came through. The server writes its first
+        // byte before its first sleep, so a single readByte() returns at once and measures nothing
+        // but that byte - which is what this test did in run 52037319737: it asserted that the cap
+        // had fired while the stream was still happily dribbling.
         val thrown = runCatching {
             client.newCall(Request.Builder().url("http://127.0.0.1:$port/").build())
                 .execute()
-                .use { it.body!!.source().readByte() }
+                .use { resp ->
+                    val src = resp.body!!.source()
+                    while (true) {
+                        src.readByte()
+                        read++
+                    }
+                }
         }.exceptionOrNull()
         val took = System.currentTimeMillis() - started
         runCatching { server.close() }
         assertTrue(
-            "expected an InterruptedIOException from the total cap, got $thrown",
+            "expected the 5000ms total cap to end a stream that dribbles one byte every 2000ms; " +
+                "after ${took}ms and $read byte(s) the call ended with $thrown",
             thrown is InterruptedIOException,
         )
-        assertTrue("the cap fired after ${took}ms; a 5000ms cap should fire near 5000ms", took in 4_000..40_000)
+        assertTrue(
+            "the cap fired after ${took}ms having read $read byte(s); a 5000ms cap should fire near 5000ms",
+            took in 4_000..40_000,
+        )
     }
 }
