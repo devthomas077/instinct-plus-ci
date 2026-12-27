@@ -1,0 +1,380 @@
+publish-headline: kept=61 blocked=158 out_of=219
+
+run_started=2026-12-27T13:06:24Z
+frame[open]: png=15442 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:07:29Z
+frame[drawer]: png=29736 dump=17835 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:07:44Z
+frame[settings]: png=38663 dump=15984 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:07:59Z
+frame[settings-bottom]: png=47031 dump=18709 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:08:07Z
+frame[prefs]: png=41124 dump=12815 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:08:22Z
+frame[theme]: png=28614 dump=11042 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:08:35Z
+ok[frames/ui-theme.xml]: theme is the appearance page shows 'الألوان الديناميكية'
+themes: 5 of 5 own names on the theme list
+frame[theme-after]: png=28597 dump=11043 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:09:30Z
+noop[theme-after]: the tree is byte-identical to theme - the tap or the scroll before it changed nothing in it, so this is not a new screen
+themes: the appearance page repainted after choosing 'نيل' (before=9b272a21 after=b8ab9d73) - frames v1-theme.png and v1-theme-after.png
+ok[frames/ui-settings2.xml]: settings again shows 'وضع الألوان'
+ok[frames/ui-settings-dark.xml]: the dark choice is on the settings page shows 'وضع الألوان'
+frame[models]: png=39297 dump=28395 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:10:05Z
+ok[frames/ui-models.xml]: models is the providers screen shows 'المزوّدون'
+frame[models-bottom]: png=45458 dump=32016 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:10:12Z
+frame[models-top]: png=39297 dump=28395 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:10:24Z
+frame[provider]: png=32964 dump=21841 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:10:37Z
+frame[models-tab]: png=24360 dump=13460 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:10:53Z
+frame[advanced-tab]: png=16365 dump=11443 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:11:11Z
+frame[models-tab2]: png=24145 dump=13460 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:11:28Z
+frame[models-add]: png=28745 dump=18997 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:11:45Z
+probe[models-add]: the tap was taken and the screen changed, so there is no failure to judge
+frame[dark]: png=15567 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:12:05Z
+reached[chat-drawer]: yes - proved by 'سجل المحادثات'
+error: [tap] tap: 'قائمة المحادثات قائمة المحادثات' is not on the screen in front any more, so this tap is not taken - the screen says: إعدادات المساعد|إغلاق قائمة التنقل|إنشاء الوسائط|الإحصائيات|الإعدادات|البحث في الدردشات|المساعد الافتراضي|المستخدم|المفضلة|ترتيب المحادثات|تعديل|جديد|سجل المحاد�
+reached[chat-drawer]: yes - proved by 'سجل المحادثات'
+reached[assistant-settings]: yes - proved by 'البحث عن المساعدين'
+order: the four drawer destinations run reverse: sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء|chat-search:البحث في الدردشات:|stats:الإحصائيات:الخريطة الحرارية للدردشة|favorite:المفضلة:لا توجد مفضلات بعد
+reached[sort-order]: yes - proved by 'حسب تاريخ الإنشاء'
+frame[chat-search]: png=39684 dump=11900 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:13:54Z
+reached[chat-search]: unproven - the tree changed, but no marker was set for this destination, so nothing says this is the screen it names
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:الخريطة الحرارية للدردشة]: audit - the point 213 180 lands on static text (text 138 168 288 192 class=TextView text='الخريطة الحرارية للدردشة' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+error: [reach] 'الخريطة الحرارية للدردشة' did not appear within 45s for stats (149692ms measured)
+error: [stats] after tap[25] 'stats' at 136 608 the screen says: 0|2027|6|أقل|أكتوبر|أكثر|إجمالي الرسائل|إجمالي المحادثات|استخدام Token|الأربعاء|الإحصائيات|الاثنين|الجمعة|الخريطة الحرارية للدردشة|ديسمبر|رجوع|سبتمبر|عدد مرات تشغيل التطبيق|نوفمبر|
+reached[stats]: no - the marker 'الخريطة الحرارية للدردشة' never appeared, so this destination was not reached
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+defect[tap:لا توجد مفضلات بعد]: audit - the point 160 392 lands on static text (text 101 380 220 404 class=TextView text='لا توجد مفضلات بعد' desc='') with no control above it, so this tap would press a description instead of the button; it was not taken
+error: [reach] 'لا توجد مفضلات بعد' did not appear within 45s for favorite (145819ms measured)
+error: [favorite] after tap[27] 'favorite' at 184 608 the screen says: المفضلة|رجوع|لا توجد مفضلات بعد|
+reached[favorite]: no - the marker 'لا توجد مفضلات بعد' never appeared, so this destination was not reached
+skills: 3 of 6 own names and 0 of 6 own descriptions on the page that lists them
+error: [skills] only 3 of 6 own skills are on the page - a skill that is not listed is not a skill the app has
+error: [skills] only 0 of 6 own descriptions are on the page - a name with no description is a frontmatter that did not parse
+reach: learn mode NOT REACHED=0 of 4 destinations (assistant-settings is proved by its own marker)
+attempted=6 of 6 destinations, unattempted=0:
+tap_refused=0 tap_missing=1 point_reuse=0 not_attempted=0 approx=0
+frame[chat-chip]: png=19948 dump=11780 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:20:49Z
+ok[frames/ui-reply-typed.xml]: reply typed shows 'MODE1'
+frame[reply]: png=27952 dump=27190 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:21:19Z
+ok[frames/ui-reply.xml]: reply bubble is on the screen shows 'أهلًا'
+ok[frames/ui-reply-error-typed.xml]: reply-error typed shows 'MODE2'
+frame[reply-error]: png=40122 dump=38910 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:21:44Z
+ok[frames/ui-reply-error.xml]: reply-error shows the cut-off line shows 'الرد اتقطع'
+ok[frames/ui-reply-tool-typed.xml]: reply-tool typed shows 'MODE3'
+frame[reply-tool]: png=40325 dump=44364 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:22:09Z
+finish_note[reply]: count=0 last=none finish_reason=
+finish_reason[reply]: unknown - the app printed no finish_reason in this logcat, so the note cannot be attributed
+finish_note[reply-error]: count=1 last=الرد اتقطع [error] finish_reason=
+finish_reason[reply-error]: unknown - the app printed no finish_reason in this logcat, so the note cannot be attributed
+finish_note[reply-tool]: count=1 last=الرد اتقطع [error] finish_reason=
+finish_reason[reply-tool]: unknown - the app printed no finish_reason in this logcat, so the note cannot be attributed
+ok[frames/ui-reply-tool.xml]: reply-tool bubble is on the screen shows 'أهلًا'
+ok[frames/ui-reply-slow-typed.xml]: reply-slow typed shows 'MODE5'
+frame_dump_mismatch[reply-wait]: the dump was 37572 bytes and the screen was 44698 bytes a moment after the picture - the picture and the dump describe different moments
+frame[reply-wait]: png=38889 dump=37572 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:22:34Z
+timing[slow]: 16650 ms
+frame[reply-slow]: png=38889 dump=44698 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:22:42Z
+anr[reply-slow]: no block for me.rerere.rikkahub in the trace (3131 lines)
+anr[reply-slow]: unverified - the trace on this device carries no block for me.rerere.rikkahub, so the stack is not known; only the frozen screen is a finding
+error: [reply-slow] the screen did not change from the one before it: png_md5=93506521 (both) dump_md5=656f8859 before=493bed79 after=fd06854f anr=frames/anr-reply-slow.txt(247316 bytes)
+freeze[reply-slow]: png_md5=93506521 dump_md5=656f8859 dump_md5_before=493bed79
+freeze[reply-slow]: the last 20 logcat lines at this moment:
+  logcat: 12-27 13:22:41.530 6454 13947 I NetworkScheduler.Stats: Task <elided 72> finished executing. cause:9 result: 1 elapsed_millis: 7 uptime_millis: 7 <elided 27> 1016 [CONTEXT service_id=218 ]
+  logcat: 12-27 13:22:41.543 17449 17449 W <elided 28> Fetch time: 38ms
+  logcat: 12-27 13:22:41.545 490 490 D BatterySaverPolicy: accessibility changed to false, updating policy.
+  logcat: 12-27 13:22:41.545 1585 1626 I AiAiEcho: Settings cha with uri: <elided 47>
+  logcat: 12-27 13:22:41.547 1585 1978 I AiAiEcho: Predicting[0]:
+  logcat: 12-27 13:22:41.548 1585 1978 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
+  logcat: 12-27 13:22:41.548 1585 1978 I AiAiEcho: Predicting[0]:
+  logcat: 12-27 13:22:41.548 1585 1978 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
+  logcat: 12-27 13:22:41.549 1585 1978 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+  logcat: 12-27 13:22:41.549 1585 1978 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+  logcat: 12-27 13:22:41.550 17449 17449 D AndroidRuntime: Shutting down VM
+  logcat: 12-27 13:22:41.550 1585 1978 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+  logcat: 12-27 13:22:41.551 1585 1978 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+  logcat: 12-27 13:22:41.554 1723 2070 I A : NGA disabled due to not being eligible.
+  logcat: 12-27 13:22:41.562 367 387 W TransactionTracing: Could not find layer handle 0x759e9545d7d0
+  logcat: 12-27 13:22:42.414 1571 2017 I MediaProvider: Deleted 0 0 0 0 0 0 1 items on external_primary due to com.android.shell
+  logcat: 12-27 13:22:42.433 6454 14618 I NetworkScheduler.Stats: Task <elided 72> started execution. cause:9 <elided 27> 1017 [CONTEXT service_id=218 ]
+  logcat: 12-27 13:22:42.436 6454 13758 I NetworkScheduler.Stats: Task <elided 72> finished executing. cause:9 result: 1 elapsed_millis: 7 uptime_millis: 7 <elided 27> 1017 [CONTEXT service_id=218 ]
+  logcat: 12-27 13:22:42.777 1459 1640 I <elided 25> <elided 51> shutdownVoiceInternal()
+  logcat: 12-27 13:22:45.843 0 0 I logd : logdr: UID=2000 GID=2000 PID=17484 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+ok[frames/ui-reply-hang-typed.xml]: reply-hang typed shows 'MODE4'
+expected note: الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+frame[reply-retry]: png=37899 dump=42539 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:23:21Z
+hang note seen: الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+timing[hang]: 26296 ms
+frame[reply-hang-late]: png=37866 dump=42539 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:25:26Z
+noop[reply-hang-late]: the tree is byte-identical to reply-retry - the tap or the scroll before it changed nothing in it, so this is not a new screen
+hang late: the note is still on the screen after two minutes
+frame[reply-hang]: png=37866 dump=42539 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=13:25:33Z
+stable: [reply-hang] says the same thing as the frame before it
+finish_note[reply-hang]: count=0 last=none finish_reason=
+finish_reason[reply-hang]: unknown - the app printed no finish_reason in this logcat, so the note cannot be attributed
+normal: finish note=no (on screen=0, on this reply=0)
+error: finish note=yes (on screen=1, on this reply=1)
+tool: finish note=no (on screen=1, on this reply=0)
+note::tool: 1 note(s) on screen belong to an earlier message, not this frame
+reply-notes-check: exit=0 (0 = the rule holds on all three frames)
+noop_pair[models-tab2]: its dump is byte-identical to models-tab - the same screen under two names
+noop_pair[models-top]: its dump is byte-identical to models - the same screen under two names
+noop_pair[reply-hang-late]: its dump is byte-identical to reply-hang - the same screen under two names
+noop_pair[reply-retry]: its dump is byte-identical to reply-hang - the same screen under two names
+FATAL EXCEPTION=0
+duplicate_png: frames/v1-models-top.png = frames/v1-models.png frames/v1-reply-slow.png = frames/v1-reply-wait.png frames/v1-reply-hang-late.png = frames/v1-reply-hang.png 
+frames_visible_to_parser=28 captured=30 captured_in_expected=27 captured_not_expected=3 distinct_dumps=44 noop=6 frames_distinct=27 captured_verified=30 captured_verified_distinct=27 captured_unverified=0
+dumps_with_content=181 dumps_zero=0
+error: VERDICT: 30 verified frames are only 27 distinct screens - the rest are the same picture under a different name
+missing_frames=models-add-refresh
+rejected=package_mismatch:0,zero_byte:0,png_header:0,dump_empty:0,dump_missing:0,noop:6,frame_dump_mismatch:1
+frames_kept_at_marker=4 frames_shot_here=26 captured_unasserted=6 states_expect_skipped=2
+states_no_verdict: unasserted=6 names=[chat-chip reply-wait reply-slow reply-retry reply-hang-late reply-hang] skipped=2
+unclassified=0:
+ok=12 frames carry an explicit ok check
+app_defects=0 audit_defects=90 states_not_reached=0
+frames=30 distinct_png=27 distinct_dumps=44 errors=9
+error: the frame 'models-add-refresh' was not captured: the flow did not reach it
+error: VERDICT: 6 frame(s) are byte-identical to the frame before them - the tap or the scroll that was supposed to reach them changed nothing, so they are not screens this run reached
+error: VERDICT: 1 frame(s) have a picture and a dump from different moments - a verdict on one of those is a verdict on something else
+error: VERDICT: 6 state(s) were captured unasserted - no expected word was set for them, so nothing checked what the picture shows; they are not passes
+publish: kept=61 blocked=158 out_of=219
+publish: blocked activity.txt: not a screen on the allowed list
+publish: blocked device.txt: not a screen on the allowed list
+publish: blocked package.txt: not a screen on the allowed list
+publish: blocked ui-after-1.xml: not a screen on the allowed list
+publish: blocked ui-after-10.xml: not a screen on the allowed list
+publish: blocked ui-after-11.xml: not a screen on the allowed list
+publish: blocked ui-after-12.xml: not a screen on the allowed list
+publish: blocked ui-after-13.xml: not a screen on the allowed list
+publish: blocked ui-after-14.xml: not a screen on the allowed list
+publish: blocked ui-after-15.xml: not a screen on the allowed list
+publish: blocked ui-after-16.xml: not a screen on the allowed list
+publish: blocked ui-after-18.xml: not a screen on the allowed list
+publish: blocked ui-after-19.xml: not a screen on the allowed list
+publish: blocked ui-after-2.xml: not a screen on the allowed list
+publish: blocked ui-after-20.xml: not a screen on the allowed list
+publish: blocked ui-after-21.xml: not a screen on the allowed list
+publish: blocked ui-after-22.xml: not a screen on the allowed list
+publish: blocked ui-after-23.xml: not a screen on the allowed list
+publish: blocked ui-after-24.xml: not a screen on the allowed list
+publish: blocked ui-after-25.xml: not a screen on the allowed list
+publish: blocked ui-after-26.xml: not a screen on the allowed list
+publish: blocked ui-after-27.xml: not a screen on the allowed list
+publish: blocked ui-after-28.xml: not a screen on the allowed list
+publish: blocked ui-after-29.xml: not a screen on the allowed list
+publish: blocked ui-after-3.xml: not a screen on the allowed list
+publish: blocked ui-after-30.xml: not a screen on the allowed list
+publish: blocked ui-after-31.xml: not a screen on the allowed list
+publish: blocked ui-after-32.xml: not a screen on the allowed list
+publish: blocked ui-after-33.xml: not a screen on the allowed list
+publish: blocked ui-after-34.xml: not a screen on the allowed list
+publish: blocked ui-after-35.xml: not a screen on the allowed list
+publish: blocked ui-after-36.xml: not a screen on the allowed list
+publish: blocked ui-after-37.xml: not a screen on the allowed list
+publish: blocked ui-after-38.xml: not a screen on the allowed list
+publish: blocked ui-after-39.xml: not a screen on the allowed list
+publish: blocked ui-after-4.xml: not a screen on the allowed list
+publish: blocked ui-after-40.xml: not a screen on the allowed list
+publish: blocked ui-after-41.xml: not a screen on the allowed list
+publish: blocked ui-after-42.xml: not a screen on the allowed list
+publish: blocked ui-after-5.xml: not a screen on the allowed list
+publish: blocked ui-after-6.xml: not a screen on the allowed list
+publish: blocked ui-after-7.xml: not a screen on the allowed list
+publish: blocked ui-after-8.xml: not a screen on the allowed list
+publish: blocked ui-after-9.xml: not a screen on the allowed list
+publish: blocked ui-after-assistant-settings.xml: not a screen on the allowed list
+publish: blocked ui-after-chat-search.xml: not a screen on the allowed list
+publish: blocked ui-after-favorite.xml: not a screen on the allowed list
+publish: blocked ui-after-sort-order.xml: not a screen on the allowed list
+publish: blocked ui-after-stats.xml: not a screen on the allowed list
+publish: blocked ui-after-visits.xml: not a screen on the allowed list
+publish: blocked ui-before-1.xml: not a screen on the allowed list
+publish: blocked ui-before-10.xml: not a screen on the allowed list
+publish: blocked ui-before-11.xml: not a screen on the allowed list
+publish: blocked ui-before-12.xml: not a screen on the allowed list
+publish: blocked ui-before-13.xml: not a screen on the allowed list
+publish: blocked ui-before-14.xml: not a screen on the allowed list
+publish: blocked ui-before-15.xml: not a screen on the allowed list
+publish: blocked ui-before-16.xml: not a screen on the allowed list
+publish: blocked ui-before-17.xml: not a screen on the allowed list
+publish: blocked ui-before-18.xml: not a screen on the allowed list
+publish: blocked ui-before-19.xml: not a screen on the allowed list
+publish: blocked ui-before-2.xml: not a screen on the allowed list
+publish: blocked ui-before-20.xml: not a screen on the allowed list
+publish: blocked ui-before-21.xml: not a screen on the allowed list
+publish: blocked ui-before-22.xml: not a screen on the allowed list
+publish: blocked ui-before-23.xml: not a screen on the allowed list
+publish: blocked ui-before-24.xml: not a screen on the allowed list
+publish: blocked ui-before-25.xml: not a screen on the allowed list
+publish: blocked ui-before-26.xml: not a screen on the allowed list
+publish: blocked ui-before-27.xml: not a screen on the allowed list
+publish: blocked ui-before-28.xml: not a screen on the allowed list
+publish: blocked ui-before-29.xml: not a screen on the allowed list
+publish: blocked ui-before-3.xml: not a screen on the allowed list
+publish: blocked ui-before-30.xml: not a screen on the allowed list
+publish: blocked ui-before-31.xml: not a screen on the allowed list
+publish: blocked ui-before-32.xml: not a screen on the allowed list
+publish: blocked ui-before-34.xml: not a screen on the allowed list
+publish: blocked ui-before-36.xml: not a screen on the allowed list
+publish: blocked ui-before-38.xml: not a screen on the allowed list
+publish: blocked ui-before-4.xml: not a screen on the allowed list
+publish: blocked ui-before-40.xml: not a screen on the allowed list
+publish: blocked ui-before-42.xml: not a screen on the allowed list
+publish: blocked ui-before-5.xml: not a screen on the allowed list
+publish: blocked ui-before-6.xml: not a screen on the allowed list
+publish: blocked ui-before-7.xml: not a screen on the allowed list
+publish: blocked ui-before-8.xml: not a screen on the allowed list
+publish: blocked ui-before-9.xml: not a screen on the allowed list
+publish: blocked ui-before-drawer-open.xml: not a screen on the allowed list
+publish: blocked ui-before-drawer.xml: not a screen on the allowed list
+publish: blocked ui-chat-search.xml: not a screen on the allowed list
+publish: blocked ui-check-advanced-tab.xml: not a screen on the allowed list
+publish: blocked ui-check-assistant-settings.xml: not a screen on the allowed list
+publish: blocked ui-check-before-drawer-open.xml: not a screen on the allowed list
+publish: blocked ui-check-chat-chip.xml: not a screen on the allowed list
+publish: blocked ui-check-chat-drawer.xml: not a screen on the allowed list
+publish: blocked ui-check-chat-search.xml: not a screen on the allowed list
+publish: blocked ui-check-dark.xml: not a screen on the allowed list
+publish: blocked ui-check-drawer.xml: not a screen on the allowed list
+publish: blocked ui-check-models-add.xml: not a screen on the allowed list
+publish: blocked ui-check-models-bottom.xml: not a screen on the allowed list
+publish: blocked ui-check-models-tab.xml: not a screen on the allowed list
+publish: blocked ui-check-models-tab2.xml: not a screen on the allowed list
+publish: blocked ui-check-models-top.xml: not a screen on the allowed list
+publish: blocked ui-check-models.xml: not a screen on the allowed list
+publish: blocked ui-check-open.xml: not a screen on the allowed list
+publish: blocked ui-check-prefs.xml: not a screen on the allowed list
+publish: blocked ui-check-provider.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-error.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-hang-late.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-hang.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-retry.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-slow.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-tool.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-wait.xml: not a screen on the allowed list
+publish: blocked ui-check-reply.xml: not a screen on the allowed list
+publish: blocked ui-check-settings-bottom.xml: not a screen on the allowed list
+publish: blocked ui-check-settings.xml: not a screen on the allowed list
+publish: blocked ui-check-sort-order.xml: not a screen on the allowed list
+publish: blocked ui-check-theme-after.xml: not a screen on the allowed list
+publish: blocked ui-check-theme.xml: not a screen on the allowed list
+publish: blocked ui-extensions.xml: not a screen on the allowed list
+publish: blocked ui-favorite.xml: not a screen on the allowed list
+publish: blocked ui-hang-before.xml: not a screen on the allowed list
+publish: blocked ui-home.xml: not a screen on the allowed list
+publish: blocked ui-instrument.xml: not a screen on the allowed list
+publish: blocked ui-learn-chat-search.xml: not a screen on the allowed list
+publish: blocked ui-probe-hang.xml: not a screen on the allowed list
+publish: blocked ui-probe-slow.xml: not a screen on the allowed list
+publish: blocked ui-probe.xml: not a screen on the allowed list
+publish: blocked ui-reply-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-error-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-error-typed.xml: not a screen on the allowed list
+publish: blocked ui-reply-hang-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-hang-typed.xml: not a screen on the allowed list
+publish: blocked ui-reply-slow-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-slow-typed.xml: not a screen on the allowed list
+publish: blocked ui-reply-tool-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-tool-typed.xml: not a screen on the allowed list
+publish: blocked ui-reply-typed.xml: not a screen on the allowed list
+publish: blocked ui-settings-dark.xml: not a screen on the allowed list
+publish: blocked ui-settings2.xml: not a screen on the allowed list
+publish: blocked ui-settle.xml: not a screen on the allowed list
+publish: blocked ui-skills-page.xml: not a screen on the allowed list
+publish: blocked ui-skills-settings-bottom.xml: not a screen on the allowed list
+publish: blocked ui-sort-order.xml: not a screen on the allowed list
+publish: blocked ui-startup.xml: not a screen on the allowed list
+publish: blocked ui-stats.xml: not a screen on the allowed list
+publish: blocked ui-theme-after-dyn.xml: not a screen on the allowed list
+publish: blocked ui-theme-back.xml: not a screen on the allowed list
+publish: blocked ui-theme-list.xml: not a screen on the allowed list
+publish: blocked ui-wait-assistant-settings.xml: not a screen on the allowed list
+publish: blocked ui-wait-before-drawer-open.xml: not a screen on the allowed list
+publish: blocked ui-wait-chat-drawer.xml: not a screen on the allowed list
+publish: blocked ui-wait-favorite.xml: not a screen on the allowed list
+publish: blocked ui-wait-sort-order.xml: not a screen on the allowed list
+publish: blocked ui-wait-stats.xml: not a screen on the allowed list
+publish: blocked v1-before-drawer-open.png: not a screen on the allowed list
+publish: blocked v1-sort-order.png: not a screen on the allowed list
