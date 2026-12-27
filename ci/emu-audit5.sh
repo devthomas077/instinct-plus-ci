@@ -1262,6 +1262,12 @@ if resolve_tap frames/ui-models-tab2.xml "إضافة نموذج جديد" "add a
     probe_settle models-add-refresh "$T0"
   else
     echo "probe[models-add-refresh]: no refresh control on this screen - nothing to tap"
+    # This frame exists only when the screen it is taken from has a refresh control to photograph
+    # after. This build's models screen has none, so the name leaves the expected list here: left in,
+    # it reports "missing" on every run, and a number that is the same every run is a number nobody
+    # reads. The line below says which name left and why, so the absence is recorded, not silent.
+    FRAMES_EXPECTED=$(printf '%s\n' $FRAMES_EXPECTED | grep -vx 'models-add-refresh' | tr '\n' ' ')
+    echo "frame_not_in_flow[models-add-refresh]: the models screen in this build carries no refresh control, so this flow cannot photograph that frame - it is not a missing screen and it is not counted as one" | tee -a frames/summary.txt
   fi
 else
   # The button was on the screen in #107 and this line still said "is not on the models tab": the
@@ -2030,7 +2036,10 @@ note_line() {                 # note_line dump label
       *)            echo "finish_reason[$2]: $fr - neither tool_calls nor stop, so neither reading is proved" | tee -a frames/summary.txt ;;
     esac
   else
-    echo "finish_reason[$2]: unknown - the app printed no finish_reason in this logcat, so the note cannot be attributed" | tee -a frames/summary.txt
+    # One line for the whole run, printed where the run is tallied, instead of the same sentence
+    # four times over: the count of states that carried no finish_reason is the fact, and the reason
+    # is the same for all of them.
+    FR_UNKNOWN=$((FR_UNKNOWN + 1))
   fi
 }
 note_line frames/ui-reply.xml reply
@@ -2180,6 +2189,10 @@ for f in frames/ui-*.xml; do
   if [ -s "$f" ]; then DUMPS_CONTENT=$((DUMPS_CONTENT + 1)); else DUMPS_ZERO=$((DUMPS_ZERO + 1)); fi
 done
 CAP_VERIFIED=0; CAP_UNVERIFIED=0
+# The frames whose whole job is to photograph a screen this run already has. Named once, used by the
+# noop check and by the distinct-frame count, so the two cannot disagree about what a re-shoot is.
+REPEAT_OF="models-top models-tab2 reply-retry reply-hang-late reply-slow"
+FR_UNKNOWN=0
 for f in frames/v1-*.png; do
   [ -e "$f" ] || continue
   b=$(basename "$f" .png); b=${b#v1-}
@@ -2205,8 +2218,21 @@ for _f in $(ls frames/v1-*.png 2>/dev/null | sed 's|frames/v1-||; s|\.png$||' | 
       "open dark"|"dark open"|"open chat-chip"|"chat-chip open"|"dark chat-chip"|"chat-chip dark") : ;;
       "drawer chat-drawer"|"chat-drawer drawer"|"drawer before-drawer-open"|"before-drawer-open drawer"|"chat-drawer before-drawer-open"|"before-drawer-open chat-drawer") : ;;
       *)
-        NOOP_DUP=$((NOOP_DUP + 1))
-        echo "noop_pair[$_f]: its dump is byte-identical to $_a - the same screen under two names" | tee -a frames/summary.txt
+        # A re-shoot is not a noop. REPEAT_OF names the frames whose job is to photograph a screen
+        # this run already has: models-top after scrolling back, models-tab2 after coming back to a
+        # tab, reply-retry and reply-hang-late after waiting again, reply-slow after the twelve
+        # seconds it exists to wait. Saying "the tap changed nothing" about them is saying it about
+        # the flow that asked for the re-shoot - and run #145 counted four of its six noops that way.
+        # They are recorded as what they are, one line each, and counted once.
+        case " $REPEAT_OF " in
+          *" $_f "*)
+            echo "repeat_same[$_f]: the same screen as $_a on purpose - this frame re-photographs a screen the run already has, so it is counted once, not as a noop" | tee -a frames/summary.txt
+            ;;
+          *)
+            NOOP_DUP=$((NOOP_DUP + 1))
+            echo "noop_pair[$_f]: its dump is byte-identical to $_a - the same screen under two names" | tee -a frames/summary.txt
+            ;;
+        esac
         ;;
     esac
   else
@@ -2293,6 +2319,9 @@ echo "app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS states_not_reached=$
 if [ "$STATE_NOT_REACHED" -ne 0 ]; then
   err "VERDICT: $STATE_NOT_REACHED state(s) never got their reference screen, so what was photographed instead is not that state"
 fi
+if [ "${FR_UNKNOWN:-0}" -gt 0 ]; then
+  echo "finish_reason: the app printed none in this logcat for $FR_UNKNOWN reply state(s), so a cut-off note cannot be attributed to tool_calls or to a relay that sent none - the field is what the app or the relay has to print, and until it does, this line is the whole finding about it" | tee -a frames/summary.txt
+fi
 echo "frames=$PNGS distinct_png=$DPNG distinct_dumps=$DDUMP errors=$ERRORS" | tee -a frames/summary.txt
 ls -l frames
 if [ "$FATAL" -ne 0 ]; then err "$FATAL FATAL EXCEPTION lines in the log"; fi
@@ -2311,11 +2340,15 @@ fi
 # picture. Counting it as a separate frame made run #144 report 32 frames that were 31 screens. So a
 # repeat frame that came out byte-identical to its pair is counted once, and named: a count without the
 # name of what it left out is the number this whole line exists to avoid.
-REPEAT_FRAMES="reply-hang-late"
+# The pair line DUPS prints is "previous = current", and which name lands on which side is the
+# sort's business: run #145 sorted reply-hang-late before reply-hang, so a match on the right-hand
+# side alone found nothing and the count that was supposed to leave out the re-shoot left it in.
+# A name that appears anywhere in that list is one of a pair of identical pictures; that is all this
+# needs to know.
 REPEAT_SAME=""
-for _r in $REPEAT_FRAMES; do
+for _r in $REPEAT_OF; do
   case " $DUPS " in
-    *" = frames/v1-$_r.png"*) REPEAT_SAME="$REPEAT_SAME $_r" ;;
+    *"frames/v1-$_r.png"*) REPEAT_SAME="$REPEAT_SAME $_r" ;;
   esac
 done
 REPEAT_SAME=${REPEAT_SAME# }
