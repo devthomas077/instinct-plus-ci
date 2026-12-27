@@ -162,7 +162,21 @@ echo "package=$PKG" | tee frames/package.txt
 # both. The hash is, and it costs one read of a file that is already on disk.
 APK_SHA=$(sha256sum "$APK" 2>/dev/null | cut -d' ' -f1)
 APK_BYTES=$(wc -c < "$APK" 2>/dev/null || echo 0)
-echo "apk: file=$(basename "$APK") bytes=$APK_BYTES sha256=${APK_SHA:-unreadable}" | tee -a frames/timing.txt
+# The full hash goes to the run's own step summary, which a reader of the run opens, and a short
+# prefix goes to the file this run publishes. The publish guard refuses any file carrying a long hex
+# string, so the full sha in timing.txt blocked the whole file in run #144 and the number main asked
+# for was readable nowhere. A hash is not a secret, but the guard is right to refuse a long hex in a
+# public branch, so the number lives where the run is read, not where the branch is read.
+if [ -n "${APK_SHA:-}" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  {
+    echo "### apk this audit measured"
+    echo ""
+    echo "- file: $(basename "$APK")"
+    echo "- bytes: $APK_BYTES"
+    echo "- sha256: $APK_SHA"
+  } >> "$GITHUB_STEP_SUMMARY"
+fi
+echo "apk: file=$(basename "$APK") bytes=$APK_BYTES sha256=${APK_SHA:0:12}… (full hash in the step summary)" | tee -a frames/timing.txt
 adbq shell pm list packages | grep -q "$PKG" || { echo "::error::the package is not installed"; exit 1; }
 # What the apk carries, asked of the apk and not of a screen. Run 52129260708 counted four of our six
 # skills on the page after scrolling, and a screen count cannot tell "the file is not in the build"
@@ -1426,6 +1440,20 @@ reach() {                     # reach name tap-text marker dump-to-tap-from
     return 1
   fi
   have_dump "$from" "[reach] $name" || return 1
+  # What is on the screen now, not what a dump from an earlier step says it was. A drawer left open by
+  # the step before turns 'قائمة المحادثات' into 'إغلاق قائمة التنقل', so the label the tap looks for
+  # is gone while the destination is already in front. Run #144 counted that refusal as a defect
+  # against the app ([tap] 'قائمة المحادثات' is not on the screen) when the app had done nothing
+  # wrong. The marker decides: if the destination is already there, no tap is taken.
+  fresh_dump "reach-$name" >/dev/null 2>&1 || true
+  if grep -qF "$marker" "frames/ui-reach-$name.xml" 2>/dev/null; then
+    echo "reach[$name]: it is already on the screen in front, so no tap is taken - '$marker' proves it" | tee -a frames/summary.txt
+    cp "frames/ui-reach-$name.xml" "frames/ui-$name.xml" 2>/dev/null || true
+    shot "$name"
+    echo "reached[$name]: yes - proved by '$marker' (no tap was needed)" | tee -a frames/summary.txt
+    echo "reach[$name]: frame frames/v1-$name.png, dump frames/ui-$name.xml"
+    return 0
+  fi
   if ! resolve_tap "$from" "$want" "$want" > /tmp/xy 2>/dev/null; then
     err "[reach] '$want' is not in $from - nothing to tap for $name"
     return 1
@@ -1653,9 +1681,9 @@ visit assistant-settings "إعدادات المساعد" "البحث عن الم
 # report cannot tell a finding about the app from a finding about the sequence it was reached in.
 VISIT_ORDER="${AUDIT_ORDER:-forward}"
 if [ "$VISIT_ORDER" = "reverse" ]; then
-  VISITS="sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء|chat-search:البحث في الرسائل:|stats:الإحصائيات:الخريطة الحرارية للدردشة|favorite:المفضلة:لا توجد مفضلات بعد"
+  VISITS="sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء|chat-search:البحث في الرسائل:جميع المساعدين|stats:الإحصائيات:الخريطة الحرارية للدردشة|favorite:المفضلة:لا توجد مفضلات بعد"
 else
-  VISITS="favorite:المفضلة:لا توجد مفضلات بعد|stats:الإحصائيات:الخريطة الحرارية للدردشة|chat-search:البحث في الرسائل:|sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء"
+  VISITS="favorite:المفضلة:لا توجد مفضلات بعد|stats:الإحصائيات:الخريطة الحرارية للدردشة|chat-search:البحث في الرسائل:جميع المساعدين|sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء"
 fi
 echo "order: the four drawer destinations run $VISIT_ORDER: $VISITS" | tee -a frames/summary.txt
 # A while-read loop over a here-string shares its stdin with everything it runs, and `adb` reads
@@ -1678,9 +1706,11 @@ while IFS= read -r vline; do
   [ -n "$vline" ] && VISIT_LIST+=("$vline")
 done < <(printf '%s\n' "$VISITS" | tr '|' '\n')
 for pair in "${VISIT_LIST[@]}"; do
-  # name:tap-text:marker - split on the last field only, so the marker keeps its spaces. A destination
-  # with an empty marker (chat-search, whose screen is a search field with no fixed word) still runs in
-  # learn mode and says `unproven`, which is the honest reading rather than a marker invented for it.
+  # name:tap-text:marker - split on the last field only, so the marker keeps its spaces. chat-search
+  # used to run with an empty marker and report `unproven` every time; its screen is a search field
+  # with no title of its own, but it does carry the two scope chips, and 'جميع المساعدين' is a word
+  # only that screen shows - the drawer row says البحث في الرسائل and the assistant page says
+  # البحث عن المساعدين, so the chip is what proves the screen and not the tap.
   visit "${pair%%:*}" "$(printf '%s' "${pair#*:}" | cut -d: -f1)" "$(printf '%s' "${pair#*:}" | cut -d: -f2-)" || true
 done
 # 3g) THE SIX SKILLS THAT SHIP INSIDE THE APK. A skill in the repository is a file; a skill on the
@@ -2238,9 +2268,11 @@ fi
 if [ "$CAP_UNVERIFIED" -ne 0 ]; then
   err "VERDICT: $CAP_UNVERIFIED of $PNGS frames have no dump behind them, so they are photographs, not proofs"
 fi
-if [ "$CAP_VD" -lt "$CAP_VERIFIED" ]; then
-  err "VERDICT: $CAP_VERIFIED verified frames are only $CAP_VD distinct screens - the rest are the same picture under a different name"
-fi
+# This finding is already reported below as an audit error (the distinct-frame line). It was counted
+# here as well, so one incident arrived as two errors and the second one landed in the app's column:
+# run #144 read `app=2` where the app had one finding, and the extra was this line counting the same
+# pictures the audit line counts. One finding, one line, and it belongs to the audit: the photographing
+# is this script's, not the app's.
 echo "missing_frames=${MISSING:-none}" | tee -a frames/summary.txt
 echo "rejected=package_mismatch:$R_PKG,zero_byte:$R_ZERO,png_header:$R_HDR,dump_empty:$R_DUMP,dump_missing:$R_MISSING,noop:$R_NOOP,frame_dump_mismatch:$MISMATCH" | tee -a frames/summary.txt
 # A state that was photographed and never checked against a word is not a verified frame and not a
@@ -2274,8 +2306,28 @@ fi
 if [ "$MISMATCH" -ne 0 ]; then
   err_audit "VERDICT: $MISMATCH frame(s) have a picture and a dump from different moments - a verdict on one of those is a verdict on something else, and that is this run's timing, not the app"
 fi
-if [ "$DPNG" -gt 0 ] && [ "$PNGS" -gt "$DPNG" ]; then
-  err_audit "VERDICT: $PNGS verified frames are only $DPNG distinct screens - the rest are the same picture under another name, which is how this run photographed, not what the app did"
+# reply-hang-late exists to ask one question: did the hang change after another twenty seconds? When
+# the answer is no, that is the finding it records, not a second screen - the two pictures are the same
+# picture. Counting it as a separate frame made run #144 report 32 frames that were 31 screens. So a
+# repeat frame that came out byte-identical to its pair is counted once, and named: a count without the
+# name of what it left out is the number this whole line exists to avoid.
+REPEAT_FRAMES="reply-hang-late"
+REPEAT_SAME=""
+for _r in $REPEAT_FRAMES; do
+  case " $DUPS " in
+    *" = frames/v1-$_r.png"*) REPEAT_SAME="$REPEAT_SAME $_r" ;;
+  esac
+done
+REPEAT_SAME=${REPEAT_SAME# }
+REPEAT_N=$(printf '%s' "$REPEAT_SAME" | wc -w)
+if [ "$REPEAT_N" -gt 0 ]; then
+  for _r in $REPEAT_SAME; do
+    echo "repeat_same[$_r]: the same picture as the frame it repeats, so it is counted once - the wait changed nothing, and that is the finding it carries" | tee -a frames/summary.txt
+  done
+fi
+PNGS_COUNTED=$((PNGS - REPEAT_N))
+if [ "$DPNG" -gt 0 ] && [ "$PNGS_COUNTED" -gt "$DPNG" ]; then
+  err_audit "VERDICT: $PNGS_COUNTED verified frames are only $DPNG distinct screens - the rest are the same picture under another name, which is how this run photographed, not what the app did"
 fi
 if [ "$NOEXPECT" -ne 0 ]; then
   err_audit "VERDICT: $NOEXPECT state(s) were captured unasserted - no expected word was set for them, so nothing checked what the picture shows; they are not passes, and the missing word is this audit's to write"
