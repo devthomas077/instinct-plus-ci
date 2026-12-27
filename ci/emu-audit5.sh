@@ -752,6 +752,7 @@ tap_at() {                    # tap_at X Y label
   if ! need_xy "tap_at '$label'" "$x" "$y"; then
     AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
     echo "defect[tap:$label]: audit - the point handed to tap_at was not two numbers ('$x' '$y'), so the tap was not taken and nothing here says anything about the app" >> frames/summary.txt
+    echo "refused[$STEP_N]: label='$label' at '$x' '$y' rule=need_xy - the point was not two numbers, so nothing was pressed" | tee -a frames/timing.txt
     return 1
   fi
   info=""
@@ -797,6 +798,7 @@ tap_at() {                    # tap_at X Y label
           # The numbers are the message. "the point moved" without them reads as another mystery
           # failure, and a failure nobody can name gets re-run instead of fixed.
           err "[tap] $label: requested=($x,$y) resolved=($nx,$ny) distance=$(awk -v a="$d2" 'BEGIN{printf "%.0f", sqrt(a)}')px rule=${RULE_NOW:-none} - the target moved or is not on this screen any more, so this tap was not taken; what answered: ${MATCH_NOW:-<tap.py wrote no identity>}"
+          echo "refused[$STEP_N]: label='$label' at $x $y rule=${RULE_NOW:-none} moved_to=$nx,$ny - the target moved or is gone, so nothing was pressed" | tee -a frames/timing.txt
           TAP_REFUSED=$((TAP_REFUSED + 1)); LAST_TAP_REFUSED=1
           return 1
         fi
@@ -816,10 +818,12 @@ tap_at() {                    # tap_at X Y label
           # printed exactly that line while 'التفضيلات' was in the dump it quoted. A refusal and a miss
           # are two different facts and are counted separately.
           err "[tap] $label: '${LAST_PATS[*]}' is on the screen but every match is more than 40px from the point ($x,$y), so this tap is not taken; what answered: ${MATCH_NOW:-<tap.py wrote no identity>}"
+          echo "refused[$STEP_N]: label='$label' at $x $y rule=too_far what='${LAST_PATS[*]}' - every match is more than 40px away, so nothing was pressed" | tee -a frames/timing.txt
           TAP_REFUSED=$((TAP_REFUSED + 1)); LAST_TAP_REFUSED=1
           return 1 ;;
         *)
           err "[tap] $label: '${LAST_PATS[*]}' is not on the screen in front any more, so this tap is not taken - the screen says: $(texts "frames/ui-before-$STEP_N.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
+          echo "refused[$STEP_N]: label='$label' at $x $y rule=missing what='${LAST_PATS[*]}' - the pattern is not in the dump in front, so nothing was pressed" | tee -a frames/timing.txt
           TAP_MISSING=$((TAP_MISSING + 1)); LAST_TAP_REFUSED=1
           return 1 ;;
       esac
@@ -1074,7 +1078,12 @@ probe_settle() {              # probe_settle name tap-time-ms
 if resolve_tap frames/ui-models-tab2.xml "إضافة نموذج جديد" "add a new model" > /tmp/xy 2>/dev/null; then
   echo "probe: tapping 'إضافة نموذج جديد' at $(cat /tmp/xy)"
   T0=$(adbq shell date +%s%3N | tr -d '\r')
-  tap_at $(cat /tmp/xy) "${label:-tap}"
+  # Judged by its own point, and only when the tap was actually taken: LAST_TAP_XY is whatever tap
+  # came last, and a refused tap leaves it holding another destination's point.
+  MA_XY=$(cat /tmp/xy); MA_TAPPED=0
+  if tap_at $MA_XY "models-add"; then MA_TAPPED=1; else
+    echo "detail[models-add]: the verdict was not run - this tap was refused, so there is nothing it could have landed on" | tee -a frames/summary.txt
+  fi
   probe_settle models-add "$T0"
   # The button was tapped and the tree did not change. The verdict says whether the tap was inside the
   # button's own rectangle: inside means the screen ignored its button, outside means the audit pressed
@@ -1083,8 +1092,13 @@ if resolve_tap frames/ui-models-tab2.xml "إضافة نموذج جديد" "add a
   # after every tap, and it has two outcomes, both of them a defect: run #109 saved the frame, said
   # changed=yes, tapped inside the button's own bounds, and still wrote "app - ... the destination was
   # still not reached" as an app defect. A number that cannot come out clean says nothing.
-  if [ ! -s frames/ui-models-add.xml ] || [ "$(md5sum < frames/ui-models-add.xml)" = "$(md5sum < frames/ui-models-tab2.xml)" ]; then
-    verdict models-add frames/ui-models-tab2.xml frames/ui-models-add.xml ${LAST_TAP_XY:-0 0} "إضافة نموذج جديد" || true
+  if [ "$MA_TAPPED" = "1" ] && { [ ! -s frames/ui-models-add.xml ] || [ "$(md5sum < frames/ui-models-add.xml)" = "$(md5sum < frames/ui-models-tab2.xml)" ]; }; then
+    VTX=$(printf '%s' "$MA_XY" | cut -d' ' -f1); VTY=$(printf '%s' "$MA_XY" | cut -d' ' -f2)
+    if need_xy "the models-add verdict" "$VTX" "$VTY"; then
+      verdict models-add frames/ui-models-tab2.xml frames/ui-models-add.xml "$VTX" "$VTY" "إضافة نموذج جديد" || true
+    else
+      echo "detail[models-add]: the verdict was not run - this tap has no point of its own, so nothing was measured" | tee -a frames/summary.txt
+    fi
   else
     echo "probe[models-add]: the tap was taken and the screen changed, so there is no failure to judge" | tee -a frames/summary.txt
   fi
@@ -1313,7 +1327,16 @@ open_drawer() {
     return 1
   fi
   echo "reach: opening the drawer at $(cat /tmp/xy) $(cat /tmp/xy.meta 2>/dev/null)"
-  tap_at $(cat /tmp/xy) "${label:-tap}"
+  # This tap is the drawer's own, so it carries the drawer's name. The point_reuse guard exempts a tap
+  # labelled 'drawer', and this one was unlabelled: in run 52076631871 it was refused ten times at the
+  # drawer button's own point, so all four destinations died here and were never attempted.
+  # Its point is kept, because the verdict below is about THIS tap and LAST_TAP_XY is whatever tap
+  # came last - which is how run 52076631871 came to judge the drawer at (160,174), the theme's point.
+  local dxy; dxy=$(cat /tmp/xy)
+  if ! tap_at $dxy "drawer"; then
+    echo "detail[drawer]: the verdict was not run - this drawer tap was refused, so there is nothing it could have landed on" | tee -a frames/summary.txt
+    return 1
+  fi
   if ! wait_for "سجل المحادثات" before-drawer-open 20; then
     err "[drawer] the drawer did not open within 20s"
     # The verdict needs the pattern, and it was reaching it with none: the unquoted ${LAST_TAP_XY:-0 0}
@@ -1323,12 +1346,12 @@ open_drawer() {
     # Same reason as above: under IFS=$'\n' the unquoted expansion is one argument, so $2 was empty,
     # $ty became 0, and every drawer verdict read "the tap at 284 56 0 is outside bounds" - a defect
     # about the audit, printed four times, while the tap itself was fine.
-    VTX=$(printf '%s' "$LAST_TAP_XY" | cut -d' ' -f1)
-    VTY=$(printf '%s' "$LAST_TAP_XY" | cut -d' ' -f2)
+    VTX=$(printf '%s' "$dxy" | cut -d' ' -f1)
+    VTY=$(printf '%s' "$dxy" | cut -d' ' -f2)
     if need_xy "the drawer verdict" "$VTX" "$VTY"; then
       verdict drawer frames/ui-before-drawer.xml frames/ui-wait-drawer-open.xml "$VTX" "$VTY" "قائمة المحادثات" || true
     else
-      echo "detail[drawer]: the verdict was not run - the point of the tap before it was not two numbers, so there is nothing to judge that tap against" | tee -a frames/summary.txt
+      echo "detail[drawer]: the verdict was not run - this drawer tap has no point of its own, so nothing was measured" | tee -a frames/summary.txt
     fi
     return 1
   fi
@@ -1351,7 +1374,7 @@ visit() {                     # visit name tap-desc [marker]
     return 1
   fi
   echo "reach: tapping '$want' at $(cat /tmp/xy) $(cat /tmp/xy.meta 2>/dev/null) for $name"
-  tap_at $(cat /tmp/xy) "${label:-tap}"
+  tap_at $(cat /tmp/xy) "$name"
   # chat-drawer is the one destination whose screen IS the drawer; every other one has to leave it.
   if [ "$name" != "chat-drawer" ] && ! drawer_gone "$name"; then return 1; fi
   if [ -n "$marker" ]; then
