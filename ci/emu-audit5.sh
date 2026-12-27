@@ -159,6 +159,12 @@ PKG=$("$AAPT2" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p
 if [ -z "$PKG" ]; then echo "::error::the apk declares no package name"; exit 1; fi
 echo "package=$PKG" | tee frames/package.txt
 adbq shell pm list packages | grep -q "$PKG" || { echo "::error::the package is not installed"; exit 1; }
+# What the apk carries, asked of the apk and not of a screen. Run 52129260708 counted four of our six
+# skills on the page after scrolling, and a screen count cannot tell "the file is not in the build"
+# from "the reader stopped early". The file can, and it is one unzip away.
+SKILLS_APK_LIST=$(unzip -l "$APK" 2>/dev/null | grep -o 'assets/builtin_skills/[^/]*/SKILL\.md' | sed 's|assets/builtin_skills/||; s|/SKILL\.md||' | sort)
+SKILLS_APK=$(printf '%s\n' "$SKILLS_APK_LIST" | grep -c . || true)
+echo "skills-apk: found=$SKILLS_APK names=$(printf '%s' "$SKILLS_APK_LIST" | tr '\n' ',')" | tee -a frames/timing.txt
 ACT=$(adbq shell cmd package resolve-activity --brief "$PKG" 2>/dev/null | tail -1 | tr -d '\r'); ACT=${ACT#*/}
 echo "activity=$ACT" | tee frames/activity.txt
 
@@ -1478,7 +1484,7 @@ drawer_gone() {               # drawer_gone name
 
 drawer_dump_line() {          # drawer_dump_line <file>
   local f="$1" has="" w
-  for w in "سجل المحادثات" "المفضلة" "الإحصائيات" "البحث في الدردشات" "ترتيب المحادثات" "إعدادات المساعد"; do
+  for w in "سجل المحادثات" "المفضلة" "الإحصائيات" "البحث في الرسائل" "البحث في الدردشات" "ترتيب المحادثات" "إعدادات المساعد"; do
     grep -qF "$w" "$f" 2>/dev/null && has="$has,$w"
   done
   echo "drawer-dump: file=$(basename "$f") bytes=$(wc -c < "$f" 2>/dev/null || echo 0) md5=$(md5sum "$f" 2>/dev/null | cut -c1-8) has=${has#,}" | tee -a frames/timing.txt
@@ -1639,9 +1645,9 @@ visit assistant-settings "إعدادات المساعد" "البحث عن الم
 # report cannot tell a finding about the app from a finding about the sequence it was reached in.
 VISIT_ORDER="${AUDIT_ORDER:-forward}"
 if [ "$VISIT_ORDER" = "reverse" ]; then
-  VISITS="sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء|chat-search:البحث في الدردشات:|stats:الإحصائيات:الخريطة الحرارية للدردشة|favorite:المفضلة:لا توجد مفضلات بعد"
+  VISITS="sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء|chat-search:البحث في الرسائل:|stats:الإحصائيات:الخريطة الحرارية للدردشة|favorite:المفضلة:لا توجد مفضلات بعد"
 else
-  VISITS="favorite:المفضلة:لا توجد مفضلات بعد|stats:الإحصائيات:الخريطة الحرارية للدردشة|chat-search:البحث في الدردشات:|sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء"
+  VISITS="favorite:المفضلة:لا توجد مفضلات بعد|stats:الإحصائيات:الخريطة الحرارية للدردشة|chat-search:البحث في الرسائل:|sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء"
 fi
 echo "order: the four drawer destinations run $VISIT_ORDER: $VISITS" | tee -a frames/summary.txt
 # A while-read loop over a here-string shares its stdin with everything it runs, and `adb` reads
@@ -1656,7 +1662,7 @@ echo "order: the four drawer destinations run $VISIT_ORDER: $VISITS" | tee -a fr
 # the shell that runs the for, with ITS IFS, and that one is still space-tab-newline. Run 52086976456
 # shows what it did instead: 'sort-order:ترتيب المحادثات' arrived as two words, and the second one,
 # 'المحادثات', was visited as if it were a destination of its own - refused[17] label='المحادثات',
-# and 'chat-search:البحث في الدردشات' arrived as 'في' - refused[20] label='في'. Read into an array
+# and 'chat-search:البحث في الرسائل' arrived as 'في' - refused[20] label='في'. Read into an array
 # instead, one line at a time, with IFS set for the read and for nothing else: no word splitting at
 # all, and the loop body keeps its normal IFS.
 VISIT_LIST=()
@@ -2251,14 +2257,17 @@ echo "frames=$PNGS distinct_png=$DPNG distinct_dumps=$DDUMP errors=$ERRORS" | te
 ls -l frames
 if [ "$FATAL" -ne 0 ]; then err "$FATAL FATAL EXCEPTION lines in the log"; fi
 if [ -n "$MISSING" ]; then
-  for f in ${MISSING//,/ }; do err "the frame '$f' was not captured: the flow did not reach it"; done
+  for f in ${MISSING//,/ }; do err_audit "the frame '$f' was not captured: the flow did not reach it, and the flow is this script"; done
 fi
-if [ "$DPNG" -lt 10 ]; then err "distinct_png=$DPNG: the states are not distinct screens"; fi
+if [ "$DPNG" -lt 10 ]; then err_audit "distinct_png=$DPNG: the states are not distinct screens, and the picture taking is this audit's"; fi
 if [ "$R_NOOP" -ne 0 ]; then
-  err "VERDICT: $R_NOOP frame(s) are byte-identical to the frame before them - the tap or the scroll that was supposed to reach them changed nothing, so they are not screens this run reached"
+  err_audit "VERDICT: $R_NOOP frame(s) are byte-identical to the frame before them - the tap or the scroll that was supposed to reach them changed nothing, so this run did not reach them, and the frame names are the audit's to fix"
 fi
 if [ "$MISMATCH" -ne 0 ]; then
   err_audit "VERDICT: $MISMATCH frame(s) have a picture and a dump from different moments - a verdict on one of those is a verdict on something else, and that is this run's timing, not the app"
+fi
+if [ "$DPNG" -gt 0 ] && [ "$PNGS" -gt "$DPNG" ]; then
+  err_audit "VERDICT: $PNGS verified frames are only $DPNG distinct screens - the rest are the same picture under another name, which is how this run photographed, not what the app did"
 fi
 if [ "$NOEXPECT" -ne 0 ]; then
   err_audit "VERDICT: $NOEXPECT state(s) were captured unasserted - no expected word was set for them, so nothing checked what the picture shows; they are not passes, and the missing word is this audit's to write"
