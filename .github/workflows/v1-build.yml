@@ -2135,6 +2135,35 @@ jobs:
           fi
           echo 'the run measured something: at least one of the audit and the emulator ran'
 
+      # The gate answers "did anything get measured". It does not answer "did anybody see it": the
+      # frames live in the run's artifacts until publish-frames copies them to the frames branch, and
+      # run #123 was green here while its frames were still invisible. Publishing stays a separate
+      # dispatch (it writes to a branch), so this line reports and does not fail - but it says the
+      # fact out loud, every run, instead of leaving it to be remembered.
+      - name: Did the frames reach the branch
+        env:
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          STEP_TAG='Did the frames reach the branch'
+          set -e
+          probe() {
+            curl -s -o /dev/null -w '%{http_code}' \
+              "https://raw.githubusercontent.com/$REPO/frames/$1/summary.txt?cb=$(date +%s%N)"
+          }
+          for folder in "red-$RUN_ID" "$RUN_ID"; do
+            code=$(probe "$folder")
+            if [ "$code" = "200" ]; then
+              echo "frames published: yes - $folder/summary.txt is on the frames branch (HTTP $code)"
+              echo "| frames published | yes: \`$folder\` |" >> "$GITHUB_STEP_SUMMARY"
+              echo "::notice::frames published: yes ($folder)"
+              exit 0
+            fi
+            echo "frames published: no - $folder/summary.txt is not on the frames branch (HTTP $code)"
+          done
+          echo "| frames published | no - run publish-frames with run_id=$RUN_ID |" >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning::frames published: no - this run's frames are still only in its artifacts; publish-frames has not run for $RUN_ID"
+
   emulator-retry:
     needs: [build, emulator]
     if: ${{ failure() && (needs.build.result == 'success' || inputs.apk_run_id != '') && needs.emulator.result == 'failure' }}
