@@ -430,6 +430,11 @@ jobs:
         run: |
           STEP_TAG='The bound, measured against a socket that says nothing'
           set -e
+          # A step that fails without saying why costs a whole run: 52146938250 and 52152613795 both
+          # died here in 22 seconds, before the gradle call, and the only trace GitHub kept was
+          # "Process completed with exit code 1". The summary is the one place a reader can see
+          # without a token, so the failing command and the tail of its log go there.
+          trap 'rc=$?; echo "::error::$STEP_TAG failed rc=$rc at line $LINENO"; { echo "### $STEP_TAG failed (rc=$rc, line $LINENO)"; echo "\`\`\`"; tail -40 /tmp/bound-test.log 2>/dev/null || echo "(no /tmp/bound-test.log - the step died before gradle ran)"; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"' EXIT
           # A number in the source is not a measurement. These tests run the two bounds against a
           # real socket on 127.0.0.1: one that accepts and then stays silent, and one that dribbles a
           # byte every two seconds. The bounds are shortened inside the test (2s and 5s) so a run
