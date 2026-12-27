@@ -1293,15 +1293,53 @@ sheet_words() {                # sheet_words DUMP -> the sheet's words, nothing 
   fi
   texts "$d" 2>/dev/null | grep -vF 'مقبض السحب' | grep -vF 'إغلاق الورقة' | tr '\n' '|'
 }
+# A word in a dump is not a word on the screen, and it is not a tap target either. Run 52110133869
+# proved both halves at once: `[reach] 'الخريطة الحرارية للدردشة' did not appear within 45s` and, four
+# lines later, `after tap the screen says: …|الخريطة الحرارية للدردشة|…`. The word was there; the check
+# was wrong. It asked the TAP resolver to find it, and the tap guard refuses static text on purpose -
+# so a marker that is a heading could never be reached, and a destination that was reached was called
+# unreached. A marker is text to read; a tap target is a control to press. This reads.
+on_screen() {                 # on_screen <file> <word> - the word is on a node whose centre is on the display
+  python3 - "$1" "$2" "${TAP_W:-0}" "${TAP_H:-0}" <<'PYSCREEN'
+import re, sys
+import xml.etree.ElementTree as ET
+f, want = sys.argv[1], sys.argv[2]
+try:
+    w, h = int(sys.argv[3] or 0), int(sys.argv[4] or 0)
+except ValueError:
+    w = h = 0
+try:
+    root = ET.parse(f).getroot()
+except Exception:
+    raise SystemExit(1)
+for n in root.iter("node"):
+    t = (n.get("text") or "").strip()
+    d = (n.get("content-desc") or "").strip()
+    if want not in t and want not in d:
+        continue
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
+    if not m:
+        continue
+    x1, y1, x2, y2 = map(int, m.groups())
+    cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+    if w and h and not (0 <= cx < w and 0 <= cy < h):
+        # A closed drawer keeps its content composed: the words are in the dump with bounds outside
+        # the display, and a marker read off them would call a screen that is not there.
+        continue
+    raise SystemExit(0)
+raise SystemExit(1)
+PYSCREEN
+}
+
 wait_for() {                  # wait_for marker dump-name [seconds]
-  local marker="$1" name="$2" limit="${3:-45}" i=0
+  local marker="$1" name="$2" limit="${3:-45}" i=0 t0
+  t0=$(date +%s%3N)
   while [ "$i" -lt "$limit" ]; do
     fresh_dump "wait-$name" >/dev/null 2>&1 || true
     # A word in the dump is not a word on the screen: the drawer keeps its content composed while it
     # is closed, so "the drawer opened" was read off a node that never moved. The marker counts only
     # when the same resolver that taps it can also reach it on the display.
-    if grep -qF "$marker" "frames/ui-wait-$name.xml" 2>/dev/null \
-       && resolve_tap "frames/ui-wait-$name.xml" "$marker" >/dev/null 2>&1; then
+    if on_screen "frames/ui-wait-$name.xml" "$marker"; then
       cp "frames/ui-wait-$name.xml" "frames/ui-$name.xml"
       case "$name" in *drawer*) drawer_dump_line "frames/ui-$name.xml" ;; esac
       # The picture is taken here, in the same breath as the dump that matched. Taken later, it
@@ -1324,7 +1362,11 @@ wait_for() {                  # wait_for marker dump-name [seconds]
     i=$((i + 1))
     sleep 1
   done
-  err "[reach] '$marker' did not appear within ${limit}s for $name ($(elapsed_ms)ms measured)"
+  # The wait is counted in dumps read, and each dump costs seconds, so "45s" was a lie twice over: it
+  # was 45 dumps and about 150 seconds, and the number printed beside it was the time since the tap,
+  # not the time spent waiting. Both are now the wait's own measurement, said as what they are.
+  local waited; waited=$(( $(date +%s%3N) - t0 ))
+  err "[reach] '$marker' did not appear in $name after $i dump(s) read over ${waited}ms"
   local sheet; sheet=$(sheet_words "frames/ui-wait-$name.xml")
   if [ -n "$sheet" ]; then
     err "[$name] a sheet opened over the screen instead of the destination after tap[$STEP_N] '$LAST_TAP_LABEL' at $LAST_TAP_XY: $sheet"
@@ -1420,6 +1462,10 @@ open_drawer() {
   # to the drawer frame (17,835 bytes, md5 b8588846) - the same screen under a second name. This dump is
   # the screen the tap starts from, and it is named as what it is: a working file, not a frame.
   fresh_dump before-drawer >/dev/null 2>&1 || true
+  # Written here, in the function every path goes through, not at the call site that happened to be
+  # used: run 52110133869 printed the line seven times from wait_for's own branch, and a path that
+  # opens the drawer another way would print nothing at all.
+  drawer_dump_line frames/ui-before-drawer.xml
   if grep -qF "سجل المحادثات" frames/ui-before-drawer.xml 2>/dev/null; then
     echo "reach: the drawer is open already"
     # This screen IS the open drawer, so it is what the next destination is looked for in. Left as a
@@ -1453,6 +1499,7 @@ open_drawer() {
     return 1
   fi
   if ! wait_for "سجل المحادثات" before-drawer-open 20; then
+    drawer_dump_line frames/ui-wait-before-drawer-open.xml || true
     err "[drawer] the drawer did not open within 20s"
     # The verdict needs the pattern, and it was reaching it with none: the unquoted ${LAST_TAP_XY:-0 0}
     # made the argument count depend on how many words the point happened to have, so the pattern was
@@ -1539,6 +1586,7 @@ visit() {                     # visit name tap-desc [marker]
     fi
   fi
   adbq shell input keyevent 4; sleep 2
+  drawer_dump_line frames/ui-before-drawer-open.xml
   return 0
 }
 
