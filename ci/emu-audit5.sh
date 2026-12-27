@@ -841,7 +841,14 @@ tap_at() {                    # tap_at X Y label
   if [ -n "$DRAWER_RECT" ] && ! grep -qF "سجل المحادثات" "frames/ui-before-$STEP_N.xml" 2>/dev/null; then
     DR1=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f1); DR2=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f2)
     DR3=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f3); DR4=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f4)
-    if [ "$label" != "drawer" ] && [ "$x" -ge "$DR1" ] && [ "$x" -le "$DR3" ] && [ "$y" -ge "$DR2" ] && [ "$y" -le "$DR4" ]; then
+    # A point is only somebody else's when this tap was aimed at something else. If the pattern this
+    # tap resolved to IS the drawer button, then the point is this target's own point: run 52076631871
+    # refused that ten times because the caller had not passed a label, and a label is a name, not
+    # evidence. The exemption is read from what tap.py matched, so it holds at every call site instead
+    # of at the ones whose label happened to say 'drawer'.
+    OWN_TARGET=no
+    if printf '%s' "${MATCH_NOW:-}" | grep -qF "desc='قائمة المحادثات'"; then OWN_TARGET=yes; fi
+    if [ "$label" != "drawer" ] && [ "$OWN_TARGET" = "no" ] && [ "$x" -ge "$DR1" ] && [ "$x" -le "$DR3" ] && [ "$y" -ge "$DR2" ] && [ "$y" -le "$DR4" ]; then
       err "[tap] $label: the point ($x,$y) is inside the drawer button's own rectangle ($DRAWER_RECT) on a screen whose drawer is closed - this is the previous step's point, not this target's; counted point_reuse and not taken"
       POINT_REUSE=$((POINT_REUSE + 1)); LAST_TAP_REFUSED=1
       echo "point[$STEP_N]: label='$label' at $x $y rule=${RULE_NOW:-none} under='${UNDER_NOW:-<no answer>}' verdict=point_reuse" | tee -a frames/timing.txt
