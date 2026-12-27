@@ -251,7 +251,13 @@ jobs:
           if [ -f /tmp/guard-report.txt ]; then
             cat /tmp/guard-report.txt
             if [ -f "${{ inputs.folder }}/summary.txt" ]; then
-              { echo ""; cat /tmp/guard-report.txt; } >> "${{ inputs.folder }}/summary.txt"
+              # At the TOP, not the bottom: run 52102119336 published 60 files and dropped 139, and a
+              # reader who opened summary.txt saw the audit's numbers with no sign that two thirds of
+              # the folder was missing. The first line a reader meets now says how many files are not
+              # there, and the names follow it.
+              { head -1 /tmp/guard-report.txt | sed 's/^publish:/publish-headline:/'; echo ""; cat "${{ inputs.folder }}/summary.txt"; } > /tmp/summary.new
+              cat /tmp/guard-report.txt >> /tmp/summary.new
+              mv /tmp/summary.new "${{ inputs.folder }}/summary.txt"
             fi
           else
             echo "::error::the guard wrote no report, so nothing says how many files were published"
