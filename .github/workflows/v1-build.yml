@@ -94,7 +94,13 @@ jobs:
       - name: Our patches
         uses: actions/checkout@v4
         with:
-          sparse-checkout: patches
+          # ci as well as patches: the bound step copies ci/FirstTokenBoundTest.kt into the vendored
+          # tree, and with only patches checked out the copy had nothing to copy. Runs 52146938250,
+          # 52152613795, 52152946721 and 52153999892 all died on it, and the last one named it:
+          # "bound-step: ci/FirstTokenBoundTest.kt is not in the checkout".
+          sparse-checkout: |
+            patches
+            ci
 
       - name: Fetch the app at the pinned ref
         env:
