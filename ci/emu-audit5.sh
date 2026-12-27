@@ -43,6 +43,7 @@ KEPT=0
 SHOT=0
 R_MISSING=0
 NOEXPECT=0
+NOEXPECT_NAMES=""
 # The frames this flow is meant to produce. A missing one is named at the end, so a run that stops
 # half way says where it stopped instead of "16, not 17".
 FRAMES_EXPECTED=$(cat /tmp/g/expected-frames.txt 2>/dev/null)
@@ -385,7 +386,7 @@ shot() {
     SKIPPED=$((SKIPPED + 1))
     echo "state=$name expect_skipped - its words are another screen's words, so the word cannot prove it (dark: the palette is the difference, and settings-dark proves the choice)" | tee -a frames/timing.txt
   elif [ -z "$WANT" ]; then
-    NOEXPECT=$((NOEXPECT + 1))
+    NOEXPECT=$((NOEXPECT + 1)); NOEXPECT_NAMES="$NOEXPECT_NAMES $name"
     echo "state=$name expect_missing - no expected word for this state, so nothing checked it" | tee -a frames/timing.txt
   elif ! grep -qF "$WANT" "frames/ui-$name.xml" 2>/dev/null; then
     err "state=$name expect_failed - its own dump does not carry '$WANT'"
@@ -2015,6 +2016,9 @@ echo "rejected=package_mismatch:$R_PKG,zero_byte:$R_ZERO,png_header:$R_HDR,dump_
 # A state that was photographed and never checked against a word is not a verified frame and not a
 # failure either. It is its own number, and its name says so: captured_unasserted.
 echo "frames_kept_at_marker=$KEPT frames_shot_here=$SHOT captured_unasserted=$NOEXPECT states_expect_skipped=$SKIPPED" | tee -a frames/summary.txt
+# Which frames had no word to check, named. A count without the names cannot answer "is this a
+# working frame or a destination that passed by being photographed" - and that is the question.
+echo "states_no_verdict: unasserted=$NOEXPECT names=[${NOEXPECT_NAMES# }] skipped=$SKIPPED" | tee -a frames/summary.txt
 echo "unclassified=$UNCLASSIFIED_TAPS:$UNCLASSIFIED_LABELS" | tee -a frames/summary.txt
 # ok is a judgement, not a remainder. A frame counts here only when a check named that frame and
 # passed. captured - audit - app is arithmetic, and arithmetic cannot tell a frame nobody looked at
