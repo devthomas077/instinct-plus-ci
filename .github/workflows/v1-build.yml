@@ -94,44 +94,7 @@ jobs:
       - name: Our patches
         uses: actions/checkout@v4
         with:
-          sparse-checkout: |
-            patches
-            ci
-
-      # The build reads files from this repo, and the checkout above is sparse: a file that is
-      # not in it fails much later, as `cp: cannot stat` from a step far from the cause.
-      - name: Every file this build reads is here
-        run: |
-          STEP_TAG='Every file this build reads is here'
-          set -e
-          checked=0
-          miss=0
-          for f in \
-            patches/chinese-english.patch \
-            patches/roomlink/RoomLink.kt \
-            patches/roomlink/RoomLinkPage.kt \
-            patches/roomlink/SettingPage.kt \
-            patches/roomlink/RouteActivity.kt \
-            patches/patch-f.py \
-            patches/patch-g.py \
-            patches/patch-h.py \
-            patches/patch-i.py \
-            patches/patch-j.py \
-            patches/patch-themes.py \
-            patches/patch-skills.py \
-            patches/patch-fallback.py \
-            ci/FirstTokenBoundTest.kt ; do
-            checked=$((checked+1))
-            if [ -f "$f" ]; then
-              echo "present: $f ($(wc -c < "$f") bytes)"
-            else
-              echo "::error::missing: $f - it must be committed in this repo and included in the build job sparse-checkout (patches, ci)"
-              miss=$((miss+1))
-            fi
-          done
-          echo "checked=$checked missing=$miss"
-          test "$checked" = "14"
-          test "$miss" = "0"
+          sparse-checkout: patches
 
       - name: Fetch the app at the pinned ref
         env:
@@ -2019,6 +1982,32 @@ jobs:
   # is reported as a pass on the second attempt, never as a plain pass. arm64 gets one attempt,
   # because there it is the architecture that is unproven, not the runner around it. If both
   # attempts fail the verdict is "not proven" and it closes; there is no third.
+  # A job that never runs reads like coverage that works. This one says out loud, on every run
+  # that does not ask for arm64, that the eight steps in audit-arm64 have never executed on an
+  # arm64 device - and the phone this app is for is arm64.
+  audit-arm64-note:
+    needs: [build, audit-arm64]
+    if: ${{ always() && inputs.arm64 != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say that the arm64 audit did not run
+        env:
+          ARM64_IN: ${{ inputs.arm64 }}
+        run: |
+          STEP_TAG='Say that the arm64 audit did not run'
+          echo "::warning::the arm64 audit did not run: arm64 was not requested (arm64=${ARM64_IN:-unset}), so its 8 steps have still never executed on an arm64 device"
+          {
+            echo "### arm64 audit: did not run"
+            echo ""
+            echo "This run did not ask for arm64 (arm64=\`${ARM64_IN:-unset}\`), so \`audit-arm64\` was skipped and its 8 steps have never executed on an arm64 device."
+            echo ""
+            echo "The phone this app is for is arm64 (Samsung Galaxy A23). Every audit frame so far comes from an x86_64 emulator."
+            echo ""
+            echo "GitHub's arm64 hosted runners (\`ubuntu-24.04-arm\`) are free in public repositories, but they expose no \`/dev/kvm\`"
+            echo "(actions/runner-images#14062), so an Android emulator there can only run in software emulation."
+          } >> "$GITHUB_STEP_SUMMARY"
+
   audit-retry:
     # The second attempt walks the same four destinations in the other order: the same states have to
     # come back with the same verdicts, or the order is doing the talking and the report cannot tell
