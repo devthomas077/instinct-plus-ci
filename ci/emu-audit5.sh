@@ -753,6 +753,11 @@ need_xy() {                   # need_xy <what> <x> <y>
 tap_at() {                    # tap_at X Y label
   local x="$1" y="$2" label="${3:-tap}" d info
   STEP_N=$((STEP_N + 1))
+  # The point of THIS tap, or nothing. LAST_TAP_XY is written at the end of a successful tap and by
+  # no refusal, so a refused tap used to leave the previous step's point behind and every reader of
+  # it measured a tap that was never taken: run 52076631871 judged the drawer at (160,174), which is
+  # the appearance row, eight times. Cleared here, it is empty unless this tap landed.
+  LAST_TAP_XY=""; LAST_TAP_LABEL=""
   if ! need_xy "tap_at '$label'" "$x" "$y"; then
     AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
     echo "defect[tap:$label]: audit - the point handed to tap_at was not two numbers ('$x' '$y'), so the tap was not taken and nothing here says anything about the app" >> frames/summary.txt
@@ -1427,6 +1432,10 @@ visit() {                     # visit name tap-desc [marker]
     err "[reach] '$want' is not in the drawer - nothing to tap for $name"
     return 1
   fi
+  # The point this destination resolved to, and the rule that produced it, written before the tap:
+  # a destination aimed at the drawer button's own point is visible in the log instead of looking
+  # like a screen that would not move.
+  echo "reach[$name]: aimed at '$want' -> point $(cat /tmp/xy) $(sed -n 's/^rule=\([^ ]*\).*/rule=\1/p' /tmp/xy-info 2>/dev/null | head -1)" | tee -a frames/timing.txt
   echo "reach: tapping '$want' at $(cat /tmp/xy) $(cat /tmp/xy.meta 2>/dev/null) for $name"
   tap_at $(cat /tmp/xy) "$name"
   # chat-drawer is the one destination whose screen IS the drawer; every other one has to leave it.
