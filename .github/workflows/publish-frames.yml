@@ -114,6 +114,10 @@ jobs:
               # photographed, and none of them carries a message, a name or a token: the gate is
               # bypassed, so the chat is empty and the list has no conversations in it.
               "v1-drawer", "v1-settings", "v1-theme", "v1-models",
+              # The appearance page again, after a theme was chosen: the same screen as v1-theme with
+              # another palette. It is here because a theme that is only a name in a list is not a
+              # theme that was applied - the two pictures are what prove the choice.
+              "v1-theme-after", "ui-theme-after",
               # The same four screens as text, so the folder carries the words next to the picture.
               "ui-drawer", "ui-settings", "ui-theme", "ui-models",
               # The rest of the settings page, the preferences page, the quick start page scrolled,
