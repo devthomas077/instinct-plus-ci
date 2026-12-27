@@ -1645,9 +1645,9 @@ visit assistant-settings "إعدادات المساعد" "البحث عن الم
 # report cannot tell a finding about the app from a finding about the sequence it was reached in.
 VISIT_ORDER="${AUDIT_ORDER:-forward}"
 if [ "$VISIT_ORDER" = "reverse" ]; then
-  VISITS="sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء|chat-search:البحث في الرسائل:|stats:الإحصائيات:الخريطة الحرارية للدردشة|favorite:المفضلة:لا توجد مفضلات بعد"
+  VISITS="sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء|chat-search:البحث في الدردشات:|stats:الإحصائيات:الخريطة الحرارية للدردشة|favorite:المفضلة:لا توجد مفضلات بعد"
 else
-  VISITS="favorite:المفضلة:لا توجد مفضلات بعد|stats:الإحصائيات:الخريطة الحرارية للدردشة|chat-search:البحث في الرسائل:|sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء"
+  VISITS="favorite:المفضلة:لا توجد مفضلات بعد|stats:الإحصائيات:الخريطة الحرارية للدردشة|chat-search:البحث في الدردشات:|sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء"
 fi
 echo "order: the four drawer destinations run $VISIT_ORDER: $VISITS" | tee -a frames/summary.txt
 # A while-read loop over a here-string shares its stdin with everything it runs, and `adb` reads
@@ -2272,8 +2272,11 @@ fi
 if [ "$NOEXPECT" -ne 0 ]; then
   err_audit "VERDICT: $NOEXPECT state(s) were captured unasserted - no expected word was set for them, so nothing checked what the picture shows; they are not passes, and the missing word is this audit's to write"
 fi
-APP_ERRORS=$((ERRORS - AUDIT_ERRORS))
-echo "colour: errors=$ERRORS of which app=$APP_ERRORS audit=$AUDIT_ERRORS app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS" | tee -a frames/summary.txt
+# ERRORS counts err() calls, and err_audit() keeps its own counter: the audit errors were never inside
+# ERRORS, so subtracting them reported five app errors where the file listed seven. The names under
+# colour-app: are the truth, and this line now adds up to them.
+APP_ERRORS=$ERRORS
+echo "colour: errors=$ERRORS app=$APP_ERRORS audit=$AUDIT_ERRORS total=$((ERRORS + AUDIT_ERRORS)) app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS" | tee -a frames/summary.txt
 # Named, one per line, in the file a reader already opens. A count of the app's errors is a number to
 # argue with; the four lines under it are the argument.
 if [ -s frames/app-errors.txt ]; then
