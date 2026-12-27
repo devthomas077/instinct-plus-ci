@@ -94,7 +94,44 @@ jobs:
       - name: Our patches
         uses: actions/checkout@v4
         with:
-          sparse-checkout: patches
+          sparse-checkout: |
+            patches
+            ci
+
+      # The build reads files from this repo, and the checkout above is sparse: a file that is
+      # not in it fails much later, as `cp: cannot stat` from a step far from the cause.
+      - name: Every file this build reads is here
+        run: |
+          STEP_TAG='Every file this build reads is here'
+          set -e
+          checked=0
+          miss=0
+          for f in \
+            patches/chinese-english.patch \
+            patches/roomlink/RoomLink.kt \
+            patches/roomlink/RoomLinkPage.kt \
+            patches/roomlink/SettingPage.kt \
+            patches/roomlink/RouteActivity.kt \
+            patches/patch-f.py \
+            patches/patch-g.py \
+            patches/patch-h.py \
+            patches/patch-i.py \
+            patches/patch-j.py \
+            patches/patch-themes.py \
+            patches/patch-skills.py \
+            patches/patch-fallback.py \
+            ci/FirstTokenBoundTest.kt ; do
+            checked=$((checked+1))
+            if [ -f "$f" ]; then
+              echo "present: $f ($(wc -c < "$f") bytes)"
+            else
+              echo "::error::missing: $f - it must be committed in this repo and included in the build job sparse-checkout (patches, ci)"
+              miss=$((miss+1))
+            fi
+          done
+          echo "checked=$checked missing=$miss"
+          test "$checked" = "14"
+          test "$miss" = "0"
 
       - name: Fetch the app at the pinned ref
         env:
