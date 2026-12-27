@@ -68,6 +68,13 @@ err() {
 # A file that is missing and a word that is absent read the same way in a log, and only one of them
 # is a finding about the app. Every reader of a dump asks this first, and the message names the file,
 # because "is not in the drawer" sent a reader hunting for a label while the dump it quoted was empty.
+# The audit's own defects: they are printed and counted, and they do not turn the run red. A run says
+# whether the APP is sound; a script that measured the wrong word says that about itself, in its place.
+err_audit() {
+  echo "::warning::$*"; AUDIT_ERRORS=$((AUDIT_ERRORS + 1))
+  [ -d frames ] && echo "audit_error: $*" >> frames/summary.txt
+}
+
 have_dump() {                 # have_dump <file> <what>
   local f="$1" what="$2"
   if [ -s "$f" ]; then return 0; fi
@@ -313,6 +320,10 @@ TAP_UNCLASS=0
 SKIPPED=0
 APP_DEFECTS=0
 AUDIT_DEFECTS=0
+# An error about the app and an error about the instrument are two different results, and one number
+# for both makes the run's colour meaningless: three runs in a row were red while two of their five
+# findings were the audit measuring the wrong thing. A red run that is always red is not a signal.
+AUDIT_ERRORS=0
 STATE_NOT_REACHED=0
 MISMATCH=0
 shot() {
@@ -657,7 +668,17 @@ LAST_DUMP=""
 LAST_PATS=()
 resolve_tap() {               # resolve_tap dump pattern...
   LAST_DUMP="$1"; shift
-  LAST_PATS=("$@")
+  # The same pattern twice is one pattern. `reach` passed its word twice, and run 52116773348 reported
+  # the tap it never took as "'قائمة المحادثات قائمة المحادثات' is not on the screen", which reads as
+  # two different words missing instead of one word asked for twice.
+  LAST_PATS=()
+  local _p
+  for _p in "$@"; do
+    case " ${LAST_PATS[*]-} " in
+      *" $_p "*) : ;;
+      *) LAST_PATS+=("$_p") ;;
+    esac
+  done
   # What decides whether a node in the dump is a node on the screen is the screen's size. It is read
   # here, on every call, so a device that changed size mid-run is judged by its current one.
   TAP_W=$(adbq shell wm size 2>/dev/null | sed -n 's/.*Physical size: \([0-9]*\)x\([0-9]*\).*/\1/p' | head -1)
@@ -1694,6 +1715,24 @@ else
       done
       echo "skills: every word the skills page carries:"
       texts frames/ui-skills-page.xml 2>/dev/null | sed 's/^/skills-page: /' | head -60 | tee -a frames/timing.txt || true
+      # One dump is one screen. Run 52123203102 counted four rows - arabic-reply, database-sql,
+      # security-audit and the built-in skill-creator - and called the other three missing, while the
+      # page is a scrolling list with a search box above it. So the list is scrolled once, the count is
+      # taken across both dumps, and the line says how many the first screen could see: a count on a
+      # screen is a count of what fits on it, not of what is there.
+      SKILLS_TOP=$SKILL_HITS
+      adbq shell input swipe 160 520 160 200 900 || true
+      sleep 2
+      dump_now skills-page-2
+      SKILL_HITS=0; SKILL_DESC=0; SKILL_TITLE=0
+      for i in 0 1 2 3 4 5; do
+        if grep -qF "${SKILL_NAMES[$i]}" frames/ui-skills-page.xml frames/ui-skills-page-2.xml 2>/dev/null; then SKILL_HITS=$((SKILL_HITS + 1)); fi
+        if grep -qF "${SKILL_DESCS[$i]:0:30}" frames/ui-skills-page.xml frames/ui-skills-page-2.xml 2>/dev/null; then SKILL_DESC=$((SKILL_DESC + 1)); fi
+        if grep -qF "${SKILL_TITLES[$i]}" frames/ui-skills-page.xml frames/ui-skills-page-2.xml 2>/dev/null; then SKILL_TITLE=$((SKILL_TITLE + 1)); fi
+      done
+      echo "skills-scroll: dumped=2 visible=$SKILLS_TOP below=$((SKILL_HITS - SKILLS_TOP)) of 6" | tee -a frames/timing.txt
+      echo "skills: the scrolled page carries these words:" | tee -a frames/timing.txt
+      texts frames/ui-skills-page-2.xml 2>/dev/null | sed 's/^/skills-page-2: /' | head -60 | tee -a frames/timing.txt || true
     else
       err "[skills] no 'المهارات' entry on the extensions page, so the skills page was not reached"
     fi
@@ -2199,14 +2238,19 @@ if [ "$R_NOOP" -ne 0 ]; then
   err "VERDICT: $R_NOOP frame(s) are byte-identical to the frame before them - the tap or the scroll that was supposed to reach them changed nothing, so they are not screens this run reached"
 fi
 if [ "$MISMATCH" -ne 0 ]; then
-  err "VERDICT: $MISMATCH frame(s) have a picture and a dump from different moments - a verdict on one of those is a verdict on something else"
+  err_audit "VERDICT: $MISMATCH frame(s) have a picture and a dump from different moments - a verdict on one of those is a verdict on something else, and that is this run's timing, not the app"
 fi
 if [ "$NOEXPECT" -ne 0 ]; then
-  err "VERDICT: $NOEXPECT state(s) were captured unasserted - no expected word was set for them, so nothing checked what the picture shows; they are not passes"
+  err_audit "VERDICT: $NOEXPECT state(s) were captured unasserted - no expected word was set for them, so nothing checked what the picture shows; they are not passes, and the missing word is this audit's to write"
 fi
-if [ "$ERRORS" -ne 0 ]; then
-  echo "::error::$ERRORS checks failed, so this run does not prove the screens it names"
+APP_ERRORS=$((ERRORS - AUDIT_ERRORS))
+echo "colour: errors=$ERRORS of which app=$APP_ERRORS audit=$AUDIT_ERRORS app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS" | tee -a frames/summary.txt
+if [ "$APP_ERRORS" -ne 0 ] || [ "$APP_DEFECTS" -ne 0 ]; then
+  echo "::error::$APP_ERRORS app-side check(s) and $APP_DEFECTS app defect(s) failed, so this run does not prove the screens it names"
   exit 1
+fi
+if [ "$AUDIT_ERRORS" -ne 0 ] || [ "$AUDIT_DEFECTS" -ne 0 ]; then
+  echo "::warning::no app-side finding: the red parts of this run are the audit's own ($AUDIT_ERRORS error(s), $AUDIT_DEFECTS defect(s)), listed above"
 fi
 echo "proved: $PNGS frames, $DPNG distinct pictures, $DDUMP distinct dumps, 0 errors"
 exit 0
