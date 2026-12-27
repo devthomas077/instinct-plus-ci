@@ -26,6 +26,7 @@ NOT_REACHED=0
 # after it says nothing about the app: counting one as "the screen did not change" is how run #118
 # reported the chat chip as a defect when the tap had been refused 549px away from its target.
 TAP_REFUSED=0
+POINT_REUSE=0
 TAP_MISSING=0
 NOT_ATTEMPTED=0
 LAST_TAP_REFUSED=0
@@ -618,7 +619,7 @@ PYTAP
   # LAST_PATS made tap_at re-resolve the tap with them: run #107 asked for the reply box at 160 550
   # and pressed 284 56, the drawer button, because the drawer's own label matched the chat-chip
   # patterns from the step before. The class is the target here; there is no pattern to re-resolve.
-  LAST_PATS=""
+  LAST_PATS=()
   LAST_DUMP="$dump"
   tap_at $xy "${label:-tap}"
   sleep 2
@@ -631,17 +632,17 @@ STEP_N=0
 LAST_TAP_LABEL=""
 LAST_TAP_XY=""
 LAST_DUMP=""
-LAST_PATS=""
+LAST_PATS=()
 resolve_tap() {               # resolve_tap dump pattern...
   LAST_DUMP="$1"; shift
-  LAST_PATS="$*"
+  LAST_PATS=("$@")
   # What decides whether a node in the dump is a node on the screen is the screen's size. It is read
   # here, on every call, so a device that changed size mid-run is judged by its current one.
   TAP_W=$(adbq shell wm size 2>/dev/null | sed -n 's/.*Physical size: \([0-9]*\)x\([0-9]*\).*/\1/p' | head -1)
   TAP_H=$(adbq shell wm size 2>/dev/null | sed -n 's/.*Physical size: \([0-9]*\)x\([0-9]*\).*/\2/p' | head -1)
   export TAP_W TAP_H
   local xy
-  xy=$(python3 /tmp/g/tap.py "$LAST_DUMP" $LAST_PATS) || return 1
+  xy=$(python3 /tmp/g/tap.py "$LAST_DUMP" "${LAST_PATS[@]}") || return 1
   # A point is not a target. The resolver can land on a paragraph that mentions the button instead of
   # the button: run #104 aimed at "إضافة نموذج جديد" and pressed at 160 462, which is 120 px above the
   # button's own rectangle and inside the description above it. Nothing was pressed that time either,
@@ -658,11 +659,11 @@ resolve_tap() {               # resolve_tap dump pattern...
     button*|container*) : ;;
     text*)
       AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
-      echo "defect[tap:$LAST_PATS]: audit - the point $xy lands on static text ($under) with no control above it, so this tap would press a description instead of the button; it was not taken" >> frames/summary.txt
+      echo "defect[tap:${LAST_PATS[*]}]: audit - the point $xy lands on static text ($under) with no control above it, so this tap would press a description instead of the button; it was not taken" >> frames/summary.txt
       return 1 ;;
     empty*)
       AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
-      echo "defect[tap:$LAST_PATS]: audit - the point $xy is on the empty screen ($under), not on a control, so this tap was not taken" >> frames/summary.txt
+      echo "defect[tap:${LAST_PATS[*]}]: audit - the point $xy is on the empty screen ($under), not on a control, so this tap was not taken" >> frames/summary.txt
       return 1 ;;
     ""|*)
       # Not refused. The tap is taken, the frame is photographed, and both the tap and the frame are
@@ -674,7 +675,7 @@ resolve_tap() {               # resolve_tap dump pattern...
       # An empty answer is not a finding until it says why it is empty: rc=2 is "the dump did not
       # parse", rc=1 is "nothing there", and a python error is something else again. Run #123 printed
       # "could not classify" four times with no way to tell which.
-      echo "defect[tap:$LAST_PATS]: audit - bounds.py could not classify the point $xy in $LAST_DUMP (answer='${under}' rc=${under_rc} dump_bytes=$(wc -c < "$LAST_DUMP" 2>/dev/null || echo 0) stderr='$(head -c 240 "$under_err" 2>/dev/null | tr '\n' ' ')'), so the tap was taken unclassified and the frame it reaches is unverified" >> frames/summary.txt
+      echo "defect[tap:${LAST_PATS[*]}]: audit - bounds.py could not classify the point $xy in $LAST_DUMP (answer='${under}' rc=${under_rc} dump_bytes=$(wc -c < "$LAST_DUMP" 2>/dev/null || echo 0) stderr='$(head -c 240 "$under_err" 2>/dev/null | tr '\n' ' ')'), so the tap was taken unclassified and the frame it reaches is unverified" >> frames/summary.txt
       echo "$xy"
       return 0 ;;
   esac
@@ -724,12 +725,12 @@ tap_at() {                    # tap_at X Y label
   info=""
   # The screen in front must still carry the thing this tap is aimed at, and the tap goes where it
   # is now. Run #88 aimed at the input box and hit "إعدادات المساعد" on a screen that had moved on.
-  if [ -n "$LAST_PATS" ]; then
+  if [ "${#LAST_PATS[@]}" -gt 0 ]; then
     fresh_dump "before-$STEP_N" >/dev/null 2>&1 || true
     # Cleared first: tap.py writes this file on a refusal as well as on a match, and a stale copy from
     # the previous tap would make the refusal below quote the wrong identity.
     rm -f /tmp/xy-info
-    if TAP_X="$x" TAP_Y="$y" python3 /tmp/g/tap.py "frames/ui-before-$STEP_N.xml" $LAST_PATS > /tmp/xy-now 2>/dev/null; then
+    if TAP_X="$x" TAP_Y="$y" python3 /tmp/g/tap.py "frames/ui-before-$STEP_N.xml" "${LAST_PATS[@]}" > /tmp/xy-now 2>/dev/null; then
       local nx ny d2
       nx=$(cut -d' ' -f1 /tmp/xy-now); ny=$(cut -d' ' -f2 /tmp/xy-now)
       # What answered, not only where it answered. A refusal that prints two points and no identity
@@ -766,19 +767,36 @@ tap_at() {                    # tap_at X Y label
           # "not on the screen any more" sends the next reader hunting for a missing label - run #124
           # printed exactly that line while 'التفضيلات' was in the dump it quoted. A refusal and a miss
           # are two different facts and are counted separately.
-          err "[tap] $label: '$LAST_PATS' is on the screen but every match is more than 40px from the point ($x,$y), so this tap is not taken; what answered: ${MATCH_NOW:-<tap.py wrote no identity>}"
+          err "[tap] $label: '${LAST_PATS[*]}' is on the screen but every match is more than 40px from the point ($x,$y), so this tap is not taken; what answered: ${MATCH_NOW:-<tap.py wrote no identity>}"
           TAP_REFUSED=$((TAP_REFUSED + 1)); LAST_TAP_REFUSED=1
           return 1 ;;
         *)
-          err "[tap] $label: '$LAST_PATS' is not on the screen in front any more, so this tap is not taken - the screen says: $(texts "frames/ui-before-$STEP_N.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
+          err "[tap] $label: '${LAST_PATS[*]}' is not on the screen in front any more, so this tap is not taken - the screen says: $(texts "frames/ui-before-$STEP_N.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
           TAP_MISSING=$((TAP_MISSING + 1)); LAST_TAP_REFUSED=1
           return 1 ;;
       esac
     fi
   fi
   if [ -n "$LAST_DUMP" ] && [ -f "$LAST_DUMP" ]; then
-    info=$(python3 /tmp/g/node_info.py "$LAST_DUMP" $LAST_PATS 2>/dev/null)
+    info=$(python3 /tmp/g/node_info.py "$LAST_DUMP" "${LAST_PATS[@]}" 2>/dev/null)
   fi
+  # What is under the point, read from the dump taken just now - not from the match that produced the
+  # point. A point that was right for one screen is right for another only by coincidence, and run
+  # #124 pressed the drawer button twice because the second step inherited the first step's point.
+  UNDER_NOW=$(python3 /tmp/g/bounds.py "frames/ui-before-$STEP_N.xml" --at $x $y 2>/dev/null || true)
+  # The drawer button's own point, on a screen whose drawer is closed, is never another target's point.
+  DRAWER_RECT=$(python3 /tmp/g/bounds.py "frames/ui-before-$STEP_N.xml" "قائمة المحادثات" 2>/dev/null || true)
+  if [ -n "$DRAWER_RECT" ] && ! grep -qF "سجل المحادثات" "frames/ui-before-$STEP_N.xml" 2>/dev/null; then
+    DR1=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f1); DR2=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f2)
+    DR3=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f3); DR4=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f4)
+    if [ "$label" != "drawer" ] && [ "$x" -ge "$DR1" ] && [ "$x" -le "$DR3" ] && [ "$y" -ge "$DR2" ] && [ "$y" -le "$DR4" ]; then
+      err "[tap] $label: the point ($x,$y) is inside the drawer button's own rectangle ($DRAWER_RECT) on a screen whose drawer is closed - this is the previous step's point, not this target's; counted point_reuse and not taken"
+      POINT_REUSE=$((POINT_REUSE + 1)); LAST_TAP_REFUSED=1
+      echo "point[$STEP_N]: label='$label' at $x $y rule=${RULE_NOW:-none} under='${UNDER_NOW:-<no answer>}' verdict=point_reuse" | tee -a frames/timing.txt
+      return 1
+    fi
+  fi
+  echo "point[$STEP_N]: label='$label' at $x $y rule=${RULE_NOW:-none} under='${UNDER_NOW:-<no answer>}'" | tee -a frames/timing.txt
   LAST_TAP_LABEL="$label"; LAST_TAP_XY="$x $y"; LAST_TAP_REFUSED=0
   TAP_T0=$(date +%s%3N)
   local before_md5 after_md5
@@ -1171,8 +1189,12 @@ reach() {                     # reach name tap-text marker dump-to-tap-from
   tap_at $(cat /tmp/xy) "${label:-tap}"
   # chat-drawer is the one destination whose screen IS the drawer; every other one has to leave it.
   if [ "$name" != "chat-drawer" ] && ! drawer_gone "$name"; then return 1; fi
-  wait_for "$marker" "$name" 45 || return 1
+  if ! wait_for "$marker" "$name" 45; then
+    echo "reached[$name]: no - the marker '$marker' never appeared" | tee -a frames/summary.txt
+    return 1
+  fi
   shot "$name"
+  echo "reached[$name]: yes - proved by '$marker'" | tee -a frames/summary.txt
   echo "reach[$name]: frame frames/v1-$name.png, dump frames/ui-$name.xml"
 }
 
@@ -1277,8 +1299,12 @@ visit() {                     # visit name tap-desc [marker]
   # chat-drawer is the one destination whose screen IS the drawer; every other one has to leave it.
   if [ "$name" != "chat-drawer" ] && ! drawer_gone "$name"; then return 1; fi
   if [ -n "$marker" ]; then
-    wait_for "$marker" "$name" 45 || return 1
+    if ! wait_for "$marker" "$name" 45; then
+      echo "reached[$name]: no - the marker '$marker' never appeared, so this destination was not reached" | tee -a frames/summary.txt
+      return 1
+    fi
     shot "$name"
+    echo "reached[$name]: yes - proved by '$marker'" | tee -a frames/summary.txt
     echo "reach[$name]: frame frames/v1-$name.png, dump frames/ui-$name.xml, proved by '$marker'"
   else
     after=""
@@ -1293,10 +1319,15 @@ visit() {                     # visit name tap-desc [marker]
     shot "$name"
     if [ -z "$after" ] || [ "$after" = "$before" ]; then
       NOT_REACHED=$((NOT_REACHED+1))
+      echo "reached[$name]: no - the dump after the tap is byte-identical to the drawer before it" | tee -a frames/summary.txt
       echo "::warning::[reach] '$want' for $name is NOT REACHED: the dump after the tap is byte-identical to the drawer before it, so the destination is not there - that is a finding about the app, not a failed check"
       echo "reach[$name]: the screen still carries these words:"
       texts "frames/ui-$name.xml" | sed "s|^|reach[$name]: |"
     else
+      # A changed tree is not a reached destination. Learn mode has no marker to prove it with, and
+      # calling that a pass is how four states were counted as reached in run #124 while the screen in
+      # front was still the drawer.
+      echo "reached[$name]: unproven - the tree changed, but no marker was set for this destination, so nothing says this is the screen it names" | tee -a frames/summary.txt
       echo "reach[$name]: the screen changed after the tap (before=${before%??????} after=${after%??????}); every word it carries, so the next marker can be chosen from it:"
       texts "frames/ui-$name.xml" | sed "s|^|reach[$name]: |"
     fi
@@ -1352,7 +1383,7 @@ done
 echo "attempted=$((6 - UNATTEMPTED)) of 6 destinations, unattempted=$UNATTEMPTED:$UNATTEMPTED_NAMES" | tee -a frames/summary.txt
 # The taps the guard refused are counted separately, because they are neither passes nor failures.
 # Run #118 read a refused tap as "the screen did not change" and called the chat chip a defect.
-echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING not_attempted=$NOT_ATTEMPTED" | tee -a frames/summary.txt
+echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING point_reuse=$POINT_REUSE not_attempted=$NOT_ATTEMPTED" | tee -a frames/summary.txt
 if [ "$UNATTEMPTED" -gt 0 ]; then
   err "VERDICT: $UNATTEMPTED of 6 destinations have no dump at all ($UNATTEMPTED_NAMES) - the flow never attempted them, and a destination nobody attempted cannot be reported as reached"
 fi
@@ -1400,7 +1431,7 @@ if grep -q '^tap ' /tmp/chip.txt; then
   # The chip has a name of its own, and the re-resolve has to ask for that name. It used to inherit
   # whatever pattern the previous step left behind ("قائمة", the drawer), match the drawer button,
   # and refuse the tap at 549 px (run 52042451724). A stale question is not a safety check.
-  LAST_PATS='موديل الدردشة'
+  LAST_PATS=('موديل الدردشة')
   if tap_at $CHIP_XY "chat chip"; then
     probe_settle chat-chip "$T0"
     AFTER=$(md5sum frames/ui-chat-chip.xml 2>/dev/null | cut -d' ' -f1)
