@@ -99,8 +99,14 @@ for name, (title, description) in SKILLS.items():
         print("patch-skills: %s already exists, skipping" % f.relative_to(root))
         continue
     d.mkdir(parents=True, exist_ok=True)
-    f.write_text("---\nname: %s\ndescription: %s\n---\n\n# %s\n\n%s" % (
-        name, description, title, BODIES[name]), encoding="utf-8")
+    # The description is quoted because two of the six carry a colon: "… reviewing a screen: spacing,
+    # type sizes …". Unquoted, that colon starts a mapping inside a scalar and the whole frontmatter
+    # fails to parse - the app then drops the file, and the skill is in the apk and not on the screen.
+    # Run 52141862566 proved that: skills-apk found=7, the page listed 5, and the two missing were
+    # exactly the two whose description has a colon.
+    quoted = description.replace('"', '\\"')
+    f.write_text('---\nname: %s\ndescription: "%s"\n---\n\n# %s\n\n%s' % (
+        name, quoted, title, BODIES[name]), encoding="utf-8")
     written += 1
     print("patch-skills: wrote %s (%d bytes)" % (f.relative_to(root), f.stat().st_size))
 print("patch-skills: %d of %d written" % (written, len(SKILLS)))
