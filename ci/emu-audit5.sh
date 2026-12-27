@@ -512,7 +512,12 @@ PYCONTENT
       {
         echo "freeze[$name]: png_md5=${p:0:8} dump_md5=${h:0:8} dump_md5_before=${LAST_CONTENT:0:8}"
         echo "freeze[$name]: the last 20 logcat lines at this moment:"
-        adbq logcat -d 2>/dev/null | tail -20 | sed 's/^/  logcat: /'
+        # Elided: logcat carries tokens, JWTs and long base64 payloads, and the publish guard refuses a
+        # summary that contains one (run 52055129284: "summary.txt: contains what looks like a long
+        # base64"). The guard is right; the mistake was writing raw logcat into a file meant to be
+        # published. Any token of 24 characters or more is replaced by its length, so the line still says
+        # what happened without carrying the value.
+        adbq logcat -d 2>/dev/null | tail -20 | awk '{ out=""; for(i=1;i<=NF;i++){ if (length($i) >= 24) out = out " <elided " length($i) ">"; else out = out " " $i } sub(/^ /,"",out); print "  logcat: " out }'
       } | tee -a frames/summary.txt
     fi
   fi
@@ -721,6 +726,9 @@ tap_at() {                    # tap_at X Y label
   # is now. Run #88 aimed at the input box and hit "إعدادات المساعد" on a screen that had moved on.
   if [ -n "$LAST_PATS" ]; then
     fresh_dump "before-$STEP_N" >/dev/null 2>&1 || true
+    # Cleared first: tap.py writes this file on a refusal as well as on a match, and a stale copy from
+    # the previous tap would make the refusal below quote the wrong identity.
+    rm -f /tmp/xy-info
     if TAP_X="$x" TAP_Y="$y" python3 /tmp/g/tap.py "frames/ui-before-$STEP_N.xml" $LAST_PATS > /tmp/xy-now 2>/dev/null; then
       local nx ny d2
       nx=$(cut -d' ' -f1 /tmp/xy-now); ny=$(cut -d' ' -f2 /tmp/xy-now)
@@ -750,9 +758,22 @@ tap_at() {                    # tap_at X Y label
         x=$nx; y=$ny
       fi
     else
-      err "[tap] $label: '$LAST_PATS' is not on the screen in front any more, so this tap is not taken - the screen says: $(texts "frames/ui-before-$STEP_N.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
-      TAP_MISSING=$((TAP_MISSING + 1)); LAST_TAP_REFUSED=1
-      return 1
+      MATCH_NOW=$(head -c 400 /tmp/xy-info 2>/dev/null || true)
+      RULE_NOW=$(sed -n 's/^rule=\([^ ]*\).*/\1/p' /tmp/xy-info 2>/dev/null | head -1)
+      case "$RULE_NOW" in
+        *too_far*)
+          # The word is on the screen; what is far away is the node that matched it. Reporting that as
+          # "not on the screen any more" sends the next reader hunting for a missing label - run #124
+          # printed exactly that line while 'التفضيلات' was in the dump it quoted. A refusal and a miss
+          # are two different facts and are counted separately.
+          err "[tap] $label: '$LAST_PATS' is on the screen but every match is more than 40px from the point ($x,$y), so this tap is not taken; what answered: ${MATCH_NOW:-<tap.py wrote no identity>}"
+          TAP_REFUSED=$((TAP_REFUSED + 1)); LAST_TAP_REFUSED=1
+          return 1 ;;
+        *)
+          err "[tap] $label: '$LAST_PATS' is not on the screen in front any more, so this tap is not taken - the screen says: $(texts "frames/ui-before-$STEP_N.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
+          TAP_MISSING=$((TAP_MISSING + 1)); LAST_TAP_REFUSED=1
+          return 1 ;;
+      esac
     fi
   fi
   if [ -n "$LAST_DUMP" ] && [ -f "$LAST_DUMP" ]; then
