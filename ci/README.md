@@ -15,6 +15,24 @@ time; the message was not checked and not written by the person who made the cha
 
 Read the diff, not the message.
 
+## How a file over ~180 KB gets into the repo
+
+The web editor will not take a whole-file fill of `ci/emu-audit5.sh` (189,334 B). The fill times out
+at the editor tool's own 15-second dispatch limit, twice in a row on 28 December 2026, and that limit
+cannot be raised from outside the tool. The upload page does take it: `/upload/main/ci` commits the
+same bytes in one step, and leaves the default message "Add files via upload".
+
+Two size limits sit on the editor path, both measured on that file:
+
+| limit | value | how it shows |
+|---|---|---|
+| the fill itself | about 180 KB | `browser command timed out after 15s during element resolution or input dispatch` |
+| the fill's value field | 262,145 B | refuses the value outright |
+
+So anything over roughly 180 KB goes in by upload, not by the editor, and its commit message will be
+a default one. The bytes are still checkable: read the blob at `raw/<sha>/<path>`, not `raw/main/`,
+and compare it with the local copy.
+
 ## check-workflows.py
 
     python3 ci/check-workflows.py [workflow.yml ...]
