@@ -2221,7 +2221,13 @@ composer_menu() {
   have_dump "frames/ui-composer-menu.xml" "[$name]" || return 1
   # The menu is what the tap ADDED. Judged as new labelled clickables, not as "the screen changed":
   # a ripple, a keyboard or a scroll also change the screen, and none of them is a menu.
-  items=$(python3 - "$before" "frames/ui-composer-menu.xml" <<'PYITEMS'
+  # Two numbers, printed together, because a count on its own cannot be argued with: run #163 said
+  # "items=إغلاق الورقة" for a sheet that carries ten labelled items, and the line looked exactly as
+  # authoritative as a correct one. The cause was this reader asking the labelled node whether it is
+  # clickable - Compose puts the label on a child and the clickable on the row that owns it, so one
+  # label of ten qualified. A labelled node now counts when it or any ancestor is clickable, and the
+  # reader prints both what is actionable and what is written on the sheet.
+  MENU=$(python3 - "$before" "frames/ui-composer-menu.xml" <<'PYITEMS'
 import re, sys, xml.etree.ElementTree as ET
 def rect(b):
     m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b or "")
@@ -2234,35 +2240,55 @@ def rows(p):
         root = ET.parse(p).getroot()
     except Exception:
         return out
+    parent = {c: par for par in root.iter() for c in par}
     for n in root.iter("node"):
         l = label(n)
-        if l and (n.get("clickable") or "") == "true":
-            out.append((l, rect(n.get("bounds"))))
+        if not l:
+            continue
+        m, act = n, False
+        while m is not None:
+            if (m.get("clickable") or "") == "true":
+                act = True
+                break
+            m = parent.get(m)
+        out.append((l, rect(n.get("bounds")), act))
     return out
-before = {(l, b) for l, b in rows(sys.argv[1])}
-new = []
-for l, b in rows(sys.argv[2]):
+before = {(l, b) for l, b, _ in rows(sys.argv[1])}
+new, seen = [], []
+for l, b, act in rows(sys.argv[2]):
     if (l, b) in before:
         continue
-    if l in [x[0] for x in new]:
-        continue
-    new.append((l, b))
-print("|".join(l for l, _ in new))
+    seen.append(l)
+    if act and l not in new:
+        new.append(l)
+print(len(new))
+print("|".join(new))
+print(len(seen))
+print("|".join(seen))
 PYITEMS
 )
-  if [ -z "$items" ]; then
+  N_ITEMS=$(printf '%s\n' "$MENU" | sed -n 1p)
+  items=$(printf '%s\n' "$MENU" | sed -n 2p)
+  N_LABELS=$(printf '%s\n' "$MENU" | sed -n 3p)
+  all_labels=$(printf '%s\n' "$MENU" | sed -n 4p)
+  if [ -z "$all_labels" ]; then
     # A tap that opened nothing labelled is not a menu with no items. The app may have drawn an
     # unlabelled sheet, or the tap may have landed somewhere else: the run says which it can prove
     # and does not dress the gap as a finding about the app.
-    err "[$name] the tap was taken at $xy and the dump after it carries no new labelled clickable: either the menu is drawn without labels or the tap did not open it - the screen says: $(texts "frames/ui-composer-menu.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
+    err "[$name] the tap was taken at $xy and the dump after it carries no new labelled node at all: either the sheet is drawn without labels or the tap did not open it - the screen says: $(texts "frames/ui-composer-menu.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
     NOT_REACHED=$((NOT_REACHED + 1))
     echo "composer-menu: no - nothing labelled was added by the tap" | tee -a frames/summary.txt
     adbq shell input keyevent 4; sleep 2
     return 1
   fi
   shot "$name"
-  echo "composer-menu: items=$items" | tee -a frames/summary.txt
-  echo "composer-menu: items=$items" >> frames/timing.txt
+  # The count and the names on one line, and the dump that shows them named beside it: a number next
+  # to the list it counted can be argued with, a number alone cannot, and evidence_dump= is what puts
+  # this dump inside the publish list by the same rule the skills line already uses.
+  echo "composer-menu: items=$N_ITEMS = $items evidence_dump=ui-composer-menu.xml" | tee -a frames/summary.txt
+  echo "composer-menu: items=$N_ITEMS = $items evidence_dump=ui-composer-menu.xml" >> frames/timing.txt
+  echo "composer-menu: labelled=$N_LABELS on the sheet = $all_labels" | tee -a frames/summary.txt
+  echo "composer-menu: labelled=$N_LABELS on the sheet = $all_labels" >> frames/timing.txt
   # Pinned or unpinned, said out loud: an unpinned list is a discovery, not coverage.
   if [ -z "$COMPOSER_MENU_EXPECT" ]; then
     echo "composer-menu: items are UNPINNED - this run discovered them; set COMPOSER_MENU_EXPECT to these labels and the next run asserts them" | tee -a frames/summary.txt
@@ -2518,7 +2544,7 @@ note_line() {                 # note_line dump label
   # cannot tell them apart - so it is printed, and "unknown" is printed as unknown.
   local fr
   fr=$(adbq logcat -d 2>/dev/null | grep -o 'finish_reason=[a-zA-Z_]*' | tail -1 || true)
-  echo "finish_note[$2]: count=$n last=${v:-none} finish_reason=${fr#finish_reason=} evidence_dump=${1##*/}" | tee -a frames/summary.txt
+  echo "finish_note[$2]: count=$n last=${v:-none} finish_reason=${fr#finish_reason=}" | tee -a frames/summary.txt
   if [ -n "$fr" ]; then
     case "$fr" in
       *tool_calls*) echo "finish_reason[$2]: tool_calls - a complete ending, so a cut-off line here is the app contradicting its own rule" | tee -a frames/summary.txt ;;
