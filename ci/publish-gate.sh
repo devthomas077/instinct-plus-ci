@@ -15,6 +15,17 @@
 #   3. half_pairs must be 0: a frame published without its dump is half a piece of evidence.
 #
 # Returns 0 when all three hold, 1 when any fails, and prints which one failed and the numbers.
+#
+# HOW THIS IS CALLED: the workflow runs this file as a program, with four numbers:
+#     bash gate-src/ci/publish-gate.sh <blocked_png> <declared_working> <missing_evidence> <half_pairs>
+# and stops the publish job on a non-zero exit.
+#
+# 28 December 2026: the file defined publish_gate() and then only handled --self-test. Called the
+# way the workflow calls it, it defined the function, never called it, and exited 0. Seven green
+# self-tests, a correct rule, a correct implementation, and a production path that never judged a
+# run - publish #187 went out with blocked_png=2 declared_working=1 through a gate that was not
+# there. The self-test below now runs the script through that same invocation, because a test that
+# uses a different entry point than the caller tests something the caller never does.
 publish_gate() {
   local blocked_png="${1:-}" declared_working="${2:-}" missing_evidence="${3:-}" half_pairs="${4:-}"
   local bad=0
@@ -54,18 +65,23 @@ publish_gate() {
 # signature, not a check. The first case is run 52319715714's own numbers.
 if [ "${1:-}" = "--self-test" ]; then
   rc=0
+  self="$0"
+  # Every case below runs THIS FILE as a program with numbers, which is exactly how the workflow
+  # calls it. Calling publish_gate directly would have passed on the broken version too.
   expect_fail() {
-    if publish_gate "$2" "$3" "$4" "$5"; then
-      echo "self-test: MISSED - $1 should have failed"; rc=1
+    local label="$1"; shift
+    if out=$(bash "$self" "$@" 2>&1); then
+      echo "self-test: MISSED - $label should have failed (exit 0, output: ${out:-none})"; rc=1
     else
-      echo "self-test: ok - $1 fails"
+      echo "self-test: ok - $label fails"
     fi
   }
   expect_pass() {
-    if publish_gate "$2" "$3" "$4" "$5"; then
-      echo "self-test: ok - $1 passes"
+    local label="$1"; shift
+    if out=$(bash "$self" "$@" 2>&1); then
+      echo "self-test: ok - $label passes"
     else
-      echo "self-test: WRONG - $1 should have passed"; rc=1
+      echo "self-test: WRONG - $label should have passed: $out"; rc=1
     fi
   }
   expect_fail "2 dropped pngs, 1 declared working file" 2 1 0 0
@@ -73,7 +89,15 @@ if [ "${1:-}" = "--self-test" ]; then
   expect_fail "a published frame lost its dump"          1 1 0 1
   expect_fail "the declared count is missing"            1 unknown 0 0
   expect_fail "a non-numeric count"                      1 x 0 0
+  # No numbers at all is how the script behaved before today: it must fail, not pass.
+  expect_fail "called with no numbers at all"
   expect_pass "all three consistent"                     1 1 0 0
   expect_pass "nothing dropped at all"                   0 0 0 0
+  echo "self-test: every case behaved, rc=$rc (0 = all eight as expected)"
   exit "$rc"
 fi
+
+# The production path: the workflow's own invocation. Without this branch the file is a library
+# that the workflow believes is a program, which is the defect this comment sits next to.
+publish_gate "$@"
+exit $?
