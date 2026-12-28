@@ -1586,6 +1586,7 @@ jobs:
           cp ci/node_info.py /tmp/g/node_info.py
           cp ci/emu-audit5.sh /tmp/g/emu-audit5.sh
           cp ci/chip.py /tmp/g/chip.py
+          cp ci/pixels.py /tmp/g/pixels.py
           python3 -c "import ast;ast.parse(open('/tmp/g/tap.py').read());print('tap.py ok')"
           python3 -c "import ast;ast.parse(open('/tmp/g/node_info.py').read());print('node_info.py ok')"
           printf '%s' "$AUDIT_FAILURE_NOTE" > /tmp/g/note.txt
@@ -1729,7 +1730,7 @@ jobs:
           # Every file above is written from a base64 blob. A missing gunzip writes gzip bytes into
           # a .py file, and the step still says "done" - that is how run #84 died in step 5 with
           # UnicodeDecodeError 0x8b. So the magic bytes are read back before anything uses the file.
-          for f in /tmp/g/bounds.py /tmp/g/tap.py /tmp/g/node_info.py /tmp/g/emu-audit5.sh /tmp/g/chip.py /tmp/g/reply-notes-check.py; do
+          for f in /tmp/g/bounds.py /tmp/g/tap.py /tmp/g/node_info.py /tmp/g/emu-audit5.sh /tmp/g/chip.py /tmp/g/reply-notes-check.py /tmp/g/pixels.py; do
             magic=$(head -c 2 "$f" | od -An -tx1 | tr -d ' \n')
             if [ "$magic" = "1f8b" ]; then
               echo "::error::$f is still gzip: the write line is missing | gunzip"
@@ -1829,6 +1830,7 @@ jobs:
           cp ci/anr.py /tmp/g/anr.py
           cp ci/emu-audit5.sh /tmp/g/emu-audit5.sh
           cp ci/chip.py /tmp/g/chip.py
+          cp ci/pixels.py /tmp/g/pixels.py
           python3 -c "import ast;ast.parse(open('/tmp/g/tap.py').read());print('tap.py ok')"
           python3 -c "import ast;ast.parse(open('/tmp/g/node_info.py').read());print('node_info.py ok')"
           printf '%s' "$AUDIT_FAILURE_NOTE" > /tmp/g/note.txt
@@ -1972,7 +1974,7 @@ jobs:
           # Every file above is written from a base64 blob. A missing gunzip writes gzip bytes into
           # a .py file, and the step still says "done" - that is how run #84 died in step 5 with
           # UnicodeDecodeError 0x8b. So the magic bytes are read back before anything uses the file.
-          for f in /tmp/g/bounds.py /tmp/g/tap.py /tmp/g/node_info.py /tmp/g/emu-audit5.sh /tmp/g/chip.py /tmp/g/reply-notes-check.py; do
+          for f in /tmp/g/bounds.py /tmp/g/tap.py /tmp/g/node_info.py /tmp/g/emu-audit5.sh /tmp/g/chip.py /tmp/g/reply-notes-check.py /tmp/g/pixels.py; do
             magic=$(head -c 2 "$f" | od -An -tx1 | tr -d ' \n')
             if [ "$magic" = "1f8b" ]; then
               echo "::error::$f is still gzip: the write line is missing | gunzip"
