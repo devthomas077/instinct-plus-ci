@@ -10,7 +10,12 @@ adbq() { adb "$@" </dev/null; }
 # This trap reports; it does not stop anything, because there is no set -e here. It used to print
 # "stopped at line N" and that word was wrong: run #102 printed it at line 1107 and then ran to the
 # end of the script, and a report was written on the belief that the run had stopped there.
-trap 'rc=$?; echo "::error::unguarded command failed at line $LINENO with rc=$rc (the run continues): $(sed -n "${LINENO}p" "$0" 2>/dev/null | head -1)"' ERR
+# The line and the command come from the trap itself, not from $LINENO: bash reports the line of the
+# next command there, so every run carried a "failure" annotation pointing at a line that had not
+# failed - run 52256016163 blamed the verified_states echo for a check that failed twenty lines
+# earlier. A red mark on a clean run teaches the reader to skip annotations, and then the one that
+# matters goes with them. BASH_COMMAND is the command that actually returned non-zero.
+trap 'rc=$?; echo "::error::unguarded command failed with rc=$rc at line ${BASH_LINENO[0]:-?} in ${FUNCNAME[1]:-main}: ${BASH_COMMAND} (the run continues)"' ERR
 # Photographs the screens behind the gate. One dump and one png per state, every tap found by its
 # text in the dump rather than by a saved coordinate, and a run that did not reach the screens it
 # claims FAILS instead of printing a red line and exiting zero.
@@ -1228,6 +1233,23 @@ expect frames/ui-settings2.xml "وضع الألوان" "settings again"
 tap_text frames/ui-settings2.xml "داكن" "dark" darkmode || err "[theme] the dark choice is not in the colour-mode row"
 dump_now settings-dark
 expect frames/ui-settings-dark.xml "وضع الألوان" "the dark choice is on the settings page"
+
+# The choice is applied on the spot or it is not, and the restart further down cannot tell the two
+# apart. Run 52256016163 restarted light on attempt 1 (mean_luma=248.8, the same chat screen as the
+# open frame, clock moved on) and dark on attempt 2 (21.2) after the same tap. A dump answers words,
+# not a palette, so the settings page is photographed here, right after the tap and before the
+# restart, and the picture is kept and published: it is the frame that decides the question. A dark
+# page here and a light restart later is a persistence fault in the app; a light page here is a tap
+# that never reached it.
+shot settings-dark
+SL=""
+if [ -s frames/v1-settings-dark.png ]; then
+  SL=$(python3 /tmp/g/pixels.py mean_luma frames/v1-settings-dark.png 2>/dev/null || true)
+fi
+case "$SL" in
+  ''|*[!0-9.]*) echo "theme-live: the settings page right after the dark tap could not be read, so nothing here says the tap reached the app" | tee -a frames/summary.txt ;;
+  *) echo "theme-live: settings page right after the dark tap mean_luma=$SL - below 60 means the app applied the choice on the spot, so a light restart after this is a persistence fault and not a lost tap" | tee -a frames/summary.txt ;;
+esac
 
 # 5) the models/providers screen. Providers are behind the "تكوين" button on the unconfigured card.
 tap_text frames/ui-settings-dark.xml "تكوين" "configure" models || err "[models] the configure button is not on settings"
