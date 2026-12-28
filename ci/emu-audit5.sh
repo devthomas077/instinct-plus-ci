@@ -47,6 +47,11 @@ R_MISSING=0
 # finish_note line died on an unbound variable, took the run with it, and #146 stopped there with no
 # tally at all. A counter is declared before its first use, not before its last.
 FR_UNKNOWN=0
+# States whose own dump carried the word they expect. One number, so "how many screens were actually
+# confirmed" is not something a reader has to assemble from four counters that each count something
+# else. An independent audit read #148 and found three different definitions of "how many frames" in
+# one file; this is the same fault one level up, and it is fixed the same way: one name, one meaning.
+VERIFIED_STATES=0
 NOEXPECT=0
 NOEXPECT_NAMES=""
 # The frames this flow is meant to produce. A missing one is named at the end, so a run that stops
@@ -469,6 +474,8 @@ shot() {
     echo "state=$name expect_missing - no expected word for this state, so nothing checked it" | tee -a frames/timing.txt
   elif ! grep -qF "$WANT" "frames/ui-$name.xml" 2>/dev/null; then
     err "state=$name expect_failed - its own dump does not carry '$WANT'"
+  else
+    VERIFIED_STATES=$(( ${VERIFIED_STATES:-0} + 1 ))
   fi
   # A picture with no dump behind it is a photograph of something, not proof of a screen. It is
   # counted on its own: "the dump was empty" and "the picture was never taken" are different facts,
@@ -2330,7 +2337,7 @@ for _p in frames/v1-*.png; do
     *) CAP_OUT=$((CAP_OUT + 1)) ;;
   esac
 done
-echo "frames_visible_to_parser=$(echo $FRAMES_EXPECTED | wc -w) captured=$PNGS captured_in_expected=$CAP_IN captured_not_expected=$CAP_OUT distinct_dumps=$DDUMP noop=$R_NOOP frames_distinct=$DPNG captured_verified=$CAP_VERIFIED captured_verified_distinct=$CAP_VD captured_unverified=$CAP_UNVERIFIED" | tee -a frames/summary.txt
+echo "frames_visible_to_parser=$(echo $FRAMES_EXPECTED | wc -w) frames_total=$PNGS frames_in_expected=$CAP_IN frames_not_in_expected=$CAP_OUT distinct_dumps=$DDUMP noop=$R_NOOP frames_distinct=$DPNG captured_verified=$CAP_VERIFIED captured_verified_distinct=$CAP_VD captured_unverified=$CAP_UNVERIFIED" | tee -a frames/summary.txt
 echo "dumps_with_content=$DUMPS_CONTENT dumps_zero=$DUMPS_ZERO" | tee -a frames/summary.txt
 # The gate is not allowed to ask for a readable dump - the dump is what this audit measures, and a
 # gate that requires one fails on the very fault it exists to investigate. The verdict is where that
@@ -2351,7 +2358,7 @@ echo "missing_frames=${MISSING:-none}" | tee -a frames/summary.txt
 echo "rejected=package_mismatch:$R_PKG,zero_byte:$R_ZERO,png_header:$R_HDR,dump_empty:$R_DUMP,dump_missing:$R_MISSING,noop:$R_NOOP,frame_dump_mismatch:$MISMATCH" | tee -a frames/summary.txt
 # A state that was photographed and never checked against a word is not a verified frame and not a
 # failure either. It is its own number, and its name says so: captured_unasserted.
-echo "frames_kept_at_marker=$KEPT frames_shot_here=$SHOT captured_unasserted=$NOEXPECT states_expect_skipped=$SKIPPED" | tee -a frames/summary.txt
+echo "frames_kept_from_marker=$KEPT frames_taken_this_attempt=$SHOT captured_unasserted=$NOEXPECT states_expect_skipped=$SKIPPED" | tee -a frames/summary.txt
 # Which frames had no word to check, named. A count without the names cannot answer "is this a
 # working frame or a destination that passed by being photographed" - and that is the question.
 echo "states_no_verdict: unasserted=$NOEXPECT names=[${NOEXPECT_NAMES# }] skipped=$SKIPPED" | tee -a frames/summary.txt
@@ -2370,7 +2377,16 @@ fi
 if [ "${FR_UNKNOWN:-0}" -gt 0 ]; then
   echo "finish_reason: the app printed none in this logcat for $FR_UNKNOWN reply state(s), so a cut-off note cannot be attributed to tool_calls or to a relay that sent none - the field is what the app or the relay has to print, and until it does, this line is the whole finding about it" | tee -a frames/summary.txt
 fi
-echo "frames=$PNGS distinct_png=$DPNG distinct_dumps=$DDUMP errors=$ERRORS" | tee -a frames/summary.txt
+# One line that says how many screens this run actually confirmed, and what the rest of the frames
+# are. Until #148 the answer had to be assembled from four counters, and an independent read of that
+# run came back with three different definitions of "how many frames" - so the four counters stay,
+# each under its own name, and this line is the one to quote.
+echo "verified_states=$VERIFIED_STATES of $PNGS frames: their own dump carried the word the state expects. Not coverage: $SKIPPED skipped with a reason, $NOEXPECT unasserted, $R_NOOP noop, $MISMATCH picture and dump apart." | tee -a frames/summary.txt
+# The legend, so no two of these names can be read as the same number: frames_total counts the png
+# files this run kept, frames_taken_this_attempt counts the ones photographed now rather than kept
+# from the moment their marker appeared, and distinct_png counts the different pictures among them.
+echo "legend: frames_total=$PNGS (png files kept) · frames_taken_this_attempt=$SHOT (photographed now) · frames_kept_from_marker=$KEPT (already on disk when their marker appeared) · distinct_png=$DPNG (different pictures)" | tee -a frames/summary.txt
+echo "frames_total=$PNGS distinct_png=$DPNG distinct_dumps=$DDUMP errors=$ERRORS" | tee -a frames/summary.txt
 ls -l frames
 if [ "$FATAL" -ne 0 ]; then err "$FATAL FATAL EXCEPTION lines in the log"; fi
 if [ -n "$MISSING" ]; then
