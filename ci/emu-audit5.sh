@@ -2763,7 +2763,7 @@ if [ -s /tmp/unattributed-known.coverage ]; then
   RUNS_WITH_ARTIFACTS=$(cut -d' ' -f1 /tmp/unattributed-known.coverage 2>/dev/null || echo n/a)
   case "$RUNS_WITH_ARTIFACTS" in ''|*[!0-9]*) RUNS_WITH_ARTIFACTS="n/a" ;; esac
 fi
-echo "unattributed_baseline: window=5 runs_with_artifacts=$RUNS_WITH_ARTIFACTS entries=$BASELINE_ENTRIES known=$KNOWN_UNATTR new=$NEW_UNATTR missed=$BASELINE_MISSED source=${BASELINE_FILE:-none} (/tmp/unattributed-known.tsv is computed from the last five completed runs; ci/unattributed-baseline.tsv is the fallback and is relayed by hand)" | tee -a frames/summary.txt
+echo "unattributed_baseline: window=5 runs_with_artifacts=$RUNS_WITH_ARTIFACTS entries=$BASELINE_ENTRIES known=$KNOWN_UNATTR new=$NEW_UNATTR missed=$BASELINE_MISSED source=$(if [ "$BASELINE_FILE" = /tmp/unattributed-known.tsv ]; then if [ "$BASELINE_ENTRIES" -gt 0 ]; then echo window; else echo window-empty; fi; elif [ -z "$BASELINE_FILE" ]; then echo none; else echo "$BASELINE_FILE"; fi) (/tmp/unattributed-known.tsv is computed from the last five completed runs; ci/unattributed-baseline.tsv is the fallback and is relayed by hand)" | tee -a frames/summary.txt
 case "$RUNS_WITH_ARTIFACTS" in
   ''|*[!0-9]*) ;;
   *)
