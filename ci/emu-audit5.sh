@@ -201,6 +201,29 @@ if [ -n "${APK_SHA:-}" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   } >> "$GITHUB_STEP_SUMMARY"
 fi
 echo "apk: file=$(basename "$APK") bytes=$APK_BYTES sha256=${APK_SHA:0:12}… (full hash in the step summary)" | tee -a frames/timing.txt
+# Every apk in the artifact, arm64-v8a first. The x86_64 file is the one this emulator installs, but
+# the arm64-v8a one is the one a phone installs, and they are different files with different native
+# libraries: the size of one is not the size of the other. The ABI is named on the line rather than
+# left to be read out of a filename, and the count is printed so a run that lists nothing says zero
+# instead of looking quiet. Nothing here guesses: a file whose name carries no ABI is called
+# universal, and a byte count comes from the file.
+APK_DIR=$(dirname "$APK")
+{
+  ARM=$(find "$APK_DIR" -name '*.apk' | grep 'arm64-v8a' | sort || true)
+  REST=$(find "$APK_DIR" -name '*.apk' | grep -v 'arm64-v8a' | sort || true)
+  N=0
+  for A in $ARM $REST; do
+    case "$A" in
+      *arm64-v8a*) ABI=arm64-v8a ;;
+      *x86_64*) ABI=x86_64 ;;
+      *armeabi-v7a*) ABI=armeabi-v7a ;;
+      *) ABI=universal ;;
+    esac
+    echo "apk_sizes: abi=$ABI bytes=$(wc -c < "$A" 2>/dev/null || echo 0) name=$(basename "$A")"
+    N=$((N+1))
+  done
+  echo "apk_sizes: count=$N files in $(basename "$APK_DIR")"
+} | tee -a frames/timing.txt
 adbq shell pm list packages | grep -q "$PKG" || { echo "::error::the package is not installed"; exit 1; }
 # What the apk carries, asked of the apk and not of a screen. Run 52129260708 counted four of our six
 # skills on the page after scrolling, and a screen count cannot tell "the file is not in the build"
