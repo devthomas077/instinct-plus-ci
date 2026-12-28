@@ -2518,7 +2518,7 @@ note_line() {                 # note_line dump label
   # cannot tell them apart - so it is printed, and "unknown" is printed as unknown.
   local fr
   fr=$(adbq logcat -d 2>/dev/null | grep -o 'finish_reason=[a-zA-Z_]*' | tail -1 || true)
-  echo "finish_note[$2]: count=$n last=${v:-none} finish_reason=${fr#finish_reason=}" | tee -a frames/summary.txt
+  echo "finish_note[$2]: count=$n last=${v:-none} finish_reason=${fr#finish_reason=} evidence_dump=${1##*/}" | tee -a frames/summary.txt
   if [ -n "$fr" ]; then
     case "$fr" in
       *tool_calls*) echo "finish_reason[$2]: tool_calls - a complete ending, so a cut-off line here is the app contradicting its own rule" | tee -a frames/summary.txt ;;
