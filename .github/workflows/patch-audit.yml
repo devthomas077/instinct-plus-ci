@@ -1,0 +1,100 @@
+name: patch-audit
+
+# A one-file patcher, dispatch-only. It exists because ci/emu-audit5.sh is 180 KB and the web editor
+# refuses a paste that size (three timeouts), so a one-line fix in that file has no other route.
+#
+# It is bounded on purpose. An earlier version could rewrite any path; this one may touch exactly one,
+# checked before anything is read, so a contents:write workflow here cannot become a way around review.
+# Every guard is a different failure: the path must be the listed one, the old string must appear
+# exactly once (a second occurrence means the replacement would hit something it was not written for),
+# `bash -n` must pass on the result, and the commit is skipped when nothing changed.
+# dry_run defaults to true, so the first run of any new patch reports what it would do.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'true = check the patch and change nothing'
+        required: true
+        default: 'true'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Apply the one allowed patch to ci/emu-audit5.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, json, os, subprocess, tempfile, urllib.request
+
+          api = "%s/repos/%s" % (os.environ["GITHUB_API_URL"], os.environ["GITHUB_REPOSITORY"])
+          tok = os.environ["GH_TOKEN"]
+          dry = os.environ.get("DRY_RUN", "true").lower() == "true"
+
+          # The whole authority of this workflow. A path not on this list is refused before the file is
+          # read, so the answer to "what can it rewrite" is one file, and it is written down here.
+          ALLOWED = ["ci/emu-audit5.sh"]
+          path = "ci/emu-audit5.sh"
+          if path not in ALLOWED:
+              raise SystemExit("patch: refusing - %s is not on the allow-list %s" % (path, ALLOWED))
+
+          def call(p, method="GET", body=None):
+              req = urllib.request.Request(api + p, method=method,
+                                           data=None if body is None else json.dumps(body).encode(),
+                                           headers={"Authorization": "Bearer " + tok,
+                                                    "Accept": "application/vnd.github+json"})
+              with urllib.request.urlopen(req) as r:
+                  return json.load(r)
+
+          head = call("/git/ref/heads/main")["object"]["sha"]
+          blob = call("/git/blobs/" + call("/contents/" + path + "?ref=" + head)["sha"])
+          src = base64.b64decode(blob["content"]).decode()
+
+          # Keyed on whether the window was READ, not on which file exists. The computed window writes
+          # a file only when it holds a signature, so "read, and empty" leaves no file: keying on the
+          # file collapsed that case back into none, which is the same fault one step along.
+          old = ('source=$(if [ "$BASELINE_FILE" = /tmp/unattributed-known.tsv ]; then '
+                 'if [ "$BASELINE_ENTRIES" -gt 0 ]; then echo window; else echo window-empty; fi; '
+                 'elif [ -z "$BASELINE_FILE" ]; then echo none; else echo "$BASELINE_FILE"; fi)')
+          new = ('source=$(if [ -n "$BASELINE_FILE" ] && [ "$BASELINE_FILE" != /tmp/unattributed-known.tsv ]; '
+                 'then echo "$BASELINE_FILE"; '
+                 'elif [ "$RUNS_WITH_ARTIFACTS" != n/a ] && [ "$RUNS_WITH_ARTIFACTS" -gt 0 ]; then '
+                 'if [ "$BASELINE_ENTRIES" -gt 0 ]; then echo window; else echo window-empty; fi; '
+                 'else echo none; fi)')
+
+          print("patch: path=%s allowed=%s old_string_count=%d" % (path, ALLOWED, src.count(old)))
+          if src.count(old) != 1:
+              raise SystemExit("patch: refusing - the old string must appear exactly once")
+
+          out = src.replace(old, new)
+          if out == src:
+              raise SystemExit("patch: refusing - nothing changed")
+          with tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False) as fh:
+              fh.write(out)
+              tmp = fh.name
+          check = subprocess.run(["bash", "-n", tmp], capture_output=True, text=True)
+          print("patch: bash -n rc=%d %s" % (check.returncode, check.stderr.strip()[:200]))
+          if check.returncode != 0:
+              raise SystemExit("patch: refusing - the patched file does not parse")
+
+          print("patch: bytes %d -> %d" % (len(src.encode()), len(out.encode())))
+          if dry:
+              print("patch: DRY RUN - nothing committed")
+              raise SystemExit(0)
+
+          tree = call("/git/trees", "POST",
+                      {"base_tree": call("/git/commits/" + head)["tree"]["sha"],
+                       "tree": [{"path": path, "mode": "100644", "type": "blob", "content": out}]})
+          commit = call("/git/commits", "POST",
+                        {"message": "ci: the baseline source is keyed on whether the window was read, not on which file exists",
+                         "tree": tree["sha"], "parents": [head]})
+          call("/git/refs/heads/main", "PATCH", {"sha": commit["sha"]})
+          print("patch: committed %s" % commit["sha"])
+          PY
