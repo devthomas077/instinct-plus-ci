@@ -396,6 +396,15 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 done
 echo "animations: $(adbq shell settings get global window_animation_scale 2>/dev/null | tr -d '\r') $(adbq shell settings get global transition_animation_scale 2>/dev/null | tr -d '\r') $(adbq shell settings get global animator_duration_scale 2>/dev/null | tr -d '\r')" | tee -a frames/timing.txt
 adbq shell cmd locale set-app-locales "$PKG" --locales ar-EG || true
+# Ask the app which labels it could not draw whole. The accessibility tree cannot answer: a clipped
+# label and a fitted one are the same node carrying the same text, and the width says nothing about
+# whether the string was drawn in full. Text's onTextLayout knows (hasVisualOverflow), and
+# patches/patch-textoverflow.py makes AttachmentTile report it - silent unless this tag is DEBUG, so
+# the delivery build keeps the call and prints nothing.
+# Read back, not assumed: a property the device refused to set would leave the run claiming a probe
+# that never spoke, and "no clipped labels" would then mean "no line was asked for".
+adbq shell setprop log.tag.TextOverflow DEBUG >/dev/null 2>&1 || true
+echo "textoverflow probe: log.tag.TextOverflow=$(adbq shell getprop log.tag.TextOverflow 2>/dev/null | tr -d '\r')" | tee -a frames/timing.txt
 # What the dump actually answers, before any gate judges it: the raw line and the exit code. An
 # empty hierarchy has no package in it, and "no package" has to be readable as "the dump was empty"
 # rather than as "the app is missing".
