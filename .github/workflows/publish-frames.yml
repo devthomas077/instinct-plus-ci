@@ -225,17 +225,95 @@ jobs:
           for rel, why in blocked:
               print(f"::warning::guard blocked {rel}: {why}")
           print(f"guard: {kept} allowed, {len(blocked)} blocked, out of {len(files)}")
+
+          # Three numbers that can disagree with each other, instead of a field asserting its own
+          # correctness. Run 52319715714 said verified_states=30 of 32 while this guard dropped the only
+          # picture of one of those 32 ("sort-order") and four of its dumps - and the summary named one
+          # working file, so the other loss was invisible. A run may not count a state it does not let
+          # anyone open.
+          summary_text = ""
+          for p in files:
+              if p.name == "summary.txt" and p.exists():
+                  summary_text = p.read_text(encoding="utf-8", errors="ignore")
+
+          # (1) The audit says how many working files it left out of its own count; this guard says how
+          # many pictures it refused. Two different numbers, so they can disagree out loud.
+          blocked_png = [rel for rel, why in blocked
+                         if rel.lower().endswith(".png") and "allowed list" in why]
+          declared_working = None
+          m = re.search(r"Not counted here: (\d+) working file", summary_text)
+          if m:
+              declared_working = int(m.group(1))
+          print(f"guard: blocked_png={len(blocked_png)} declared_working={declared_working}")
+
+          # (2) Every dump the audit names as the evidence behind a number must survive this guard.
+          # That is the check that would have failed "skills: 6 of 6" on the day it was written: the
+          # five dumps behind it are all refused here, and no picture of that page exists at all.
+          evidence = []
+          for m in re.finditer(r"evidence_dump=([^\s]+)", summary_text):
+              for name in m.group(1).split(","):
+                  if name:
+                      evidence.append(name)
+          kept_names = {p.name for p in files if p.exists()}
+          missing_evidence = [n for n in evidence if n not in kept_names]
+          print(f"guard: evidence_dumps={len(evidence)} missing={len(missing_evidence)}")
+          for n in missing_evidence:
+              print(f"::error::evidence_dump {n} is not in the published set, so a number in this summary rests on a file nobody can open")
+
+          # (3) A frame and its dump are one piece of evidence, not two: publishing the picture and
+          # refusing the text leaves a reader with half of it. Any dump whose frame survived this
+          # guard had to survive with it.
+          def frame_of(dump_rel):
+              stem = dump_rel.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+              for pre in ("ui-after-", "ui-check-", "ui-wait-", "ui-before-", "ui-"):
+                  if stem.startswith(pre):
+                      return stem[len(pre):]
+              return stem
+          kept_png_frames = {frame_of(p.relative_to(root).as_posix())
+                             for p in files if p.exists() and p.suffix.lower() == ".png"}
+          half_pairs = [rel for rel, why in blocked
+                        if rel.lower().endswith(".xml") and frame_of(rel) in kept_png_frames]
+          print(f"guard: half_pairs={len(half_pairs)} {half_pairs[:6]}")
+          for rel in half_pairs:
+              print(f"::error::{rel} is the text of a frame that is being published, so the screen goes out with no readable dump")
+
+          bad = False
+          if declared_working is not None and len(blocked_png) != declared_working:
+              print(f"::error::undeclared unpublished frame(s): this guard dropped {len(blocked_png)} png(s) but the audit declared {declared_working} working file(s) - a frame the run counts as proved would have no picture anyone can open, and the run would still say so")
+              bad = True
+          if missing_evidence:
+              bad = True
+          if half_pairs:
+              bad = True
+          if bad:
+              sys.exit(1)
           # The audit's summary says how many frames it took; this says how many of them a reader can
           # open. Run #100: the summary said captured=16 and the folder carried twelve pictures, and
           # nothing in the branch named the four that were dropped. The number that counts is the
           # number that can be opened, and the names that were refused are written beside it.
           with open("/tmp/guard-report.txt", "w", encoding="utf-8") as gh:
               gh.write(f"publish: kept={kept} blocked={len(blocked)} out_of={len(files)}\n")
+              gh.write(f"publish: blocked_png={len(blocked_png)} declared_working={declared_working} "
+                       f"evidence_dumps={len(evidence)} missing_evidence={len(missing_evidence)} "
+                       f"half_pairs={len(half_pairs)} - a run may not count a state it does not let anyone open\n")
               for rel, why in blocked:
                   gh.write(f"publish: blocked {rel}: {why}\n")
           if kept == 0:
               print("::error::the guard allowed nothing, so there is nothing to publish")
               sys.exit(1)
+          dump_in = [p.relative_to(root).as_posix() for p in files if p.suffix.lower() == ".xml"]
+          dump_blocked = [rel for rel, why in blocked if rel.lower().endswith(".xml")]
+          working_names = set()
+          wm = re.search(r"working file\(s\) \(([^)]*)\)", summary_text)
+          if wm:
+              working_names = {w.strip() for w in wm.group(1).split(",") if w.strip()}
+          dump_working = [r for r in dump_blocked if any(w in r for w in working_names)]
+          dump_evidence = [r for r in dump_blocked if r not in dump_working]
+          print(f"guard: dumps in={len(dump_in)} published={len(dump_in) - len(dump_blocked)} blocked={len(dump_blocked)} blocked_working={len(dump_working)} blocked_evidence={len(dump_evidence)}")
+          with open("/tmp/guard-report.txt", "a", encoding="utf-8") as gh:
+              gh.write(f"publish: dumps in={len(dump_in)} published={len(dump_in) - len(dump_blocked)} "
+                       f"blocked={len(dump_blocked)} blocked_working={len(dump_working)} "
+                       f"blocked_evidence={len(dump_evidence)} - the last number is evidence nobody can reach\n")
           left = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
           print("guard: publishing -> " + ", ".join(left))
           PY
