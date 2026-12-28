@@ -6,17 +6,20 @@ name: prune-frames
 # branch is never left half-pruned by a rate limit, and the diff says exactly what left. A dry run
 # prints the same list and changes nothing; deleting published evidence is the one thing here that
 # does not undo itself.
+# Weekly, because a one-off prune only bounds the branch until the next run folder arrives.
+# The rule is already approved - the newest 30 run folders plus any folder a live report names - so
+# the schedule applies it rather than asking again: KEEP is fixed below and is not an input, and a
+# scheduled fire always deletes (an empty inputs.dry_run is not "true"). Dispatch stays for the
+# on-demand case, where dry_run defaults to true so a person sees the list first.
 on:
+  schedule:
+    - cron: '0 3 * * 0'
   workflow_dispatch:
     inputs:
       dry_run:
         description: 'true = print the list and change nothing'
         required: true
         default: 'true'
-      keep:
-        description: 'how many of the newest run folders to keep'
-        required: false
-        default: '30'
       keep_folders:
         description: 'folders that must survive, space separated (a live report cites them)'
         required: false
@@ -34,7 +37,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run }}
-          KEEP: ${{ inputs.keep }}
+          KEEP: '30'
           KEEP_FOLDERS: ${{ inputs.keep_folders }}
         run: |
           set -euo pipefail
