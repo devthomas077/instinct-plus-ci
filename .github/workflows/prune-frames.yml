@@ -1,0 +1,116 @@
+name: prune-frames
+
+# The frames branch is public and gains a folder per run, so it grows by default and never shrinks.
+# This bounds it: the newest run folders stay, plus any folder named in the inputs because a live
+# report still points at it. It deletes in ONE commit - a new tree that omits the folders - so the
+# branch is never left half-pruned by a rate limit, and the diff says exactly what left. A dry run
+# prints the same list and changes nothing; deleting published evidence is the one thing here that
+# does not undo itself.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'true = print the list and change nothing'
+        required: true
+        default: 'true'
+      keep:
+        description: 'how many of the newest run folders to keep'
+        required: false
+        default: '30'
+      keep_folders:
+        description: 'folders that must survive, space separated (a live report cites them)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Decide, print, and unless this is a dry run commit the pruned tree
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          KEEP: ${{ inputs.keep }}
+          KEEP_FOLDERS: ${{ inputs.keep_folders }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+
+          api = "%s/repos/%s" % (os.environ["GITHUB_API_URL"], os.environ["GITHUB_REPOSITORY"])
+          tok = os.environ["GH_TOKEN"]
+          dry = os.environ.get("DRY_RUN", "true").lower() == "true"
+          keep = int(os.environ.get("KEEP", "30"))
+          extra = set((os.environ.get("KEEP_FOLDERS") or "").split())
+
+          def call(path, method="GET", body=None):
+              req = urllib.request.Request(api + path, method=method,
+                                           data=None if body is None else json.dumps(body).encode(),
+                                           headers={"Authorization": "Bearer " + tok,
+                                                    "Accept": "application/vnd.github+json"})
+              with urllib.request.urlopen(req) as r:
+                  return json.load(r)
+
+          head = call("/git/ref/heads/frames")["object"]["sha"]
+          tree_sha = call("/git/commits/" + head)["tree"]["sha"]
+          tree = call("/git/trees/%s?recursive=1" % tree_sha)
+
+          folders = {}
+          for x in tree["tree"]:
+              top = x["path"].split("/")[0]
+              if x["type"] != "blob":
+                  continue
+              f = folders.setdefault(top, {"bytes": 0, "files": 0})
+              f["bytes"] += x.get("size", 0)
+              f["files"] += 1
+
+          def run_id(name):
+              m = re.search(r"(\d{8,})", name)
+              return int(m.group(1)) if m else 0
+
+          ordered = sorted(folders.items(), key=lambda kv: (run_id(kv[0]), kv[0]), reverse=True)
+          survivors, dropped = [], []
+          for i, (name, info) in enumerate(ordered):
+              if i < keep:
+                  survivors.append((name, info, "in the newest %d by run id" % keep))
+              elif name in extra:
+                  survivors.append((name, info, "named in keep_folders"))
+              else:
+                  dropped.append((name, info))
+
+          print("prune: folders=%d blobs=%d bytes=%d" % (len(folders), sum(v["files"] for v in folders.values()),
+                                                         sum(v["bytes"] for v in folders.values())))
+          print("prune: keep=%d survivors=%d dropped=%d dry_run=%s" % (keep, len(survivors), len(dropped), dry))
+          print("")
+          print("WOULD DROP:")
+          for name, info in sorted(dropped, key=lambda kv: run_id(kv[0])):
+              print("  drop  %-28s run_id=%-14s files=%-5d bytes=%d" % (name, run_id(name), info["files"], info["bytes"]))
+          print("")
+          print("KEEPS:")
+          for name, info, why in sorted(survivors, key=lambda kv: -run_id(kv[0])):
+              print("  keep  %-28s run_id=%-14s files=%-5d bytes=%-10d %s" % (name, run_id(name), info["files"], info["bytes"], why))
+          print("")
+          print("prune: bytes_after=%d bytes_freed=%d" % (sum(v["bytes"] for _, v, _ in survivors),
+                                                          sum(v["bytes"] for _, v in dropped)))
+
+          with open("/tmp/prune-plan.json", "w") as fh:
+              json.dump({"dropped": [n for n, _ in dropped], "kept": [n for n, _, _ in survivors]}, fh)
+
+          if dry:
+              print("prune: DRY RUN - nothing was deleted. Run again with dry_run=false to commit this exact plan.")
+          else:
+              if not dropped:
+                  print("prune: nothing to drop")
+              else:
+                  entries = [{"path": n, "mode": "040000", "type": "tree", "sha": None} for n, _ in dropped]
+                  new = call("/git/trees", "POST", {"base_tree": tree_sha, "tree": entries})
+                  msg = "frames: prune %d folder(s), keep the newest %d run folders and any named one" % (len(dropped), keep)
+                  commit = call("/git/commits", "POST", {"message": msg, "tree": new["sha"], "parents": [head]})
+                  call("/git/refs/heads/frames", "PATCH", {"sha": commit["sha"]})
+                  print("prune: committed %s - %d folder(s) removed in one commit" % (commit["sha"][:10], len(dropped)))
+          PY
+          cat /tmp/prune-plan.json >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
