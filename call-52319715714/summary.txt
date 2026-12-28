@@ -1,0 +1,293 @@
+publish-headline: kept=65 blocked=163 out_of=228
+
+run_started=2026-12-28T14:56:07Z
+frame[open]: png=15548 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=14:57:36Z
+frame[drawer]: png=29849 dump=17833 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=14:57:50Z
+frame[settings]: png=38934 dump=15984 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=14:58:05Z
+frame[settings-bottom]: png=47165 dump=18709 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=14:58:12Z
+frame[prefs]: png=41256 dump=12815 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=14:58:26Z
+frame[theme]: png=28758 dump=11042 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=14:58:40Z
+ok[frames/ui-theme.xml]: theme is the appearance page shows 'الألوان الديناميكية'
+themes: 5 of 5 own names on the theme list
+frame[theme-after]: png=28693 dump=11043 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=14:59:35Z
+repeat_tree[theme-after]: the same tree as theme on purpose - this frame re-photographs a screen the run already has, or repaints one without changing its words, so it is not a noop
+themes: the appearance page repainted after choosing 'نيل' (before=5eb5386d after=28823161) - frames v1-theme.png and v1-theme-after.png
+themes: changed=204800 of 204800 (100.0%) - the pixels that differ between v1-theme.png and v1-theme-after.png
+ok[frames/ui-settings2.xml]: settings again shows 'وضع الألوان'
+ok[frames/ui-settings-dark.xml]: the dark choice is on the settings page shows 'وضع الألوان'
+frame[settings-dark]: png=48528 dump=18708 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:00:02Z
+theme-live: settings page light mean_luma=232.2 dark mean_luma=53.8 delta=178.4 - the absolute number is reported, the check is the change (at least 100): a page that did not change colour shows a delta near 0, and a dark page that carries light surfaces still moves a long way
+frame[models]: png=39524 dump=28395 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:00:16Z
+ok[frames/ui-models.xml]: models is the providers screen shows 'المزوّدون'
+frame[models-bottom]: png=45859 dump=30726 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:00:23Z
+frame[models-top]: png=39524 dump=28395 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:00:35Z
+frame[provider]: png=33183 dump=21841 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:00:49Z
+frame[models-tab]: png=24616 dump=13460 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:01:05Z
+frame[advanced-tab]: png=16896 dump=11443 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:01:23Z
+frame[models-tab2]: png=24616 dump=13460 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:01:41Z
+frame[models-add]: png=29147 dump=18997 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:01:58Z
+probe[models-add]: the tap was taken and the screen changed, so there is no failure to judge
+frame_not_in_flow[models-add-refresh]: the models screen in this build carries no refresh control, so this flow cannot photograph that frame - it is not a missing screen and it is not counted as one
+frame[dark]: png=15915 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:02:18Z
+dark: mean_luma=20.4 (0 is black, 255 is white) - the frame is judged by its pixels, not by the name it was given
+reached[chat-drawer]: yes - proved by 'سجل المحادثات'
+reach[chat-drawer]: it is already on the screen in front, so no tap is taken - 'سجل المحادثات' proves it
+reached[chat-drawer]: yes - proved by 'سجل المحادثات' (no tap was needed)
+reached[assistant-settings]: yes - proved by 'البحث عن المساعدين'
+order: the four drawer destinations run forward: favorite:المفضلة:لا توجد مفضلات بعد|stats:الإحصائيات:الخريطة الحرارية للدردشة|chat-search:البحث في الرسائل:جميع المساعدين|sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء
+reached[favorite]: yes - proved by 'لا توجد مفضلات بعد'
+reached[stats]: yes - proved by 'الخريطة الحرارية للدردشة'
+reached[chat-search]: yes - proved by 'جميع المساعدين'
+reached[sort-order]: yes - proved by 'حسب تاريخ الإنشاء'
+skills: 6 of 6 own names, 6 of 6 own descriptions (first 30 chars of the frontmatter line)
+skills_titles: 0 of 6 body titles found on the page. The page carries the name and the description, not the file's own heading, so a zero here is the page's design and not a missing title. Counted so the absence is recorded, not measured as a failure.
+reach: learn mode NOT REACHED=0 of 4 destinations (assistant-settings is proved by its own marker)
+attempted=6 of 6 destinations, unattempted=0:
+tap_refused=0 tap_missing=0 point_reuse=0 not_attempted=0 approx=0
+frame[chat-chip]: png=20141 dump=11780 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:06:47Z
+ok[frames/ui-reply-typed.xml]: reply typed shows 'MODE1'
+frame[reply]: png=28302 dump=27190 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:07:17Z
+ok[frames/ui-reply.xml]: reply bubble is on the screen shows 'أهلًا'
+ok[frames/ui-reply-error-typed.xml]: reply-error typed shows 'MODE2'
+frame[reply-error]: png=40528 dump=38910 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:07:44Z
+ok[frames/ui-reply-error.xml]: reply-error shows the cut-off line shows 'الرد اتقطع'
+ok[frames/ui-reply-tool-typed.xml]: reply-tool typed shows 'MODE3'
+frame[reply-tool]: png=40820 dump=44364 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:08:10Z
+finish_note[reply]: count=0 last=none finish_reason=
+finish_note[reply-error]: count=1 last=الرد اتقطع [error] finish_reason=
+finish_note[reply-tool]: count=1 last=الرد اتقطع [error] finish_reason=
+ok[frames/ui-reply-tool.xml]: reply-tool bubble is on the screen shows 'أهلًا'
+ok[frames/ui-reply-slow-typed.xml]: reply-slow typed shows 'MODE5'
+moment_moved[reply-wait]: the screen changed between the picture and the dump, which is what this frame is a picture of - it is not counted as a mismatch
+frame[reply-wait]: png=39281 dump=37570 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:08:34Z
+timing[slow]: 16978 ms
+frame[reply-slow]: png=39281 dump=44698 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:08:43Z
+anr[reply-slow]: no block for me.rerere.rikkahub in the trace (3048 lines)
+anr[reply-slow]: unverified - the trace carries no Subject:/Reason: block for me.rerere.rikkahub, so the stack is not known; only the frozen screen is a finding
+freeze[reply-slow]: the same picture as reply-wait by design - the audit lists this frame in distinct_excluded, so the changed/unchanged verdict does not apply to it
+freeze[reply-slow]: png_md5=b8f723fc dump_md5=656f8859 dump_md5_before=0a5579c3
+freeze[reply-slow]: the last 20 logcat lines at this moment:
+  logcat: 12-28 15:08:42.503 6348 12371 I NetworkScheduler.Stats: Task <elided 72> started execution. cause:9 <elided 27> 802 [CONTEXT service_id=218 ]
+  logcat: 12-28 15:08:42.510 14693 14693 W <elided 28> Fetch time: 31ms
+  logcat: 12-28 15:08:42.511 6348 13152 I NetworkScheduler.Stats: Task <elided 72> finished executing. cause:9 result: 1 elapsed_millis: 13 uptime_millis: 13 <elided 27> 802 [CONTEXT service_id=218 ]
+  logcat: 12-28 15:08:42.512 14693 14693 D AndroidRuntime: Shutting down VM
+  logcat: 12-28 15:08:42.513 1595 2626 I AiAiEcho: Settings cha with uri: <elided 47>
+  logcat: 12-28 15:08:42.516 1595 1934 I AiAiEcho: Predicting[0]:
+  logcat: 12-28 15:08:42.517 1595 1934 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
+  logcat: 12-28 15:08:42.517 1595 1934 I AiAiEcho: Predicting[0]:
+  logcat: 12-28 15:08:42.517 1742 2189 I A : NGA disabled due to not being eligible.
+  logcat: 12-28 15:08:42.518 1595 1934 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
+  logcat: 12-28 15:08:42.519 1595 1934 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+  logcat: 12-28 15:08:42.519 481 481 D BatterySaverPolicy: accessibility changed to false, updating policy.
+  logcat: 12-28 15:08:42.522 1595 1934 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+  logcat: 12-28 15:08:42.522 1595 1934 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+  logcat: 12-28 15:08:42.522 1595 1934 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+  logcat: 12-28 15:08:43.380 1481 1748 I <elided 25> <elided 51> shutdownVoiceInternal()
+  logcat: 12-28 15:08:43.395 1598 2156 I MediaProvider: Deleted 0 0 0 0 0 0 1 items on external_primary due to com.android.shell
+  logcat: 12-28 15:08:43.420 6348 12371 I NetworkScheduler.Stats: Task <elided 72> started execution. cause:9 <elided 27> 803 [CONTEXT service_id=218 ]
+  logcat: 12-28 15:08:43.424 6348 13152 I NetworkScheduler.Stats: Task <elided 72> finished executing. cause:9 result: 1 elapsed_millis: 11 uptime_millis: 11 <elided 27> 803 [CONTEXT service_id=218 ]
+  logcat: 12-28 15:08:46.846 0 0 I logd : logdr: UID=2000 GID=2000 PID=14727 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+ok[frames/ui-reply-hang-typed.xml]: reply-hang typed shows 'MODE4'
+expected note: الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+frame[reply-retry]: png=38091 dump=42539 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:09:23Z
+hang note seen: الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+timing[hang]: 26679 ms
+frame[reply-hang-late]: png=37679 dump=42539 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:11:28Z
+repeat_tree[reply-hang-late]: the same tree as reply-retry on purpose - this frame re-photographs a screen the run already has, or repaints one without changing its words, so it is not a noop
+hang late: the note is still on the screen after two minutes
+frame[reply-hang]: png=37679 dump=42539 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:11:35Z
+stable: [reply-hang] says the same thing as the frame before it
+finish_note[reply-hang]: count=0 last=none finish_reason=
+state[normal]: finish note=no (on screen=0, on this reply=0)
+state[error]: finish note=yes (on screen=1, on this reply=1)
+state[tool]: finish note=no (on screen=1, on this reply=0)
+note::tool: 1 note(s) on screen belong to an earlier message, not this frame
+reply-notes-check: exit=0 (0 = the rule holds on all three frames)
+repeat_same[models-tab2]: the same screen as models-tab on purpose - this frame re-photographs a screen the run already has, so it is counted once, not as a noop
+repeat_same[models-top]: the same screen as models on purpose - this frame re-photographs a screen the run already has, so it is counted once, not as a noop
+repeat_same[reply-hang-late]: the same screen as reply-hang on purpose - this frame re-photographs a screen the run already has, so it is counted once, not as a noop
+repeat_same[reply-retry]: the same screen as reply-hang on purpose - this frame re-photographs a screen the run already has, so it is counted once, not as a noop
+FATAL EXCEPTION=0
+duplicate_png: frames/v1-reply-hang-late.png = frames/v1-reply-hang.png frames/v1-reply-slow.png = frames/v1-reply-wait.png frames/v1-models-top.png = frames/v1-models.png frames/v1-models-tab.png = frames/v1-models-tab2.png 
+frames_visible_to_parser=28 frames_total=33 frames_in_expected=28 frames_not_in_expected=5 distinct_dumps=45 noop=0 frames_distinct=29 captured_verified=33 captured_verified_distinct=29 captured_unverified=0
+dumps_with_content=187 dumps_zero=0
+missing_frames=none
+rejected=package_mismatch:0,zero_byte:0,png_header:0,dump_empty:0,dump_missing:0,noop:0,frame_dump_mismatch:0
+frames_kept_from_marker=7 frames_taken_this_attempt=26 captured_unasserted=0 states_expect_skipped=2 states_pixel_proved=2
+states_no_verdict: unasserted=0 names=[] skipped=2 pixel_proved=2 names=[theme-after dark]
+unclassified=0:
+ok=12 frames carry an explicit ok check
+app_defects=0 audit_defects=0 states_not_reached=0
+finish_reason: the app printed none in this logcat for 4 reply state(s), so a cut-off note cannot be attributed to tool_calls or to a relay that sent none - the field is what the app or the relay has to print, and until it does, this line is the whole finding about it
+verified_states=30 of 32 frames: 22 by their own expected word, 2 by their pixels, 6 by a reach marker or an ok line that names the frame. States counted: 23, of which 1 have a dump and no picture of their own (settings2 and the typed dumps), so they are not frames and are not in this fraction. The palette frames are theme-after dark: their proof is the pixel line, not a word. Not coverage: 2 skipped with a reason, 0 unasserted, 0 noop, 0 picture and dump apart.
+unchecked_frames=0 names=[none] - pictures with no check behind them of any kind: no word, no reach marker, no ok line. Not counted here: 1 working file(s) (before-drawer-open), photographed for the next tap to read and not published, because they prove nothing.
+legend: frames_total=33 (png files kept) · frames_taken_this_attempt=26 (photographed now) · frames_kept_from_marker=7 (already on disk when their marker appeared) · distinct_png=29 (different pictures)
+frames_total=33 distinct_png=29 distinct_dumps=45 errors=0
+distinct_excluded: models-top models-tab2 reply-hang-late reply-slow - the same picture as the frame each one repeats, so they are counted once in the distinct total
+unattributed_baseline: window=5 runs_with_artifacts=4 entries=0 known=0 new=0 missed=0 source=window-empty (/tmp/unattributed-known.tsv is computed from the last five completed runs; ci/unattributed-baseline.tsv is the fallback and is relayed by hand)
+unattributed_baseline: window incomplete, 4 of 5 runs read - a signature is only known if an earlier run carried it, so a 'new' here can be a missing folder or the first runs after rollout and not a regression
+colour: errors=0 app=0 audit=0 unattributed=0 total=0 app_defects=0 audit_defects=0
+publish: kept=65 blocked=163 out_of=228
+publish: blocked activity.txt: not a screen on the allowed list
+publish: blocked device.txt: not a screen on the allowed list
+publish: blocked package.txt: not a screen on the allowed list
+publish: blocked ui-after-1.xml: not a screen on the allowed list
+publish: blocked ui-after-10.xml: not a screen on the allowed list
+publish: blocked ui-after-11.xml: not a screen on the allowed list
+publish: blocked ui-after-12.xml: not a screen on the allowed list
+publish: blocked ui-after-13.xml: not a screen on the allowed list
+publish: blocked ui-after-14.xml: not a screen on the allowed list
+publish: blocked ui-after-15.xml: not a screen on the allowed list
+publish: blocked ui-after-16.xml: not a screen on the allowed list
+publish: blocked ui-after-17.xml: not a screen on the allowed list
+publish: blocked ui-after-18.xml: not a screen on the allowed list
+publish: blocked ui-after-19.xml: not a screen on the allowed list
+publish: blocked ui-after-2.xml: not a screen on the allowed list
+publish: blocked ui-after-20.xml: not a screen on the allowed list
+publish: blocked ui-after-21.xml: not a screen on the allowed list
+publish: blocked ui-after-22.xml: not a screen on the allowed list
+publish: blocked ui-after-23.xml: not a screen on the allowed list
+publish: blocked ui-after-24.xml: not a screen on the allowed list
+publish: blocked ui-after-25.xml: not a screen on the allowed list
+publish: blocked ui-after-26.xml: not a screen on the allowed list
+publish: blocked ui-after-27.xml: not a screen on the allowed list
+publish: blocked ui-after-28.xml: not a screen on the allowed list
+publish: blocked ui-after-29.xml: not a screen on the allowed list
+publish: blocked ui-after-3.xml: not a screen on the allowed list
+publish: blocked ui-after-30.xml: not a screen on the allowed list
+publish: blocked ui-after-31.xml: not a screen on the allowed list
+publish: blocked ui-after-32.xml: not a screen on the allowed list
+publish: blocked ui-after-33.xml: not a screen on the allowed list
+publish: blocked ui-after-34.xml: not a screen on the allowed list
+publish: blocked ui-after-35.xml: not a screen on the allowed list
+publish: blocked ui-after-36.xml: not a screen on the allowed list
+publish: blocked ui-after-37.xml: not a screen on the allowed list
+publish: blocked ui-after-38.xml: not a screen on the allowed list
+publish: blocked ui-after-39.xml: not a screen on the allowed list
+publish: blocked ui-after-4.xml: not a screen on the allowed list
+publish: blocked ui-after-40.xml: not a screen on the allowed list
+publish: blocked ui-after-41.xml: not a screen on the allowed list
+publish: blocked ui-after-5.xml: not a screen on the allowed list
+publish: blocked ui-after-6.xml: not a screen on the allowed list
+publish: blocked ui-after-7.xml: not a screen on the allowed list
+publish: blocked ui-after-8.xml: not a screen on the allowed list
+publish: blocked ui-after-9.xml: not a screen on the allowed list
+publish: blocked ui-after-assistant-settings.xml: not a screen on the allowed list
+publish: blocked ui-after-chat-search.xml: not a screen on the allowed list
+publish: blocked ui-after-favorite.xml: not a screen on the allowed list
+publish: blocked ui-after-sort-order.xml: not a screen on the allowed list
+publish: blocked ui-after-stats.xml: not a screen on the allowed list
+publish: blocked ui-after-visits.xml: not a screen on the allowed list
+publish: blocked ui-before-1.xml: not a screen on the allowed list
+publish: blocked ui-before-10.xml: not a screen on the allowed list
+publish: blocked ui-before-11.xml: not a screen on the allowed list
+publish: blocked ui-before-12.xml: not a screen on the allowed list
+publish: blocked ui-before-13.xml: not a screen on the allowed list
+publish: blocked ui-before-14.xml: not a screen on the allowed list
+publish: blocked ui-before-15.xml: not a screen on the allowed list
+publish: blocked ui-before-16.xml: not a screen on the allowed list
+publish: blocked ui-before-17.xml: not a screen on the allowed list
+publish: blocked ui-before-18.xml: not a screen on the allowed list
+publish: blocked ui-before-19.xml: not a screen on the allowed list
+publish: blocked ui-before-2.xml: not a screen on the allowed list
+publish: blocked ui-before-20.xml: not a screen on the allowed list
+publish: blocked ui-before-21.xml: not a screen on the allowed list
+publish: blocked ui-before-22.xml: not a screen on the allowed list
+publish: blocked ui-before-23.xml: not a screen on the allowed list
+publish: blocked ui-before-24.xml: not a screen on the allowed list
+publish: blocked ui-before-25.xml: not a screen on the allowed list
+publish: blocked ui-before-26.xml: not a screen on the allowed list
+publish: blocked ui-before-27.xml: not a screen on the allowed list
+publish: blocked ui-before-28.xml: not a screen on the allowed list
+publish: blocked ui-before-29.xml: not a screen on the allowed list
+publish: blocked ui-before-3.xml: not a screen on the allowed list
+publish: blocked ui-before-30.xml: not a screen on the allowed list
+publish: blocked ui-before-31.xml: not a screen on the allowed list
+publish: blocked ui-before-33.xml: not a screen on the allowed list
+publish: blocked ui-before-35.xml: not a screen on the allowed list
+publish: blocked ui-before-37.xml: not a screen on the allowed list
+publish: blocked ui-before-39.xml: not a screen on the allowed list
+publish: blocked ui-before-4.xml: not a screen on the allowed list
+publish: blocked ui-before-41.xml: not a screen on the allowed list
+publish: blocked ui-before-5.xml: not a screen on the allowed list
+publish: blocked ui-before-6.xml: not a screen on the allowed list
+publish: blocked ui-before-7.xml: not a screen on the allowed list
+publish: blocked ui-before-8.xml: not a screen on the allowed list
+publish: blocked ui-before-9.xml: not a screen on the allowed list
+publish: blocked ui-before-drawer-open.xml: not a screen on the allowed list
+publish: blocked ui-before-drawer.xml: not a screen on the allowed list
+publish: blocked ui-chat-search.xml: not a screen on the allowed list
+publish: blocked ui-check-advanced-tab.xml: not a screen on the allowed list
+publish: blocked ui-check-assistant-settings.xml: not a screen on the allowed list
+publish: blocked ui-check-before-drawer-open.xml: not a screen on the allowed list
+publish: blocked ui-check-chat-chip.xml: not a screen on the allowed list
+publish: blocked ui-check-chat-drawer.xml: not a screen on the allowed list
+publish: blocked ui-check-chat-search.xml: not a screen on the allowed list
+publish: blocked ui-check-dark.xml: not a screen on the allowed list
+publish: blocked ui-check-drawer.xml: not a screen on the allowed list
+publish: blocked ui-check-favorite.xml: not a screen on the allowed list
+publish: blocked ui-check-models-add.xml: not a screen on the allowed list
+publish: blocked ui-check-models-bottom.xml: not a screen on the allowed list
+publish: blocked ui-check-models-tab.xml: not a screen on the allowed list
+publish: blocked ui-check-models-tab2.xml: not a screen on the allowed list
+publish: blocked ui-check-models-top.xml: not a screen on the allowed list
+publish: blocked ui-check-models.xml: not a screen on the allowed list
+publish: blocked ui-check-open.xml: not a screen on the allowed list
+publish: blocked ui-check-prefs.xml: not a screen on the allowed list
+publish: blocked ui-check-provider.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-error.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-hang-late.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-hang.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-retry.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-slow.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-tool.xml: not a screen on the allowed list
+publish: blocked ui-check-reply-wait.xml: not a screen on the allowed list
+publish: blocked ui-check-reply.xml: not a screen on the allowed list
+publish: blocked ui-check-settings-bottom.xml: not a screen on the allowed list
+publish: blocked ui-check-settings-dark.xml: not a screen on the allowed list
+publish: blocked ui-check-settings.xml: not a screen on the allowed list
+publish: blocked ui-check-sort-order.xml: not a screen on the allowed list
+publish: blocked ui-check-stats.xml: not a screen on the allowed list
+publish: blocked ui-check-theme-after.xml: not a screen on the allowed list
+publish: blocked ui-check-theme.xml: not a screen on the allowed list
+publish: blocked ui-extensions.xml: not a screen on the allowed list
+publish: blocked ui-favorite.xml: not a screen on the allowed list
+publish: blocked ui-hang-before.xml: not a screen on the allowed list
+publish: blocked ui-home.xml: not a screen on the allowed list
+publish: blocked ui-instrument.xml: not a screen on the allowed list
+publish: blocked ui-probe-hang.xml: not a screen on the allowed list
+publish: blocked ui-probe-slow.xml: not a screen on the allowed list
+publish: blocked ui-probe.xml: not a screen on the allowed list
+publish: blocked ui-reach-chat-drawer.xml: not a screen on the allowed list
+publish: blocked ui-reply-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-error-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-error-typed.xml: not a screen on the allowed list
+publish: blocked ui-reply-hang-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-hang-typed.xml: not a screen on the allowed list
+publish: blocked ui-reply-slow-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-slow-typed.xml: not a screen on the allowed list
+publish: blocked ui-reply-tool-before-typing.xml: not a screen on the allowed list
+publish: blocked ui-reply-tool-typed.xml: not a screen on the allowed list
+publish: blocked ui-reply-typed.xml: not a screen on the allowed list
+publish: blocked ui-settings2.xml: not a screen on the allowed list
+publish: blocked ui-settle.xml: not a screen on the allowed list
+publish: blocked ui-skills-page-2.xml: not a screen on the allowed list
+publish: blocked ui-skills-page-3.xml: not a screen on the allowed list
+publish: blocked ui-skills-page-4.xml: not a screen on the allowed list
+publish: blocked ui-skills-page.xml: not a screen on the allowed list
+publish: blocked ui-skills-settings-bottom.xml: not a screen on the allowed list
+publish: blocked ui-sort-order.xml: not a screen on the allowed list
+publish: blocked ui-startup.xml: not a screen on the allowed list
+publish: blocked ui-stats.xml: not a screen on the allowed list
+publish: blocked ui-theme-after-dyn.xml: not a screen on the allowed list
+publish: blocked ui-theme-back.xml: not a screen on the allowed list
+publish: blocked ui-theme-list.xml: not a screen on the allowed list
+publish: blocked ui-wait-assistant-settings.xml: not a screen on the allowed list
+publish: blocked ui-wait-before-drawer-open.xml: not a screen on the allowed list
+publish: blocked ui-wait-chat-drawer.xml: not a screen on the allowed list
+publish: blocked ui-wait-chat-search.xml: not a screen on the allowed list
+publish: blocked ui-wait-favorite.xml: not a screen on the allowed list
+publish: blocked ui-wait-sort-order.xml: not a screen on the allowed list
+publish: blocked ui-wait-stats.xml: not a screen on the allowed list
+publish: blocked v1-before-drawer-open.png: not a screen on the allowed list
+publish: blocked v1-sort-order.png: not a screen on the allowed list
