@@ -33,6 +33,26 @@ So anything over roughly 180 KB goes in by upload, not by the editor, and its co
 a default one. The bytes are still checkable: read the blob at `raw/<sha>/<path>`, not `raw/main/`,
 and compare it with the local copy.
 
+## Three ways a stale copy said it was current
+
+All three happened on 28 December 2026, and all three are the same defect at different altitudes:
+something presented old state as current state, and nothing that read it could tell.
+
+| what was read | what it claimed | what it was |
+|---|---|---|
+| `raw/main/ci/emu-audit5.sh` | the file on main | a cached copy from before the last commit - it served a stale version twice |
+| a memo of a failed read | the current state of a file | the state at the moment of the failure, kept and reused |
+| a local copy of `ci/emu-audit5.sh` (190 KB) | the file in the repo | a copy taken before commit `2e69a592`, so the commit built on it silently reverted that commit's one line |
+
+The third is the expensive one: the file was correct, the change was correct, the commit message was
+correct, and a line approved three hours earlier was gone. Run #164 shows the loss in its own summary
+- `finish_note[reply-error]: count=1 ... finish_reason=` with no `evidence_dump=`, while #163 has the
+same line carrying one.
+
+The habit that covers all three: **read the thing you are about to build on from the place that owns
+it, at the moment you build on it.** `raw/<sha>/`, the API for the run you are judging, the repo for
+the file you are about to edit. A copy is a claim about the current file that nothing checks.
+
 ## check-workflows.py
 
     python3 ci/check-workflows.py [workflow.yml ...]
