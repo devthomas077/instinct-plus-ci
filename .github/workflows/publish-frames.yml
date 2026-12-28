@@ -126,6 +126,12 @@ jobs:
               # real conversation, a name or a token: the gate is bypassed and the provider answers
               # from inside the app.
               "v1-settings-bottom", "v1-prefs", "v1-models-bottom",
+              # The settings page right after "داكن" was chosen, and its dump. Run 52256016163 restarted
+              # light on attempt 1 and dark on attempt 2 after the same tap, and the frame between the
+              # tap and the restart is the one that says whether the app applied the choice or the tap
+              # never landed. The page carries the settings words the dump already carries - no message,
+              # no name, no token - and the guard that blocked it blocked the one frame that decides it.
+              "v1-settings-dark", "ui-settings-dark",
               # The provider catalogue: the top of the list, and one provider's own page. Added when
               # the audit reached them and their text was read first - provider names, an endpoint
               # and a model count, with the gate bypassed so no conversation is on either screen.
