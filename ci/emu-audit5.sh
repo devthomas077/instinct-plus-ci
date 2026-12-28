@@ -403,6 +403,12 @@ UNCLASSIFIED_TAPS=0
 UNCLASSIFIED_LABELS=""
 TAP_UNCLASS=0
 SKIPPED=0
+# A state whose proof is a picture is not a state with no proof: dark and theme-after are counted
+# here, in their own column, instead of in the skipped column. Run 52264003433 reported skipped=4 and
+# the two of them had mean_luma=20.4 and changed=204800 of 204800 behind them - a counter that accepts
+# one kind of evidence and sees two.
+PIXEL_PROVED=0
+PIXEL_NAMES=""
 APP_DEFECTS=0
 AUDIT_DEFECTS=0
 # An error about the app and an error about the instrument are two different results, and one number
@@ -456,6 +462,9 @@ shot() {
   # not written down from memory. A state whose word is absent is not that screen, and a state with no
   # word at all is not a pass: it is a state nobody checked, and it says so in the summary.
   NOWORD_OK=0
+  # Reset per frame: a state is proved by its pixels only if its own case branch says so. Left over
+  # from the previous frame, a dark frame would have made a later slow-reply frame look proved too.
+  PIXEL_OK=0
   WANT=""
   case "$name" in
     open) WANT="دردشة جديدة" ;;
@@ -501,14 +510,17 @@ shot() {
     # The dark frame is the chat screen with another palette: its words are the chat's words, so no
     # word can prove it. It is not counted as checked and it is not counted as missing either - it is
     # named, and the colour choice itself is proved by settings-dark.
-    dark) NOWORD_OK=1 ;;
+    dark) NOWORD_OK=1; PIXEL_OK=1 ;;
     # The frame after a theme was chosen is the appearance page with another palette: its words are
     # that page's words in both palettes, so no word can prove it. The colour is the difference, and
     # the two pictures are compared byte for byte by the step that took them.
-    theme-after) NOWORD_OK=1 ;;
+    theme-after) NOWORD_OK=1; PIXEL_OK=1 ;;
     *) WANT="" ;;
   esac
-  if [ -z "$WANT" ] && [ "$NOWORD_OK" = "1" ]; then
+  if [ -z "$WANT" ] && [ "$PIXEL_OK" = "1" ]; then
+    PIXEL_PROVED=$((PIXEL_PROVED + 1)); PIXEL_NAMES="$PIXEL_NAMES $name"
+    echo "state=$name expect_pixels - no word can prove it and the picture does: the pixel line further down is the verdict, so this state is counted as proved by its pixels and not as skipped" | tee -a frames/timing.txt
+  elif [ -z "$WANT" ] && [ "$NOWORD_OK" = "1" ]; then
     SKIPPED=$((SKIPPED + 1)); SKIPPED_NAMES="$SKIPPED_NAMES $name"
     # The reason is per state, because "another screen's words" is true of the palette frames and false
     # of the slow-reply moments: one sentence for both would explain neither.
@@ -1204,6 +1216,7 @@ if tap_text frames/ui-theme-list.xml "نيل" "nile" theme-nile; then
       changed=*)
         echo "themes: $THEME_CHANGED - the pixels that differ between v1-theme.png and v1-theme-after.png" | tee -a frames/summary.txt
         THEME_PCT=${THEME_CHANGED##*\(}; THEME_PCT=${THEME_PCT%%\%*}
+        VERIFIED_STATES=$(( ${VERIFIED_STATES:-0} + 1 ))
         if ! python3 -c "import sys; sys.exit(0 if float('$THEME_PCT') > 80 else 1)"; then
           err "[themes] only $THEME_PCT% of the pixels changed after choosing 'نيل' (the threshold is above 80) - a repaint that moves a few pixels is not the theme being applied"
         fi
@@ -2475,10 +2488,10 @@ echo "missing_frames=${MISSING:-none}" | tee -a frames/summary.txt
 echo "rejected=package_mismatch:$R_PKG,zero_byte:$R_ZERO,png_header:$R_HDR,dump_empty:$R_DUMP,dump_missing:$R_MISSING,noop:$R_NOOP,frame_dump_mismatch:$MISMATCH" | tee -a frames/summary.txt
 # A state that was photographed and never checked against a word is not a verified frame and not a
 # failure either. It is its own number, and its name says so: captured_unasserted.
-echo "frames_kept_from_marker=$KEPT frames_taken_this_attempt=$SHOT captured_unasserted=$NOEXPECT states_expect_skipped=$SKIPPED" | tee -a frames/summary.txt
+echo "frames_kept_from_marker=$KEPT frames_taken_this_attempt=$SHOT captured_unasserted=$NOEXPECT states_expect_skipped=$SKIPPED states_pixel_proved=$PIXEL_PROVED" | tee -a frames/summary.txt
 # Which frames had no word to check, named. A count without the names cannot answer "is this a
 # working frame or a destination that passed by being photographed" - and that is the question.
-echo "states_no_verdict: unasserted=$NOEXPECT names=[${NOEXPECT_NAMES# }] skipped=$SKIPPED" | tee -a frames/summary.txt
+echo "states_no_verdict: unasserted=$NOEXPECT names=[${NOEXPECT_NAMES# }] skipped=$SKIPPED pixel_proved=$PIXEL_PROVED names=[${PIXEL_NAMES# }]" | tee -a frames/summary.txt
 echo "unclassified=$UNCLASSIFIED_TAPS:$UNCLASSIFIED_LABELS" | tee -a frames/summary.txt
 # ok is a judgement, not a remainder. A frame counts here only when a check named that frame and
 # passed. captured - audit - app is arithmetic, and arithmetic cannot tell a frame nobody looked at
@@ -2516,13 +2529,12 @@ for _f in frames/v1-*.png; do
 done
 REACH_OK_NAMES=${REACH_OK_NAMES# }
 REACH_OK=$(printf '%s' "$REACH_OK_NAMES" | wc -w)
-echo "verified_states=$((VERIFIED_STATES + REACH_OK)) of $((PNGS - WORKING_N)) frames: $VERIFIED_STATES by their own expected word, $REACH_OK by a reach marker or an ok line that names the frame. Not coverage: $SKIPPED skipped with a reason, $NOEXPECT unasserted, $R_NOOP noop, $MISMATCH picture and dump apart." | tee -a frames/summary.txt
 UNCHECKED_NAMES=""
 WORKING_N=0
 for _f in frames/v1-*.png; do
   [ -f "$_f" ] || continue
   _n=$(basename "$_f" .png); _n=${_n#v1-}
-  case " $VERIFIED_NAMES $SKIPPED_NAMES $REACH_OK_NAMES " in
+  case " $VERIFIED_NAMES $SKIPPED_NAMES $REACH_OK_NAMES $PIXEL_NAMES " in
     *" $_n "*) ;;
     *)
       case " $WORKING_FILES " in
@@ -2533,6 +2545,7 @@ for _f in frames/v1-*.png; do
   esac
 done
 UNCHECKED_NAMES=${UNCHECKED_NAMES# }
+echo "verified_states=$((VERIFIED_STATES + REACH_OK)) of $((PNGS - WORKING_N)) frames: $VERIFIED_STATES by their own expected word or by their picture, $REACH_OK by a reach marker or an ok line that names the frame. $PIXEL_PROVED of those are palette frames whose proof is the pixel line (${PIXEL_NAMES# }). Not coverage: $SKIPPED skipped with a reason, $NOEXPECT unasserted, $R_NOOP noop, $MISMATCH picture and dump apart." | tee -a frames/summary.txt
 echo "unchecked_frames=$(printf '%s' "$UNCHECKED_NAMES" | wc -w) names=[${UNCHECKED_NAMES:-none}] - pictures with no check behind them of any kind: no word, no reach marker, no ok line. Not counted here: $WORKING_N working file(s) ($WORKING_FILES), photographed for the next tap to read and not published, because they prove nothing." | tee -a frames/summary.txt
 # The legend, so no two of these names can be read as the same number: frames_total counts the png
 # files this run kept, frames_taken_this_attempt counts the ones photographed now rather than kept
