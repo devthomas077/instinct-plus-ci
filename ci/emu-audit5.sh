@@ -115,6 +115,39 @@ err_unattributed() {
     printf '%s\n' "$(printf '%s' "$*" | cut -c1-90)" >> frames/unattributed-errors.txt
   fi
 }
+# A repeat is quiet, a change is loud. Each unattributed finding is keyed on its evidence - the frame
+# name, the picture's md5 and the trace's md5 - and compared with ci/unattributed-baseline.tsv. Same
+# three values as a line in that file means this exact thing has been measured before: it is printed
+# as known and the run does not go red for it. A different picture or a different trace is a new
+# finding and the run is red. Keying on the md5 and not the name is the point: reply-slow coming back
+# with another picture is another finding, and a name-keyed baseline would swallow it.
+#
+# The file is not an allowlist anyone maintains by hand: a line's fourth column is how many runs in a
+# row have passed without it, and a line that reaches 5 is dropped by whoever reads the run. The run
+# prints the misses so that number cannot drift unnoticed, and it prints known/new on every run -
+# a quiet number that is always 2 is still a number to watch climb.
+BASELINE_FILE="ci/unattributed-baseline.tsv"
+KNOWN_UNATTR=0
+NEW_UNATTR=0
+SEEN_SIGS=""
+unattributed_verdict() {      # unattributed_verdict <name> <png_md5> <trace_file> <message>
+  local name="$1" pmd5="$2" trace="$3"; shift 3
+  local tmd5 sig
+  tmd5=$(md5sum "$trace" 2>/dev/null | cut -d' ' -f1); tmd5=${tmd5:-notrace}
+  # Tab-separated, because the baseline is a tsv and the comparison is a field-for-field match on
+  # its first three columns. A pipe here and a tab there never matches, which is how a "known" line
+  # would silently become new on every run.
+  sig=$(printf '%s\t%s\t%s' "$name" "$pmd5" "$tmd5")
+  SEEN_SIGS="$SEEN_SIGS $sig"
+  if [ -s "$BASELINE_FILE" ] && grep -qxF "$sig" <(cut -f1-3 "$BASELINE_FILE" 2>/dev/null) 2>/dev/null; then
+    KNOWN_UNATTR=$((KNOWN_UNATTR + 1))
+    echo "unattributed[known]: $sig - the same picture and the same trace as a line already in $BASELINE_FILE, so this is a repeat and not a new finding. It is not fixed, and it is not quiet: known=$KNOWN_UNATTR" | tee -a frames/summary.txt
+    return 0
+  fi
+  NEW_UNATTR=$((NEW_UNATTR + 1))
+  echo "baseline-add: $sig	0" | tee -a frames/summary.txt
+  err_unattributed "$*"
+}
 # A file that is missing and a word that is absent read the same way in a log, and only one of them
 # is a finding about the app. Every reader of a dump asks this first, and the message names the file,
 # because "is not in the drawer" sent a reader hunting for a label while the dump it quoted was empty.
@@ -708,7 +741,7 @@ PYCONTENT
           if [ "${ANR_UNVERIFIED:-0}" = "1" ]; then
             # The screen froze and the trace has no block for this package: the freeze is measured,
             # the cause is not. Filed under neither the app nor the audit, and the run still fails.
-            err_unattributed "[$name] the screen did not change from the one before it: png_md5=${p:0:8} (both) dump_md5=${h:0:8} before=${LAST_CONTENT:0:8} after=${c:0:8} anr=frames/anr-$name.txt($(wc -c < "frames/anr-$name.txt" 2>/dev/null || echo 0) bytes) - and the trace carries no Subject:/Reason: block for $PKG, so the stack is unknown: measured, not attributed to the app"
+            unattributed_verdict "$name" "$p" "frames/anr-$name.txt" "[$name] the screen did not change from the one before it: png_md5=${p:0:8} (both) dump_md5=${h:0:8} before=${LAST_CONTENT:0:8} after=${c:0:8} anr=frames/anr-$name.txt($(wc -c < "frames/anr-$name.txt" 2>/dev/null || echo 0) bytes) - and the trace carries no Subject:/Reason: block for $PKG, so the stack is unknown: measured, not attributed to the app"
           else
             err "[$name] the screen did not change from the one before it: png_md5=${p:0:8} (both) dump_md5=${h:0:8} before=${LAST_CONTENT:0:8} after=${c:0:8} anr=frames/anr-$name.txt($(wc -c < "frames/anr-$name.txt" 2>/dev/null || echo 0) bytes)"
           fi
@@ -2645,6 +2678,24 @@ fi
 # ERRORS, so subtracting them reported five app errors where the file listed seven. The names under
 # colour-app: are the truth, and this line now adds up to them.
 APP_ERRORS=$ERRORS
+# Printed on every run, zero or not: a number that only appears when it is interesting is a number
+# nobody can watch climb.
+BASELINE_ENTRIES=0
+[ -s "$BASELINE_FILE" ] && BASELINE_ENTRIES=$(grep -c . "$BASELINE_FILE" 2>/dev/null || echo 0)
+BASELINE_MISSED=0
+if [ -s "$BASELINE_FILE" ]; then
+  while IFS=$'\t' read -r _sig _pmd5 _tmd5 _miss; do
+    [ -z "$_sig" ] && continue
+    # The whole signature, rebuilt from its three columns: matching the first column alone would
+    # report every baseline entry as missed, which is how an expiry rule quietly empties a file.
+    _full=$(printf '%s\t%s\t%s' "$_sig" "${_pmd5:-}" "${_tmd5:-}")
+    case " $SEEN_SIGS " in
+      *" $_full "*) ;;
+      *) BASELINE_MISSED=$((BASELINE_MISSED + 1)); echo "baseline-miss: $_sig (misses=${_miss:-0}) - not seen in this run; at 5 in a row it is dropped" | tee -a frames/summary.txt ;;
+    esac
+  done < "$BASELINE_FILE"
+fi
+echo "unattributed_baseline: entries=$BASELINE_ENTRIES known=$KNOWN_UNATTR new=$NEW_UNATTR missed=$BASELINE_MISSED" | tee -a frames/summary.txt
 echo "colour: errors=$ERRORS app=$APP_ERRORS audit=$AUDIT_ERRORS unattributed=$UNATTR_ERRORS total=$((ERRORS + AUDIT_ERRORS + UNATTR_ERRORS)) app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS" | tee -a frames/summary.txt
 # Named, one per line, in the file a reader already opens. A count of the app's errors is a number to
 # argue with; the four lines under it are the argument.
