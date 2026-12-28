@@ -194,6 +194,13 @@ jobs:
               "ui-settings-bottom", "ui-prefs", "ui-models-bottom",
               "ui-reply", "ui-reply-error", "ui-reply-tool", "ui-reply-hang",
               "ui-reply-wait", "ui-reply-slow", "ui-reply-retry", "ui-reply-hang-late",
+              # The typed frames the reply-state verdicts read (the finish_note[...] lines). The only
+              # text in them is the audit's own probe message "MODE2" typed into the throwaway
+              # conversation, same family as the "MODE1" chat frames below; read from the #162 texts
+              # lines before they were added. They are admitted by the check that names them through
+              # evidence_dump=, not by a person having looked - the rule this list now follows.
+              "ui-reply-typed", "ui-reply-error-typed", "ui-reply-tool-typed",
+              "ui-reply-hang-typed", "ui-reply-slow-typed",
               # The chat screen itself, the conversation drawer, the message-actions menu and the
               # settings page, as the audit reached them in run 51760939190. Read from their texts
               # lines before they were added: the chat holds one empty new conversation and the
