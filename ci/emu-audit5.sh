@@ -102,6 +102,19 @@ err() {
     printf '%s\n' "$(printf '%s' "$*" | cut -c1-90)" >> frames/app-errors.txt
   fi
 }
+# An error whose cause the evidence does not name belongs to neither column. Run 52275451867 measured
+# a 16.6 s frozen screen whose ANR trace carried no block for the package, and the colour line filed
+# it as app=1 - a relay degradation wearing the app's name, which sends the next reader into the
+# Kotlin after a bug that is not there. This counter is the third column, and it is not a softer
+# app: the run still fails, it just says what it knows.
+UNATTR_ERRORS=0
+err_unattributed() {
+  echo "::error::$*"; UNATTR_ERRORS=$((UNATTR_ERRORS + 1))
+  if [ -d frames ]; then
+    echo "error: $*" >> frames/summary.txt
+    printf '%s\n' "$(printf '%s' "$*" | cut -c1-90)" >> frames/unattributed-errors.txt
+  fi
+}
 # A file that is missing and a word that is absent read the same way in a log, and only one of them
 # is a finding about the app. Every reader of a dump asks this first, and the message names the file,
 # because "is not in the drawer" sent a reader hunting for a label while the dump it quoted was empty.
@@ -671,13 +684,21 @@ PYCONTENT
         # no block for us" is "not known", not "there is an ANR": the stack is unverified, and only
         # the freeze itself is a finding. An unknown that reads as a defect is the same fault as a
         # default that reads as a value.
+        ANR_UNVERIFIED=0
         if printf '%s' "$ANR_OUT" | grep -q "no block for"; then
+          ANR_UNVERIFIED=1
           echo "anr[$name]: unverified - the trace on this device carries no block for $PKG, so the stack is not known; only the frozen screen is a finding" | tee -a frames/summary.txt
         fi
       else
         echo "anr[$name]: no trace was written" >> frames/summary.txt
       fi
-      err "[$name] the screen did not change from the one before it: png_md5=${p:0:8} (both) dump_md5=${h:0:8} before=${LAST_CONTENT:0:8} after=${c:0:8} anr=frames/anr-$name.txt($(wc -c < "frames/anr-$name.txt" 2>/dev/null || echo 0) bytes)"
+      if [ "${ANR_UNVERIFIED:-0}" = "1" ]; then
+        # The screen froze and the trace has no block for this package: the freeze is measured, the
+        # cause is not. Filed under neither the app nor the audit, and the run still fails on it.
+        err_unattributed "[$name] the screen did not change from the one before it: png_md5=${p:0:8} (both) dump_md5=${h:0:8} before=${LAST_CONTENT:0:8} after=${c:0:8} anr=frames/anr-$name.txt($(wc -c < "frames/anr-$name.txt" 2>/dev/null || echo 0) bytes) - and the trace carries no block for $PKG, so the stack is unknown: measured, not attributed to the app"
+      else
+        err "[$name] the screen did not change from the one before it: png_md5=${p:0:8} (both) dump_md5=${h:0:8} before=${LAST_CONTENT:0:8} after=${c:0:8} anr=frames/anr-$name.txt($(wc -c < "frames/anr-$name.txt" 2>/dev/null || echo 0) bytes)"
+      fi
       {
         echo "freeze[$name]: png_md5=${p:0:8} dump_md5=${h:0:8} dump_md5_before=${LAST_CONTENT:0:8}"
         echo "freeze[$name]: the last 20 logcat lines at this moment:"
@@ -2545,7 +2566,17 @@ for _f in frames/v1-*.png; do
   esac
 done
 UNCHECKED_NAMES=${UNCHECKED_NAMES# }
-echo "verified_states=$((VERIFIED_STATES + REACH_OK)) of $((PNGS - WORKING_N)) frames: $VERIFIED_STATES by their own expected word or by their picture, $REACH_OK by a reach marker or an ok line that names the frame. $PIXEL_PROVED of those are palette frames whose proof is the pixel line (${PIXEL_NAMES# }). Not coverage: $SKIPPED skipped with a reason, $NOEXPECT unasserted, $R_NOOP noop, $MISMATCH picture and dump apart." | tee -a frames/summary.txt
+# The numerator counts states and the denominator counts pictures, and they are not the same
+# population: settings2 and the five *-typed dumps are states with a dump and no frame of their own.
+# Run 52275451867 printed "29 of 32" beside "unchecked_frames=0", and both were true - every frame
+# was checked, and six of the states counted above have no picture to be a frame. The line now says
+# which of its two numbers is which, so the next reader does not have to reconcile them.
+VERIFIED_WITH_PNG=0
+for _v in ${VERIFIED_NAMES:-}; do
+  if [ -s "frames/v1-$_v.png" ]; then VERIFIED_WITH_PNG=$((VERIFIED_WITH_PNG + 1)); fi
+done
+STATES_NO_PNG=$((VERIFIED_STATES - VERIFIED_WITH_PNG))
+echo "verified_states=$((VERIFIED_WITH_PNG + REACH_OK + PIXEL_PROVED)) of $((PNGS - WORKING_N)) frames: $VERIFIED_WITH_PNG by their own expected word, $PIXEL_PROVED by their pixels, $REACH_OK by a reach marker or an ok line that names the frame. States counted: $VERIFIED_STATES, of which $STATES_NO_PNG have a dump and no picture of their own (settings2 and the typed dumps), so they are not frames and are not in this fraction. The palette frames are ${PIXEL_NAMES# }: their proof is the pixel line, not a word. Not coverage: $SKIPPED skipped with a reason, $NOEXPECT unasserted, $R_NOOP noop, $MISMATCH picture and dump apart." | tee -a frames/summary.txt
 echo "unchecked_frames=$(printf '%s' "$UNCHECKED_NAMES" | wc -w) names=[${UNCHECKED_NAMES:-none}] - pictures with no check behind them of any kind: no word, no reach marker, no ok line. Not counted here: $WORKING_N working file(s) ($WORKING_FILES), photographed for the next tap to read and not published, because they prove nothing." | tee -a frames/summary.txt
 # The legend, so no two of these names can be read as the same number: frames_total counts the png
 # files this run kept, frames_taken_this_attempt counts the ones photographed now rather than kept
@@ -2599,7 +2630,7 @@ fi
 # ERRORS, so subtracting them reported five app errors where the file listed seven. The names under
 # colour-app: are the truth, and this line now adds up to them.
 APP_ERRORS=$ERRORS
-echo "colour: errors=$ERRORS app=$APP_ERRORS audit=$AUDIT_ERRORS total=$((ERRORS + AUDIT_ERRORS)) app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS" | tee -a frames/summary.txt
+echo "colour: errors=$ERRORS app=$APP_ERRORS audit=$AUDIT_ERRORS unattributed=$UNATTR_ERRORS total=$((ERRORS + AUDIT_ERRORS + UNATTR_ERRORS)) app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS" | tee -a frames/summary.txt
 # Named, one per line, in the file a reader already opens. A count of the app's errors is a number to
 # argue with; the four lines under it are the argument.
 if [ -s frames/app-errors.txt ]; then
@@ -2608,6 +2639,10 @@ if [ -s frames/app-errors.txt ]; then
 fi
 if [ "$APP_ERRORS" -ne 0 ] || [ "$APP_DEFECTS" -ne 0 ]; then
   echo "::error::$APP_ERRORS app-side check(s) and $APP_DEFECTS app defect(s) failed, so this run does not prove the screens it names"
+  exit 1
+fi
+if [ "$UNATTR_ERRORS" -ne 0 ]; then
+  echo "::error::$UNATTR_ERRORS check(s) failed with no attribution - the screen is the finding and the cause is not named, so this run is red without naming the app"
   exit 1
 fi
 if [ "$AUDIT_ERRORS" -ne 0 ] || [ "$AUDIT_DEFECTS" -ne 0 ]; then
