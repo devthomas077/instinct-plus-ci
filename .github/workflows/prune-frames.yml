@@ -36,17 +36,23 @@ jobs:
       - name: Decide, print, and unless this is a dry run commit the pruned tree
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DRY_RUN: ${{ inputs.dry_run }}
           KEEP: '30'
           KEEP_FOLDERS: ${{ inputs.keep_folders }}
         run: |
           set -euo pipefail
+          # Two explicit reasons instead of one absent value. A scheduled fire deletes because it is
+          # scheduled; a dispatch deletes only if a person typed false. Keying this on "inputs.dry_run
+          # is not the string true" meant an empty field decided, and an empty field is exactly what
+          # goes missing when an input is renamed or a default stops applying - on the one operation
+          # here that does not undo itself.
+          if [ "${{ github.event_name }}" = "schedule" ]; then DRY=false; else DRY="${{ inputs.dry_run }}"; fi
+          export DRY
           python3 - <<'PY'
           import json, os, re, urllib.request
 
           api = "%s/repos/%s" % (os.environ["GITHUB_API_URL"], os.environ["GITHUB_REPOSITORY"])
           tok = os.environ["GH_TOKEN"]
-          dry = os.environ.get("DRY_RUN", "true").lower() == "true"
+          dry = os.environ.get("DRY", "true").lower() == "true"
           keep = int(os.environ.get("KEEP", "30"))
           extra = set((os.environ.get("KEEP_FOLDERS") or "").split())
 
