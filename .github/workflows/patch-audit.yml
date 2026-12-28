@@ -57,23 +57,28 @@ jobs:
           blob = call("/git/blobs/" + call("/contents/" + path + "?ref=" + head)["sha"])
           src = base64.b64decode(blob["content"]).decode()
 
-          # Keyed on whether the window was READ, not on which file exists. The computed window writes
-          # a file only when it holds a signature, so "read, and empty" leaves no file: keying on the
-          # file collapsed that case back into none, which is the same fault one step along.
-          old = ('source=$(if [ "$BASELINE_FILE" = /tmp/unattributed-known.tsv ]; then '
-                 'if [ "$BASELINE_ENTRIES" -gt 0 ]; then echo window; else echo window-empty; fi; '
-                 'elif [ -z "$BASELINE_FILE" ]; then echo none; else echo "$BASELINE_FILE"; fi)')
-          new = ('source=$(if [ -n "$BASELINE_FILE" ] && [ "$BASELINE_FILE" != /tmp/unattributed-known.tsv ]; '
-                 'then echo "$BASELINE_FILE"; '
-                 'elif [ "$RUNS_WITH_ARTIFACTS" != n/a ] && [ "$RUNS_WITH_ARTIFACTS" -gt 0 ]; then '
-                 'if [ "$BASELINE_ENTRIES" -gt 0 ]; then echo window; else echo window-empty; fi; '
-                 'else echo none; fi)')
+          # Each entry is one exact replacement, applied in order. Every old string must appear exactly
+          # once: a second occurrence means the replacement would hit something it was not written for,
+          # and the run refuses rather than guessing which one was meant.
+          PAIRS = [
+              # The skills count is asserted from five dumps that the publish guard refuses, so the
+              # number "6 of 6" had no file anyone could open. The line now names the dumps it counted
+              # from, and the guard fails the publish when one of them is dropped.
+              (
+                  '  echo "skills: $SKILL_HITS of 6 own names, $SKILL_DESC of 6 own descriptions (first 30 chars of the frontmatter line)" | tee -a frames/summary.txt',
+                  '  echo "skills: $SKILL_HITS of 6 own names, $SKILL_DESC of 6 own descriptions (first 30 chars of the frontmatter line) evidence_dump=$(printf \'%s,\' "${SKILL_DUMPS[@]##*/}" | sed \'s/,$//\')" | tee -a frames/summary.txt',
+              ),
+          ]
 
-          print("patch: path=%s allowed=%s old_string_count=%d" % (path, ALLOWED, src.count(old)))
-          if src.count(old) != 1:
-              raise SystemExit("patch: refusing - the old string must appear exactly once")
+          out = src
+          for n, (old, new) in enumerate(PAIRS, 1):
+              count = out.count(old)
+              print("patch: pair %d old_string_count=%d" % (n, count))
+              if count != 1:
+                  raise SystemExit("patch: refusing - pair %d: the old string must appear exactly once" % n)
+              out = out.replace(old, new)
+          print("patch: path=%s allowed=%s pairs=%d" % (path, ALLOWED, len(PAIRS)))
 
-          out = src.replace(old, new)
           if out == src:
               raise SystemExit("patch: refusing - nothing changed")
           with tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False) as fh:
@@ -93,7 +98,7 @@ jobs:
                       {"base_tree": call("/git/commits/" + head)["tree"]["sha"],
                        "tree": [{"path": path, "mode": "100644", "type": "blob", "content": out}]})
           commit = call("/git/commits", "POST",
-                        {"message": "ci: the baseline source is keyed on whether the window was read, not on which file exists",
+                        {"message": "ci: the skills line names the dumps it counted from, so the publish guard can refuse a number nobody can open",
                          "tree": tree["sha"], "parents": [head]})
           call("/git/refs/heads/main", "PATCH", {"sha": commit["sha"]})
           print("patch: committed %s" % commit["sha"])
