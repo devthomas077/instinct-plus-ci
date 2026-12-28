@@ -84,6 +84,11 @@ jobs:
       # written down. The job checks the repository out to get it.
       - name: Check out the gate that judges this run
         uses: actions/checkout@v4
+        with:
+          # Into its own directory: actions/checkout cleans untracked files in the workspace by
+          # default, and the artifact this job is judging is untracked right there. A checkout at the
+          # root would delete the evidence before the guard could read it.
+          path: gate-src
 
       - name: "Guard: only allowed screens, and no secret in any of them"
         run: |
@@ -316,7 +321,7 @@ jobs:
           # The decision itself lives in ci/publish-gate.sh, where it can be run against numbers that
           # are known to be wrong: a gate that has only ever been seen to pass is a gate nobody knows.
           gate = subprocess.run(
-              ["bash", "ci/publish-gate.sh", str(len(blocked_png)),
+              ["bash", "gate-src/ci/publish-gate.sh", str(len(blocked_png)),
                "unknown" if declared_working is None else str(declared_working),
                str(len(missing_evidence)), str(len(half_pairs))],
               capture_output=True, text=True)
