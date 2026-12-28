@@ -684,21 +684,36 @@ PYCONTENT
         # no block for us" is "not known", not "there is an ANR": the stack is unverified, and only
         # the freeze itself is a finding. An unknown that reads as a defect is the same fault as a
         # default that reads as a value.
+        # A block is a Subject: line naming this package and a Reason: under it. The package string
+        # appearing inside a dumpsys listing is not a block: run 52275451867 carried the package 18
+        # times, every one a ProcessRecord line, in a file whose name starts with anr- - and the
+        # verdict read the filename instead of the evidence.
         ANR_UNVERIFIED=0
-        if printf '%s' "$ANR_OUT" | grep -q "no block for"; then
+        if ! grep -qE "^Subject:.*${PKG}" "frames/anr-$name.txt" 2>/dev/null || ! grep -qE "^Reason:" "frames/anr-$name.txt" 2>/dev/null; then
           ANR_UNVERIFIED=1
-          echo "anr[$name]: unverified - the trace on this device carries no block for $PKG, so the stack is not known; only the frozen screen is a finding" | tee -a frames/summary.txt
+          echo "anr[$name]: unverified - the trace carries no Subject:/Reason: block for $PKG, so the stack is not known; only the frozen screen is a finding" | tee -a frames/summary.txt
         fi
       else
         echo "anr[$name]: no trace was written" >> frames/summary.txt
       fi
-      if [ "${ANR_UNVERIFIED:-0}" = "1" ]; then
-        # The screen froze and the trace has no block for this package: the freeze is measured, the
-        # cause is not. Filed under neither the app nor the audit, and the run still fails on it.
-        err_unattributed "[$name] the screen did not change from the one before it: png_md5=${p:0:8} (both) dump_md5=${h:0:8} before=${LAST_CONTENT:0:8} after=${c:0:8} anr=frames/anr-$name.txt($(wc -c < "frames/anr-$name.txt" 2>/dev/null || echo 0) bytes) - and the trace carries no block for $PKG, so the stack is unknown: measured, not attributed to the app"
-      else
-        err "[$name] the screen did not change from the one before it: png_md5=${p:0:8} (both) dump_md5=${h:0:8} before=${LAST_CONTENT:0:8} after=${c:0:8} anr=frames/anr-$name.txt($(wc -c < "frames/anr-$name.txt" 2>/dev/null || echo 0) bytes)"
-      fi
+      case " ${REPEAT_OF:-} " in
+        *" $name "*)
+          # The audit shoots this moment on purpose and its own duplicate check lists the frame in
+          # distinct_excluded, so the picture is expected to be the one before it. There is nothing
+          # to compare and no verdict to give: run 52275451867 scored reply-slow as an app defect on
+          # a frame the same run had just called a duplicate of reply-wait.
+          echo "freeze[$name]: the same picture as $LAST_NAME by design - the audit lists this frame in distinct_excluded, so the changed/unchanged verdict does not apply to it" | tee -a frames/summary.txt
+          ;;
+        *)
+          if [ "${ANR_UNVERIFIED:-0}" = "1" ]; then
+            # The screen froze and the trace has no block for this package: the freeze is measured,
+            # the cause is not. Filed under neither the app nor the audit, and the run still fails.
+            err_unattributed "[$name] the screen did not change from the one before it: png_md5=${p:0:8} (both) dump_md5=${h:0:8} before=${LAST_CONTENT:0:8} after=${c:0:8} anr=frames/anr-$name.txt($(wc -c < "frames/anr-$name.txt" 2>/dev/null || echo 0) bytes) - and the trace carries no Subject:/Reason: block for $PKG, so the stack is unknown: measured, not attributed to the app"
+          else
+            err "[$name] the screen did not change from the one before it: png_md5=${p:0:8} (both) dump_md5=${h:0:8} before=${LAST_CONTENT:0:8} after=${c:0:8} anr=frames/anr-$name.txt($(wc -c < "frames/anr-$name.txt" 2>/dev/null || echo 0) bytes)"
+          fi
+          ;;
+      esac
       {
         echo "freeze[$name]: png_md5=${p:0:8} dump_md5=${h:0:8} dump_md5_before=${LAST_CONTENT:0:8}"
         echo "freeze[$name]: the last 20 logcat lines at this moment:"
