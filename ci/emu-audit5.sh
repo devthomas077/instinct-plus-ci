@@ -494,8 +494,17 @@ shot() {
   # look the same in a folder of files. This line tells them apart.
   fresh_dump "check-$name" >/dev/null 2>&1 || true
   if [ -s "frames/ui-check-$name.xml" ] && ! cmp -s "frames/ui-$name.xml" "frames/ui-check-$name.xml"; then
-    MISMATCH=$((MISMATCH + 1))
-    echo "frame_dump_mismatch[$name]: the dump was $(wc -c < "frames/ui-$name.xml") bytes and the screen was $(wc -c < "frames/ui-check-$name.xml") bytes a moment after the picture - the picture and the dump describe different moments" | tee -a frames/summary.txt
+    case " $MOMENT_STATES " in
+      *" $name "*)
+        # The reply is arriving while this frame is taken, so a dump a moment later is a different
+        # screen and says nothing about the picture. It is recorded, and it is not a fault.
+        echo "moment_moved[$name]: the screen changed between the picture and the dump, which is what this frame is a picture of - it is not counted as a mismatch" | tee -a frames/summary.txt
+        ;;
+      *)
+        MISMATCH=$((MISMATCH + 1))
+        echo "frame_dump_mismatch[$name]: the dump was $(wc -c < "frames/ui-$name.xml") bytes and the screen was $(wc -c < "frames/ui-check-$name.xml") bytes a moment after the picture - the picture and the dump describe different moments" | tee -a frames/summary.txt
+        ;;
+    esac
   fi
   FOCUS_AT_SHOT=$(adbq shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r' | sed 's/.*u0 //; s/}.*//')
   echo "frame[$name]: png=$d dump=$(wc -c < "frames/ui-$name.xml") why=${why:-none} focus=${FOCUS_AT_SHOT:-unknown} at=$(date -u +%H:%M:%SZ)" >> frames/summary.txt
@@ -542,8 +551,17 @@ PYCONTENT
       NOT_ATTEMPTED=$((NOT_ATTEMPTED + 1))
       echo "not_attempted[$name]: the tap before this frame was refused, so the identical tree is the expected result and is neither a pass nor a failure" | tee -a frames/summary.txt
     else
-      R_NOOP=$((R_NOOP + 1))
-      echo "noop[$name]: the tree is byte-identical to $LAST_NAME - the tap or the scroll before it changed nothing in it, so this is not a new screen" | tee -a frames/summary.txt
+      case " $REPEAT_OF $SAME_TREE_OK " in
+        *" $name "*)
+          # The frame's job is to be this screen again: a re-shoot, or a repaint whose colours are the
+          # difference. Saying "the tap changed nothing" about it judges the flow that asked for it.
+          echo "repeat_tree[$name]: the same tree as $LAST_NAME on purpose - this frame re-photographs a screen the run already has, or repaints one without changing its words, so it is not a noop" | tee -a frames/summary.txt
+          ;;
+        *)
+          R_NOOP=$((R_NOOP + 1))
+          echo "noop[$name]: the tree is byte-identical to $LAST_NAME - the tap or the scroll before it changed nothing in it, so this is not a new screen" | tee -a frames/summary.txt
+          ;;
+      esac
     fi
   fi
   if [ "$stable" = "1" ]; then
@@ -2217,6 +2235,12 @@ CAP_VERIFIED=0; CAP_UNVERIFIED=0
 # The frames whose whole job is to photograph a screen this run already has. Named once, used by the
 # noop check and by the distinct-frame count, so the two cannot disagree about what a re-shoot is.
 REPEAT_OF="models-top models-tab2 reply-retry reply-hang-late reply-slow"
+# A repaint frame is the same tree on purpose: a palette changes colours, not the words, and the
+# frame's own proof is the pair of pictures compared byte for byte where it is taken.
+SAME_TREE_OK="theme-after"
+# Frames taken around a screen that is changing by definition. Their picture and a dump a moment
+# later can describe two instants, and that is the frame, not a fault in taking it.
+MOMENT_STATES="reply-wait reply-slow"
 for f in frames/v1-*.png; do
   [ -e "$f" ] || continue
   b=$(basename "$f" .png); b=${b#v1-}
