@@ -2389,22 +2389,36 @@ fi
 # are. Until #148 the answer had to be assembled from four counters, and an independent read of that
 # run came back with three different definitions of "how many frames" - so the four counters stay,
 # each under its own name, and this line is the one to quote.
-# The denominator is the frames that went through a check, not every png in the folder: run #150
-# printed "21 of 32" and the 32 was wrong, because 7 pictures were written by a path that never asks
-# for a word. Those are named below instead of being folded into a denominator that hides them.
-CHECKED=$((VERIFIED_STATES + SKIPPED))
-echo "verified_states=$VERIFIED_STATES of $CHECKED checked frames: their own dump carried the word the state expects. $SKIPPED of them were skipped with a reason, $NOEXPECT unasserted, $R_NOOP noop, $MISMATCH picture and dump apart." | tee -a frames/summary.txt
+# The denominator is the frames that have a check behind them, and a check is not only the word this
+# script asks for at the shot: the six drawer destinations are proved by the marker the reach step
+# printed (`reached[<name>]: yes - proved by ...`), and a frame with an explicit ok[...] line was
+# checked by name. Run #151 counted those six as unchecked because this tally only knew about one of
+# the three ways a frame is proved; the names came back as the six destinations, which were checked
+# all along. So the test is now "does the record carry a check that names this frame", read from the
+# same summary a reader opens.
+REACH_OK_NAMES=""
+for _f in frames/v1-*.png; do
+  [ -f "$_f" ] || continue
+  _n=$(basename "$_f" .png); _n=${_n#v1-}
+  case " $VERIFIED_NAMES $SKIPPED_NAMES " in *" $_n "*) continue ;; esac
+  if grep -qF "reached[$_n]: yes" frames/summary.txt 2>/dev/null || grep -qF "ok[frames/ui-$_n.xml]" frames/summary.txt 2>/dev/null; then
+    REACH_OK_NAMES="$REACH_OK_NAMES $_n"
+  fi
+done
+REACH_OK_NAMES=${REACH_OK_NAMES# }
+REACH_OK=$(printf '%s' "$REACH_OK_NAMES" | wc -w)
+echo "verified_states=$((VERIFIED_STATES + REACH_OK)) of $PNGS frames: $VERIFIED_STATES by their own expected word, $REACH_OK by a reach marker or an ok line that names the frame. Not coverage: $SKIPPED skipped with a reason, $NOEXPECT unasserted, $R_NOOP noop, $MISMATCH picture and dump apart." | tee -a frames/summary.txt
 UNCHECKED_NAMES=""
 for _f in frames/v1-*.png; do
   [ -f "$_f" ] || continue
   _n=$(basename "$_f" .png); _n=${_n#v1-}
-  case " $VERIFIED_NAMES $SKIPPED_NAMES " in
+  case " $VERIFIED_NAMES $SKIPPED_NAMES $REACH_OK_NAMES " in
     *" $_n "*) ;;
     *) UNCHECKED_NAMES="$UNCHECKED_NAMES $_n" ;;
   esac
 done
 UNCHECKED_NAMES=${UNCHECKED_NAMES# }
-echo "unchecked_frames=$(printf '%s' "$UNCHECKED_NAMES" | wc -w) names=[${UNCHECKED_NAMES:-none}] - pictures written by a path that never asks for a word, so nothing checked what they show" | tee -a frames/summary.txt
+echo "unchecked_frames=$(printf '%s' "$UNCHECKED_NAMES" | wc -w) names=[${UNCHECKED_NAMES:-none}] - pictures with no check behind them of any kind: no word, no reach marker, no ok line" | tee -a frames/summary.txt
 # The legend, so no two of these names can be read as the same number: frames_total counts the png
 # files this run kept, frames_taken_this_attempt counts the ones photographed now rather than kept
 # from the moment their marker appeared, and distinct_png counts the different pictures among them.
