@@ -126,7 +126,23 @@ err_unattributed() {
 # row have passed without it, and a line that reaches 5 is dropped by whoever reads the run. The run
 # prints the misses so that number cannot drift unnoticed, and it prints known/new on every run -
 # a quiet number that is always 2 is still a number to watch climb.
-BASELINE_FILE="ci/unattributed-baseline.tsv"
+# The window is computed, not stored: the workflow writes the signatures that appeared in at least
+# one of the last five completed runs into /tmp/unattributed-known.tsv before this script starts,
+# so an entry that stops appearing falls out on its own. Nothing is counted by hand and nothing is
+# written back, which is the whole point - a number relayed by hand is the thing this repo keeps
+# getting wrong.
+# Two sources, one meaning. /tmp/unattributed-known.tsv is the computed window: the workflow
+# writes the signatures that appeared in at least one of the last five completed runs, so an entry
+# that stops appearing expires by construction. When that step has not run (an older tree, or the
+# step refused), the fallback is the file in the repo, and the line says which one was read so a
+# reader never has to guess whether the number in front of them was measured or relayed.
+if [ -s /tmp/unattributed-known.tsv ]; then
+  BASELINE_FILE="/tmp/unattributed-known.tsv"
+elif [ -s ci/unattributed-baseline.tsv ]; then
+  BASELINE_FILE="ci/unattributed-baseline.tsv"
+else
+  BASELINE_FILE=""
+fi
 KNOWN_UNATTR=0
 NEW_UNATTR=0
 SEEN_SIGS=""
@@ -2695,7 +2711,24 @@ if [ -s "$BASELINE_FILE" ]; then
     esac
   done < "$BASELINE_FILE"
 fi
-echo "unattributed_baseline: entries=$BASELINE_ENTRIES known=$KNOWN_UNATTR new=$NEW_UNATTR missed=$BASELINE_MISSED" | tee -a frames/summary.txt
+# The window is only as good as the runs it could read. For the first five runs after the step that
+# computes it lands, the earlier runs carry no signatures, so every finding is new and the red is
+# startup rather than a regression. That has to be said in words next to the number, or someone goes
+# hunting a defect that is not there.
+RUNS_WITH_ARTIFACTS="n/a"
+if [ -s /tmp/unattributed-known.coverage ]; then
+  RUNS_WITH_ARTIFACTS=$(cut -d' ' -f1 /tmp/unattributed-known.coverage 2>/dev/null || echo n/a)
+  case "$RUNS_WITH_ARTIFACTS" in ''|*[!0-9]*) RUNS_WITH_ARTIFACTS="n/a" ;; esac
+fi
+echo "unattributed_baseline: window=5 runs_with_artifacts=$RUNS_WITH_ARTIFACTS entries=$BASELINE_ENTRIES known=$KNOWN_UNATTR new=$NEW_UNATTR missed=$BASELINE_MISSED source=${BASELINE_FILE:-none} (/tmp/unattributed-known.tsv is computed from the last five completed runs; ci/unattributed-baseline.tsv is the fallback and is relayed by hand)" | tee -a frames/summary.txt
+case "$RUNS_WITH_ARTIFACTS" in
+  ''|*[!0-9]*) ;;
+  *)
+    if [ "$RUNS_WITH_ARTIFACTS" -lt 5 ]; then
+      echo "unattributed_baseline: window incomplete, first $RUNS_WITH_ARTIFACTS run(s) after rollout - a signature is only known if an earlier run carried it, so a 'new' here can be the rollout and not a regression" | tee -a frames/summary.txt
+    fi
+    ;;
+esac
 echo "colour: errors=$ERRORS app=$APP_ERRORS audit=$AUDIT_ERRORS unattributed=$UNATTR_ERRORS total=$((ERRORS + AUDIT_ERRORS + UNATTR_ERRORS)) app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS" | tee -a frames/summary.txt
 # Named, one per line, in the file a reader already opens. A count of the app's errors is a number to
 # argue with; the four lines under it are the argument.
