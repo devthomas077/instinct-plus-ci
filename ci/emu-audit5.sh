@@ -52,6 +52,11 @@ FR_UNKNOWN=0
 # else. An independent audit read #148 and found three different definitions of "how many frames" in
 # one file; this is the same fault one level up, and it is fixed the same way: one name, one meaning.
 VERIFIED_STATES=0
+# The names behind that count, and the names that were skipped on purpose: a count without the names
+# cannot answer which frames were checked, and run #150 printed 21 of 32 with no way to say which 7
+# were outside the check.
+VERIFIED_NAMES=""
+SKIPPED_NAMES=""
 # The frames whose job is to photograph a screen the run already has, the frames that repaint a screen
 # without changing its words, and the frames taken around a screen that is changing by definition.
 REPEAT_OF="models-top models-tab2 reply-retry reply-hang-late reply-slow"
@@ -470,7 +475,7 @@ shot() {
     *) WANT="" ;;
   esac
   if [ -z "$WANT" ] && [ "$NOWORD_OK" = "1" ]; then
-    SKIPPED=$((SKIPPED + 1))
+    SKIPPED=$((SKIPPED + 1)); SKIPPED_NAMES="$SKIPPED_NAMES $name"
     # The reason is per state, because "another screen's words" is true of the palette frames and false
     # of the slow-reply moments: one sentence for both would explain neither.
     echo "state=$name expect_skipped - no word can prove it: ${WHY_NOWORD:-its words belong to another screen, and settings-dark proves the choice}" | tee -a frames/timing.txt
@@ -481,6 +486,7 @@ shot() {
     err "state=$name expect_failed - its own dump does not carry '$WANT'"
   else
     VERIFIED_STATES=$(( ${VERIFIED_STATES:-0} + 1 ))
+    VERIFIED_NAMES="$VERIFIED_NAMES $name"
   fi
   # A picture with no dump behind it is a photograph of something, not proof of a screen. It is
   # counted on its own: "the dump was empty" and "the picture was never taken" are different facts,
@@ -2383,7 +2389,22 @@ fi
 # are. Until #148 the answer had to be assembled from four counters, and an independent read of that
 # run came back with three different definitions of "how many frames" - so the four counters stay,
 # each under its own name, and this line is the one to quote.
-echo "verified_states=$VERIFIED_STATES of $PNGS frames: their own dump carried the word the state expects. Not coverage: $SKIPPED skipped with a reason, $NOEXPECT unasserted, $R_NOOP noop, $MISMATCH picture and dump apart." | tee -a frames/summary.txt
+# The denominator is the frames that went through a check, not every png in the folder: run #150
+# printed "21 of 32" and the 32 was wrong, because 7 pictures were written by a path that never asks
+# for a word. Those are named below instead of being folded into a denominator that hides them.
+CHECKED=$((VERIFIED_STATES + SKIPPED))
+echo "verified_states=$VERIFIED_STATES of $CHECKED checked frames: their own dump carried the word the state expects. $SKIPPED of them were skipped with a reason, $NOEXPECT unasserted, $R_NOOP noop, $MISMATCH picture and dump apart." | tee -a frames/summary.txt
+UNCHECKED_NAMES=""
+for _f in frames/v1-*.png; do
+  [ -f "$_f" ] || continue
+  _n=$(basename "$_f" .png); _n=${_n#v1-}
+  case " $VERIFIED_NAMES $SKIPPED_NAMES " in
+    *" $_n "*) ;;
+    *) UNCHECKED_NAMES="$UNCHECKED_NAMES $_n" ;;
+  esac
+done
+UNCHECKED_NAMES=${UNCHECKED_NAMES# }
+echo "unchecked_frames=$(printf '%s' "$UNCHECKED_NAMES" | wc -w) names=[${UNCHECKED_NAMES:-none}] - pictures written by a path that never asks for a word, so nothing checked what they show" | tee -a frames/summary.txt
 # The legend, so no two of these names can be read as the same number: frames_total counts the png
 # files this run kept, frames_taken_this_attempt counts the ones photographed now rather than kept
 # from the moment their marker appeared, and distinct_png counts the different pictures among them.
