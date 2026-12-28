@@ -201,6 +201,14 @@ jobs:
               # evidence_dump=, not by a person having looked - the rule this list now follows.
               "ui-reply-typed", "ui-reply-error-typed", "ui-reply-tool-typed",
               "ui-reply-hang-typed", "ui-reply-slow-typed",
+              # The composer's own sheet, opened by the + beside the input. Run #163 printed its ten
+              # labels into the published timing.txt: إغلاق الورقة · مقبض السحب · التقاط صورة ·
+              # صورة · رسم · رفع ملف · البحث في الويب · تم الإيقاف · الإضافات · ضغط السجل - the
+              # app's own words, no message, no name, no token (the gate is bypassed and the provider
+              # answers from inside the app). The composer-menu check now names this dump through
+              # evidence_dump=, which is the rule that admits a stem, and the frame goes with it so
+              # the one screen nobody has seen is a picture rather than a paragraph.
+              "v1-composer-menu", "ui-composer-menu",
               # The chat screen itself, the conversation drawer, the message-actions menu and the
               # settings page, as the audit reached them in run 51760939190. Read from their texts
               # lines before they were added: the chat holds one empty new conversation and the
