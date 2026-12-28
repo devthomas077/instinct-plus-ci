@@ -15,6 +15,33 @@ def rect(b):
 def centre(r):
     return ((r[0] + r[2]) // 2, (r[1] + r[3]) // 2)
 
+# Proof that the three ways of naming a node all resolve, and that a name nobody carries still fails:
+# a matcher that answers everything is a signature, not a matcher. Synthetic dumps, no device.
+if len(sys.argv) >= 2 and sys.argv[1] == "--self-test":
+    import tempfile, subprocess
+    xml = """<?xml version='1.0' encoding='UTF-8'?>
+<hierarchy rotation="0"><node class="android.view.View" clickable="true" bounds="[10,10][90,90]" text="" content-desc="" resource-id="only_an_id"><node class="android.view.View" clickable="false" bounds="[20,20][40,40]" text="" content-desc="" resource-id=""/></node>
+<node class="android.widget.TextView" clickable="false" bounds="[10,200][90,240]" text="نص مكتوب" content-desc="" resource-id=""/></hierarchy>"""
+    d = tempfile.mkdtemp()
+    f = os.path.join(d, "t.xml")
+    open(f, "w", encoding="utf-8").write(xml)
+    rc = 0
+    def run(pat, want_ok, label):
+        global rc
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), f, pat],
+                           capture_output=True, text=True)
+        ok = (r.returncode == 0)
+        if ok == want_ok:
+            print("self-test: ok - %s (%s)" % (label, "found" if ok else "not found"))
+        else:
+            print("self-test: WRONG - %s (expected %s, got rc=%d)"
+                  % (label, "found" if want_ok else "not found", r.returncode))
+            rc = 1
+    run("only_an_id", True, "a node named only by resource-id is found")
+    run("نص مكتوب", True, "a node named by its text is still found")
+    run("لا_يوجد_كده", False, "a name no node carries is not found")
+    sys.exit(rc)
+
 nodes = []
 CLASS_BY_BOUNDS = {}
 ID_BY_BOUNDS = {}
@@ -60,6 +87,21 @@ for n in tree.iter("node"):
 def holds(r, c):
     return r[0] <= c[0] <= r[2] and r[1] <= c[1] <= r[3]
 
+# A node can be named by its text, its content-desc, or its resource-id - and a Compose testTag
+# arrives as the resource-id when the app sets testTagsAsResourceId, which this app does (the dump
+# carries resource-id="chat_input" and "chat_send_button"). Matching only text and content-desc made
+# an icon that is identified by nothing else unfindable by name: it could be seen in the dump and
+# never pressed, and the step reported "not found" rather than "I did not look there".
+def names_of(q):
+    t, d, r, clk, c = q
+    return (t.lower(), d.lower(), (ID_BY_BOUNDS.get(str(r)) or "").lower())
+
+def matches_exact(q, low):
+    return low in names_of(q)
+
+def matches_loose(q, low):
+    return any(low in nm for nm in names_of(q) if nm)
+
 # A word that names a button is not the button. Run #107 aimed at "إضافة نموذج جديد", matched the
 # paragraph above it ("انقر على الزر أدناه لإضافة نماذج"), and the point 160 462 landed on that
 # paragraph - so the tap was refused as static text and the whole models path was skipped in silence.
@@ -96,9 +138,10 @@ def answer(r, clk, c):
 # caller that parses stdout for "x y" is not disturbed, and the audit prints it beside the refusal.
 def identify(pat, how, t, d, r, clk, c, hits, x, y, res=None):
     try:
-        line = ("rule=%s pattern=%r text=%r desc=%r bounds=%s class=%s clickable=%s "
+        line = ("rule=%s pattern=%r text=%r desc=%r id=%r bounds=%s class=%s clickable=%s "
                 "candidates=%d point=%d,%d"
-                % (how, pat, t, d, r, CLASS_BY_BOUNDS.get(str(r), ""), clk, hits, x, y))
+                % (how, pat, t, d, ID_BY_BOUNDS.get(str(r), ""), r, CLASS_BY_BOUNDS.get(str(r), ""),
+                   clk, hits, x, y))
         if res and res[2]:
             tr = res[0]
             line += " target_bounds=%s target_class=%s target_id=%r" % (
@@ -190,12 +233,10 @@ def choose(cands, how, pat):
 
 for pat in pats:
     low = pat.lower()
-    exact = [(t, d, r, clk, c) for t, d, r, clk, c in nodes
-             if low == t.lower() or low == d.lower()]
+    exact = [q for q in nodes if matches_exact(q, low)]
     if exact:
         choose(exact, "exact", pat)
-    loose = [(t, d, r, clk, c) for t, d, r, clk, c in nodes
-             if low in t.lower() or low in d.lower()]
+    loose = [q for q in nodes if matches_loose(q, low)]
     if loose:
         choose(loose, "contains", pat)
 sys.exit(1)
