@@ -1159,10 +1159,27 @@ if tap_text frames/ui-theme-list.xml "نيل" "nile" theme-nile; then
   adbq shell input keyevent 4; sleep 2
   shot theme-after
   THEME_AFTER=$(md5sum < frames/v1-theme-after.png 2>/dev/null | cut -d' ' -f1)
+  # A different file is not a repainted screen: the brightness moved 2.2 points between theme and
+  # theme-after in run #149, so a threshold on luma would call that a repaint and a threshold on the
+  # file hash would call any stray byte one. The measure is the pixels: how many of them changed.
+  THEME_CHANGED=""
+  if [ -s frames/v1-theme.png ] && [ -s frames/v1-theme-after.png ]; then
+    THEME_CHANGED=$(python3 /tmp/g/pixels.py changed frames/v1-theme.png frames/v1-theme-after.png 2>/dev/null || true)
+  fi
   if [ -z "$THEME_BEFORE" ] || [ "$THEME_BEFORE" = "$THEME_AFTER" ]; then
     err "[themes] the appearance page is byte-identical after choosing 'نيل' (before=${THEME_BEFORE:0:8} after=${THEME_AFTER:0:8}) - a name in a list is not a theme that was applied"
   else
     echo "themes: the appearance page repainted after choosing 'نيل' (before=${THEME_BEFORE:0:8} after=${THEME_AFTER:0:8}) - frames v1-theme.png and v1-theme-after.png" | tee -a frames/summary.txt
+    case "$THEME_CHANGED" in
+      changed=*)
+        echo "themes: $THEME_CHANGED - the pixels that differ between v1-theme.png and v1-theme-after.png" | tee -a frames/summary.txt
+        THEME_PCT=${THEME_CHANGED##*\(}; THEME_PCT=${THEME_PCT%%\%*}
+        if ! python3 -c "import sys; sys.exit(0 if float('$THEME_PCT') > 80 else 1)"; then
+          err "[themes] only $THEME_PCT% of the pixels changed after choosing 'نيل' (the threshold is above 80) - a repaint that moves a few pixels is not the theme being applied"
+        fi
+        ;;
+      *) err "[themes] the two pictures could not be compared, so nothing says the theme was applied: ${THEME_CHANGED:-no answer from pixels.py}" ;;
+    esac
   fi
 else
   err "[themes] 'نيل' could not be tapped on the theme list, so no theme was applied"
@@ -1349,6 +1366,23 @@ sleep 2
 adbq shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1 || true
 sleep 8
 shot dark
+# "The chat screen in dark" was a claim in a comment until now: nothing read the picture. The word
+# that proves the light chat screen cannot prove this one, so the proof is the pixels - and a check
+# that cannot fail is a signature, so the number is printed and the threshold is the one that
+# separates the two screens this app draws (21.2 dark against 246.4 light, measured on the frames).
+DARK_LUMA=""
+if [ -s frames/v1-dark.png ]; then
+  DARK_LUMA=$(python3 /tmp/g/pixels.py mean_luma frames/v1-dark.png 2>/dev/null || true)
+fi
+case "$DARK_LUMA" in
+  ''|*[!0-9.]*) err "[dark] the picture could not be read, so nothing says this screen is dark" ;;
+  *)
+    echo "dark: mean_luma=$DARK_LUMA (0 is black, 255 is white) - the frame is judged by its pixels, not by the name it was given" | tee -a frames/summary.txt
+    if ! python3 -c "import sys; sys.exit(0 if float('$DARK_LUMA') < 60 else 1)"; then
+      err "[dark] mean_luma=$DARK_LUMA is not a dark screen (the threshold is below 60) - the mode was chosen and the screen did not go dark"
+    fi
+    ;;
+esac
 
 # 6b) PROBE for this run only: where the model list lives. Run #76 proved the text under the chat
 #     title ("audit-1 (Audit) / المساعد الافتراضي") is a subtitle, not a control: tapping it changed
@@ -1869,7 +1903,12 @@ else
       err "[skills] no 'المهارات' entry on the extensions page, so the skills page was not reached"
     fi
   fi
-  echo "skills: $SKILL_HITS of 6 own names, $SKILL_DESC of 6 own descriptions (first 30 chars of the frontmatter line), $SKILL_TITLE of 6 own titles on the page that lists them" | tee -a frames/summary.txt
+  echo "skills: $SKILL_HITS of 6 own names, $SKILL_DESC of 6 own descriptions (first 30 chars of the frontmatter line)" | tee -a frames/summary.txt
+# The title is the '# <title>' heading inside the skill's own file. The page shows the skill's name and
+# its description and never renders that heading, so counting it reported "0 of 6 titles" on every run
+# - a zero that measures a string the page cannot carry. It is recorded, with the reason, instead of
+# being printed as a shortfall next to two counts that are real.
+echo "skills_titles: $SKILL_TITLE of 6 body titles found on the page. The page carries the name and the description, not the file's own heading, so a zero here is the page's design and not a missing title. Counted so the absence is recorded, not measured as a failure." | tee -a frames/summary.txt
   if [ "$SKILL_HITS" != "6" ]; then
     err "[skills] only $SKILL_HITS of 6 own skills are on the page - a skill that is not listed is not a skill the app has"
   fi
