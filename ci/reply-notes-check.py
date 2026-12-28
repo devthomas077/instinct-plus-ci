@@ -85,7 +85,9 @@ def main():
             continue
         has = bool(attributed)
         print(
-            f"{name}: finish note={'yes' if has else 'no'}"
+            # The state's name, in brackets, because "error: finish note=yes" reads as a failure
+            # when it is the opposite: the error reply is the one that must carry the note.
+            f"state[{name}]: finish note={'yes' if has else 'no'}"
             f" (on screen={len(notes)}, on this reply={len(attributed)})"
         )
         if name in MUST_SHOW and not has:
