@@ -52,6 +52,11 @@ FR_UNKNOWN=0
 # else. An independent audit read #148 and found three different definitions of "how many frames" in
 # one file; this is the same fault one level up, and it is fixed the same way: one name, one meaning.
 VERIFIED_STATES=0
+# The frames whose job is to photograph a screen the run already has, the frames that repaint a screen
+# without changing its words, and the frames taken around a screen that is changing by definition.
+REPEAT_OF="models-top models-tab2 reply-retry reply-hang-late reply-slow"
+SAME_TREE_OK="theme-after"
+MOMENT_STATES="reply-wait reply-slow"
 NOEXPECT=0
 NOEXPECT_NAMES=""
 # The frames this flow is meant to produce. A missing one is named at the end, so a run that stops
@@ -2241,13 +2246,10 @@ done
 CAP_VERIFIED=0; CAP_UNVERIFIED=0
 # The frames whose whole job is to photograph a screen this run already has. Named once, used by the
 # noop check and by the distinct-frame count, so the two cannot disagree about what a re-shoot is.
-REPEAT_OF="models-top models-tab2 reply-retry reply-hang-late reply-slow"
-# A repaint frame is the same tree on purpose: a palette changes colours, not the words, and the
-# frame's own proof is the pair of pictures compared byte for byte where it is taken.
-SAME_TREE_OK="theme-after"
-# Frames taken around a screen that is changing by definition. Their picture and a dump a moment
-# later can describe two instants, and that is the frame, not a fault in taking it.
-MOMENT_STATES="reply-wait reply-slow"
+# Declared at the top with the other counters: these three are read by the frame taker, which runs
+# long before the tally, and this script runs with `set -u`. Declaring them where they were used
+# killed run 52220980994 five minutes in, on the first frame whose tree matched the one before it -
+# the same fault as FR_UNKNOWN one commit earlier, which is why they now live here.
 for f in frames/v1-*.png; do
   [ -e "$f" ] || continue
   b=$(basename "$f" .png); b=${b#v1-}
