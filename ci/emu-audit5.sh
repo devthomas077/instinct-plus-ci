@@ -434,6 +434,21 @@ shot() {
     reply) WANT="أهلًا" ;;
     reply-error) WANT="الرد اتقطع" ;;
     reply-tool) WANT="أهلًا" ;;
+    # The three states of the hang journey are proved by the note itself: it is the app's own sentence,
+    # it is what the state exists to show, and the step that takes them already greps for it. Until
+    # #147 they were captured unasserted, and six such states made the audit report that nothing
+    # checked what those pictures show.
+    reply-retry) WANT="$NOTE" ;;
+    reply-hang-late) WANT="$NOTE" ;;
+    reply-hang) WANT="$NOTE" ;;
+    # The model sheet, opened by the chat chip: its own search field is the word the sheet carries and
+    # the chat screen does not.
+    chat-chip) WANT="أدخل اسم النموذج للبحث" ;;
+    # The two slow-reply frames are moments, not screens. What proves the reply arrived is the new text
+    # slow_test measures with comm -13 before and after; a fixed sentence here would be the fixture's
+    # words rather than the app's behaviour, and it would go red the day the fixture is reworded.
+    reply-wait) NOWORD_OK=1; WHY_NOWORD="it is a moment, not a screen: at this instant the provider may or may not have answered, and the proof that it answered is the new text slow_test measures" ;;
+    reply-slow) NOWORD_OK=1; WHY_NOWORD="the proof is the new text that appeared while it waited, which slow_test measures; the sentence itself is the fixture's, not the app's" ;;
     # The dark frame is the chat screen with another palette: its words are the chat's words, so no
     # word can prove it. It is not counted as checked and it is not counted as missing either - it is
     # named, and the colour choice itself is proved by settings-dark.
@@ -446,7 +461,9 @@ shot() {
   esac
   if [ -z "$WANT" ] && [ "$NOWORD_OK" = "1" ]; then
     SKIPPED=$((SKIPPED + 1))
-    echo "state=$name expect_skipped - its words are another screen's words, so the word cannot prove it (dark: the palette is the difference, and settings-dark proves the choice)" | tee -a frames/timing.txt
+    # The reason is per state, because "another screen's words" is true of the palette frames and false
+    # of the slow-reply moments: one sentence for both would explain neither.
+    echo "state=$name expect_skipped - no word can prove it: ${WHY_NOWORD:-its words belong to another screen, and settings-dark proves the choice}" | tee -a frames/timing.txt
   elif [ -z "$WANT" ]; then
     NOEXPECT=$((NOEXPECT + 1)); NOEXPECT_NAMES="$NOEXPECT_NAMES $name"
     echo "state=$name expect_missing - no expected word for this state, so nothing checked it" | tee -a frames/timing.txt
@@ -2360,10 +2377,11 @@ for _r in $REPEAT_OF; do
 done
 REPEAT_SAME=${REPEAT_SAME# }
 REPEAT_N=$(printf '%s' "$REPEAT_SAME" | wc -w)
+# One line, not one per frame: the frames that were counted once are already named, with the screen
+# each one repeats, by the noop check above. Saying it twice in two formats made the same fact look
+# like two findings.
 if [ "$REPEAT_N" -gt 0 ]; then
-  for _r in $REPEAT_SAME; do
-    echo "repeat_same[$_r]: the same picture as the frame it repeats, so it is counted once - the wait changed nothing, and that is the finding it carries" | tee -a frames/summary.txt
-  done
+  echo "distinct_excluded: $REPEAT_SAME - the same picture as the frame each one repeats, so they are counted once in the distinct total" | tee -a frames/summary.txt
 fi
 PNGS_COUNTED=$((PNGS - REPEAT_N))
 if [ "$DPNG" -gt 0 ] && [ "$PNGS_COUNTED" -gt "$DPNG" ]; then
