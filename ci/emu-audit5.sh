@@ -2110,7 +2110,7 @@ else
       err "[skills] no 'المهارات' entry on the extensions page, so the skills page was not reached"
     fi
   fi
-  echo "skills: $SKILL_HITS of 6 own names, $SKILL_DESC of 6 own descriptions (first 30 chars of the frontmatter line)" | tee -a frames/summary.txt
+  echo "skills: $SKILL_HITS of 6 own names, $SKILL_DESC of 6 own descriptions (first 30 chars of the frontmatter line) evidence_dump=$(printf '%s,' "${SKILL_DUMPS[@]##*/}" | sed 's/,$//')" | tee -a frames/summary.txt
 # The title is the '# <title>' heading inside the skill's own file. The page shows the skill's name and
 # its description and never renders that heading, so counting it reported "0 of 6 titles" on every run
 # - a zero that measures a string the page cannot carry. It is recorded, with the reason, instead of
