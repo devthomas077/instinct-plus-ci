@@ -520,6 +520,12 @@ AUDIT_DEFECTS=0
 # for both makes the run's colour meaningless: three runs in a row were red while two of their five
 # findings were the audit measuring the wrong thing. A red run that is always red is not a signal.
 AUDIT_ERRORS=0
+# A tap resolved with no point falls back to the first match in tree order - the #118 bug, where the
+# order of the dump was mistaken for the order on the screen. Eleven call sites reach tap.py and one
+# passes a point; the other ten rely on that fallback, so it is counted, named, and made to red the
+# run: a fallback that only prints leaves those ten exactly as invisible as they were.
+NO_POINT_TAPS=0
+NO_POINT_NAMES=""
 STATE_NOT_REACHED=0
 MISMATCH=0
 shot() {
@@ -929,6 +935,50 @@ LAST_TAP_LABEL=""
 LAST_TAP_XY=""
 LAST_DUMP=""
 LAST_PATS=()
+# ── the composer's + ─────────────────────────────────────────────────────────────────────────────
+# Its label is not unique: «خيارات إضافية» is also every message's overflow menu, and the top bar
+# carries it a third time. A tap resolved by the word alone opens a message's menu and reports
+# success, which is worse than a miss. The row is what tells them apart: the composer's + is the
+# clickable whose subtree carries that label AND whose vertical band overlaps the clickable that
+# carries «إرسال». Checked against every dump on disk that has a composer: 180 of 453, one candidate
+# each, none with two.
+composer_plus() {             # composer_plus <dump> -> "x y" on stdout, reason on stderr
+  python3 - "$1" <<'PYPLUS'
+import re, sys, xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception as e:
+    sys.stderr.write("composer_plus: the dump did not parse: %s\n" % e); raise SystemExit(2)
+def rect(b):
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b or "")
+    return tuple(map(int, m.groups())) if m else None
+def label(n):
+    return (n.get("content-desc") or "").strip() or (n.get("text") or "").strip()
+def subtree(n):
+    return [label(k) for k in n.iter() if label(k)]
+plus, send = [], []
+for n in root.iter("node"):
+    if (n.get("clickable") or "") != "true":
+        continue
+    d = subtree(n)
+    if "خيارات إضافية" in d: plus.append(n)
+    if "إرسال" in d: send.append(n)
+uniq, seen = [], set()
+for s in send:
+    rs = rect(s.get("bounds"))
+    for p in plus:
+        rp = rect(p.get("bounds"))
+        if rs and rp and not (rp[3] < rs[1] or rp[1] > rs[3]) and p.get("bounds") not in seen:
+            seen.add(p.get("bounds")); uniq.append(p)
+if len(uniq) != 1:
+    sys.stderr.write("composer_plus: %d candidates in %s (plus=%d send=%d) - the row rule did not settle it\n"
+                     % (len(uniq), sys.argv[1], len(plus), len(send)))
+    raise SystemExit(1)
+x1, y1, x2, y2 = rect(uniq[0].get("bounds"))
+print((x1 + x2) // 2, (y1 + y2) // 2)
+PYPLUS
+}
+
 resolve_tap() {               # resolve_tap dump pattern...
   LAST_DUMP="$1"; shift
   # The same pattern twice is one pattern. `reach` passed its word twice, and run 52116773348 reported
@@ -948,6 +998,8 @@ resolve_tap() {               # resolve_tap dump pattern...
   TAP_H=$(adbq shell wm size 2>/dev/null | sed -n 's/.*Physical size: \([0-9]*\)x\([0-9]*\).*/\2/p' | head -1)
   export TAP_W TAP_H
   local xy
+  NO_POINT_TAPS=$((NO_POINT_TAPS + 1))
+  NO_POINT_NAMES="$NO_POINT_NAMES [${LAST_PATS[*]:-?} @ ${LAST_DUMP##*/}]"
   xy=$(python3 /tmp/g/tap.py "$LAST_DUMP" "${LAST_PATS[@]}") || return 1
   # A point is not a target. The resolver can land on a paragraph that mentions the button instead of
   # the button: run #104 aimed at "إضافة نموذج جديد" and pressed at 160 462, which is 120 px above the
@@ -2136,6 +2188,130 @@ echo "reach: learn mode NOT REACHED=$NOT_REACHED of 4 destinations (assistant-se
 # count a destination the flow tried and lost; a screen the flow never got to the start of leaves no
 # dump and no counter, so run #107 reported states_not_reached=0 while ten frames were missing. The
 # dump is the evidence: a destination with no dump was never attempted, whatever the counters say.
+# ── the composer's menu ──────────────────────────────────────────────────────────────────────────
+# The one screen in this app whose contents nothing has ever asserted. The probe photographs it and
+# judges nothing, by design; a photograph is not a measurement, and «اتصوّر» has been reading as
+# «اتقاس». This step opens the menu by a point, then judges it by what it added.
+#
+# COMPOSER_MENU_EXPECT is empty on the first run that opens it and is pinned from that run's own
+# line. Empty is not a pass: the run prints that the list is unpinned and names it in the summary.
+COMPOSER_MENU_EXPECT=""
+composer_menu() {
+  local name=composer-menu before="frames/ui-composer-menu-before.xml" xy items
+  home composer-menu || { err "[$name] the chat screen never came back"; return 1; }
+  fresh_dump "composer-menu-before" >/dev/null 2>&1 || { err "[$name] no dump to resolve the + from"; return 1; }
+  have_dump "$before" "[$name]" || return 1
+  if ! xy=$(composer_plus "$before" 2>/tmp/composer-plus-err); then
+    err "[$name] the + was not resolved in $before: $(tr '\n' ' ' < /tmp/composer-plus-err) - what the screen carries: $(texts "$before" 2>/dev/null | tr '\n' '|' | head -c 300)"
+    NOT_REACHED=$((NOT_REACHED + 1))
+    echo "composer-menu: no - the + was not resolved, so nothing is claimed about the menu" | tee -a frames/summary.txt
+    return 1
+  fi
+  echo "composer-menu: the + is at $xy - resolved by the row of «إرسال», not by its label"
+  # Split with cut, not with word splitting: tap_at takes X and Y as two arguments, and "$xy" is one
+  # string. Run 52062695316 printed exactly that fault (ValueError: invalid literal for int() with
+  # base 10: '284 56') when a quoted point reached a reader that wanted two numbers, and tap_at's own
+  # need_xy guard would refuse this tap as "not two numbers" - a defect against the audit, not a tap.
+  local PX PY
+  PX=$(printf '%s' "$xy" | cut -d' ' -f1); PY=$(printf '%s' "$xy" | cut -d' ' -f2)
+  LAST_PATS=(); LAST_DUMP="$before"
+  tap_at "$PX" "$PY" "composer-menu +"
+  sleep 2
+  fresh_dump composer-menu >/dev/null 2>&1 || true
+  have_dump "frames/ui-composer-menu.xml" "[$name]" || return 1
+  # The menu is what the tap ADDED. Judged as new labelled clickables, not as "the screen changed":
+  # a ripple, a keyboard or a scroll also change the screen, and none of them is a menu.
+  items=$(python3 - "$before" "frames/ui-composer-menu.xml" <<'PYITEMS'
+import re, sys, xml.etree.ElementTree as ET
+def rect(b):
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b or "")
+    return tuple(map(int, m.groups())) if m else None
+def label(n):
+    return (n.get("content-desc") or "").strip() or (n.get("text") or "").strip()
+def rows(p):
+    out = []
+    try:
+        root = ET.parse(p).getroot()
+    except Exception:
+        return out
+    for n in root.iter("node"):
+        l = label(n)
+        if l and (n.get("clickable") or "") == "true":
+            out.append((l, rect(n.get("bounds"))))
+    return out
+before = {(l, b) for l, b in rows(sys.argv[1])}
+new = []
+for l, b in rows(sys.argv[2]):
+    if (l, b) in before:
+        continue
+    if l in [x[0] for x in new]:
+        continue
+    new.append((l, b))
+print("|".join(l for l, _ in new))
+PYITEMS
+)
+  if [ -z "$items" ]; then
+    # A tap that opened nothing labelled is not a menu with no items. The app may have drawn an
+    # unlabelled sheet, or the tap may have landed somewhere else: the run says which it can prove
+    # and does not dress the gap as a finding about the app.
+    err "[$name] the tap was taken at $xy and the dump after it carries no new labelled clickable: either the menu is drawn without labels or the tap did not open it - the screen says: $(texts "frames/ui-composer-menu.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
+    NOT_REACHED=$((NOT_REACHED + 1))
+    echo "composer-menu: no - nothing labelled was added by the tap" | tee -a frames/summary.txt
+    adbq shell input keyevent 4; sleep 2
+    return 1
+  fi
+  shot "$name"
+  echo "composer-menu: items=$items" | tee -a frames/summary.txt
+  echo "composer-menu: items=$items" >> frames/timing.txt
+  # Pinned or unpinned, said out loud: an unpinned list is a discovery, not coverage.
+  if [ -z "$COMPOSER_MENU_EXPECT" ]; then
+    echo "composer-menu: items are UNPINNED - this run discovered them; set COMPOSER_MENU_EXPECT to these labels and the next run asserts them" | tee -a frames/summary.txt
+  else
+    # Split on '|', not on spaces: every label here is Arabic and most of them contain a space.
+    local miss="" e
+    while IFS= read -r e; do
+      [ -z "$e" ] && continue
+      case "|$items|" in *"|$e|"*) : ;; *) miss="$miss $e" ;; esac
+    done <<EOF
+$(printf '%s' "$COMPOSER_MENU_EXPECT" | tr '|' '\n')
+EOF
+    if [ -n "$miss" ]; then
+      err "[$name] the menu is missing:$miss - present: $items"
+      APP_DEFECTS=$((APP_DEFECTS + 1))
+    else
+      echo "ok[frames/ui-$name.xml]: the composer's menu carries every pinned item" | tee -a frames/summary.txt
+    fi
+  fi
+  # Closed, and said closed: a menu left open makes every state after it a photograph of the menu.
+  adbq shell input keyevent 4; sleep 2
+  fresh_dump "composer-menu-closed" >/dev/null 2>&1 || true
+  if python3 - "frames/ui-composer-menu-closed.xml" "$items" <<'PYCLOSED'
+import sys, xml.etree.ElementTree as ET
+items = [i for i in sys.argv[2].split("|") if i]
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    raise SystemExit(0)
+left = {((n.get("content-desc") or "").strip() or (n.get("text") or "").strip()) for n in root.iter("node")}
+still = [i for i in items if i in left]
+print("still open: %s" % ", ".join(still) if still else "")
+raise SystemExit(1 if still else 0)
+PYCLOSED
+  then
+    echo "composer-menu: closed - none of its items are on the screen after BACK" | tee -a frames/summary.txt
+  else
+    err "[$name] BACK did not close the menu: $(python3 - "frames/ui-composer-menu-closed.xml" "$items" <<'PYX'
+import sys, xml.etree.ElementTree as ET
+items = [i for i in sys.argv[2].split("|") if i]
+root = ET.parse(sys.argv[1]).getroot()
+left = {((n.get("content-desc") or "").strip() or (n.get("text") or "").strip()) for n in root.iter("node")}
+print(", ".join(i for i in items if i in left))
+PYX
+)"
+  fi
+}
+
+
 UNATTEMPTED=0
 UNATTEMPTED_NAMES=""
 for _d in chat-drawer assistant-settings favorite stats chat-search sort-order; do
@@ -2157,6 +2333,9 @@ fi
 # Back to the chat screen only if the drawer is still open - never a blind BACK.
 fresh_dump after-visits >/dev/null 2>&1 || true
 if grep -qF "سجل المحادثات" frames/ui-after-visits.xml 2>/dev/null; then adbq shell input keyevent 4; sleep 2; fi
+
+composer_menu || true
+
 
 # 6c) PROOF: the model button in the chat bar (patch-m). Before patch-m the button was the letter
 #     "A": text "A", no content-desc, 22x36 px, measured in run #76. After patch-m it carries a
@@ -2736,6 +2915,9 @@ fi
 # ERRORS counts err() calls, and err_audit() keeps its own counter: the audit errors were never inside
 # ERRORS, so subtracting them reported five app errors where the file listed seven. The names under
 # colour-app: are the truth, and this line now adds up to them.
+if [ "$NO_POINT_TAPS" -ne 0 ]; then
+  err_audit "VERDICT: $NO_POINT_TAPS tap(s) were resolved with no point, so the node that was pressed is the first match in tree order and not the control the picture shows: names=[$NO_POINT_NAMES] - the fix is at the call site: pass the point the picture shows"
+fi
 APP_ERRORS=$ERRORS
 # Printed on every run, zero or not: a number that only appears when it is interesting is a number
 # nobody can watch climb.
