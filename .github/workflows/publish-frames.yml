@@ -132,6 +132,33 @@ jobs:
               # never landed. The page carries the settings words the dump already carries - no message,
               # no name, no token - and the guard that blocked it blocked the one frame that decides it.
               "v1-settings-dark", "ui-settings-dark",
+              # The drawer's fourth destination, "حسب تاريخ الإنشاء". The audit reached it, proved it by
+              # that word and counted it inside verified_states - and this list then threw the picture
+              # away, so the run counted a state whose only evidence nobody could open. What is on it is
+              # the drawer the run already publishes (v1-drawer): the same empty list, re-ordered. No
+              # conversation, no name, no token - the gate is bypassed, so the list has nothing in it.
+              "v1-sort-order", "ui-sort-order", "ui-after-sort-order",
+              "ui-check-sort-order", "ui-wait-sort-order",
+              # Three screens whose pictures were already published while their dumps were refused, so a
+              # reader saw the screen and could not read its words. Looked at, frame by frame:
+              #   v1-favorite     "المفضلة" and "لا توجد مفضلات بعد" - an empty favourites page.
+              #   v1-stats        "الإحصائيات", a chat heat map and three counts (0 messages, 0 chats,
+              #                   5 launches) - numbers about this run, no message text.
+              #   v1-chat-search  "البحث في الرسائل", an empty search field and two filter chips
+              #                   ("المساعد الحالي" / "جميع المساعدين"), the keyboard up.
+              # The dumps carry those same words and nothing else, so they are published with the frames.
+              "ui-favorite", "ui-stats", "ui-chat-search",
+              # The skills page: the run asserts "6 of 6 own names, 6 of 6 own descriptions" from five
+              # dumps, and every one of them was refused - a number with nothing anyone could open. The
+              # page's own words are already published in timing.txt (the skills-page: lines): the six
+              # names (arabic-reply, backend-api, database-sql, frontend-ui, security-audit, skill-creator,
+              # study-plan), the labels "مهارات الوكيل" / "البحث في المهارات" / "رجوع" / "مدمج", and the
+              # descriptions. No message, no name, no token. The dumps are that text, so they are added.
+              "ui-skills-page", "ui-skills-page-2", "ui-skills-page-3", "ui-skills-page-4",
+              "ui-skills-settings-bottom",
+              # The settings screen's second dump. One of the twelve ok checks rests on it, and the
+              # settings words it carries are the ones v1-settings and v1-settings-bottom already publish.
+              "ui-settings2",
               # The provider catalogue: the top of the list, and one provider's own page. Added when
               # the audit reached them and their text was read first - provider names, an endpoint
               # and a model count, with the gate bypassed so no conversation is on either screen.
