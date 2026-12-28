@@ -1,4 +1,45 @@
 set -uo pipefail
+
+# A tap has a point only when the node it presses CONTAINS that point. tap_at asks tap.py for exactly
+# that and records rule=holds_point when it gets it; any other rule, and a tap with no pattern at all,
+# is a tap aimed by proximity or by tree order. The count used to live in resolve_tap, which runs
+# BEFORE the point exists - so it counted every tap that carried a name (36 in run #164, over 11 call
+# sites) and reported them as taps with no point. It counts here now, where the answer is known.
+point_holds() {               # point_holds <rule from tap.py>
+  case "${1:-}" in *holds_point*) return 0 ;; esac
+  return 1
+}
+no_point() {                  # no_point <name>
+  NO_POINT_TAPS=$((NO_POINT_TAPS + 1))
+  NO_POINT_NAMES="$NO_POINT_NAMES [$1]"
+}
+# Proof the classifier answers both ways: a rule test that only ever agrees is a signature. This runs
+# before anything touches the device, so it costs nothing when it is not asked for.
+if [ "${I_PLUS_SELFTEST:-}" = "point" ]; then
+  _rc=0
+  _expect() {                 # _expect <rule> <holds|blind>
+    if point_holds "$1"; then _got=holds; else _got=blind; fi
+    if [ "$_got" = "$2" ]; then
+      echo "self-test: ok - rule '$1' reads $_got"
+    else
+      echo "self-test: WRONG - rule '$1' reads $_got, expected $2"; _rc=1
+    fi
+  }
+  _expect "holds_point"        holds
+  _expect "nearest_40"         blind
+  _expect "first_match"        blind
+  _expect ""                   blind
+  _expect "too_far"            blind
+  NO_POINT_TAPS=0; NO_POINT_NAMES=""
+  no_point "a @ no pattern"; no_point "b @ first_match"
+  if [ "$NO_POINT_TAPS" -eq 2 ] && [ "$NO_POINT_NAMES" = " [a @ no pattern] [b @ first_match]" ]; then
+    echo "self-test: ok - the counter counts two and names both"
+  else
+    echo "self-test: WRONG - counter=$NO_POINT_TAPS names='$NO_POINT_NAMES'"; _rc=1
+  fi
+  echo "self-test: point classifier, 6 cases, rc=$_rc (0 = all as expected)"
+  exit "$_rc"
+fi
 # Every call to the device goes through adbq, which is adb with its stdin taken away. `adb` reads
 # stdin, and a loop that reads its list from stdin loses the rest of the list the moment anything
 # inside it runs adb - that is how run #104 ran one destination and then ended with no error at all.
@@ -520,10 +561,11 @@ AUDIT_DEFECTS=0
 # for both makes the run's colour meaningless: three runs in a row were red while two of their five
 # findings were the audit measuring the wrong thing. A red run that is always red is not a signal.
 AUDIT_ERRORS=0
-# A tap resolved with no point falls back to the first match in tree order - the #118 bug, where the
-# order of the dump was mistaken for the order on the screen. Eleven call sites reach tap.py and one
-# passes a point; the other ten rely on that fallback, so it is counted, named, and made to red the
-# run: a fallback that only prints leaves those ten exactly as invisible as they were.
+# A tap aimed by tree order or by proximity is the #118 bug, where the order of the dump was mistaken
+# for the order on the screen. Eleven call sites reach tap.py and every one of them passes the point
+# at tap_at, which asks tap.py to resolve BY that point; the count is therefore "taps where the node
+# pressed did not contain the point", made in tap_at where that answer exists. It is named, printed
+# every run, and made to red the run: a fallback that only prints stays as invisible as it was.
 NO_POINT_TAPS=0
 NO_POINT_NAMES=""
 STATE_NOT_REACHED=0
@@ -998,8 +1040,8 @@ resolve_tap() {               # resolve_tap dump pattern...
   TAP_H=$(adbq shell wm size 2>/dev/null | sed -n 's/.*Physical size: \([0-9]*\)x\([0-9]*\).*/\2/p' | head -1)
   export TAP_W TAP_H
   local xy
-  NO_POINT_TAPS=$((NO_POINT_TAPS + 1))
-  NO_POINT_NAMES="$NO_POINT_NAMES [${LAST_PATS[*]:-?} @ ${LAST_DUMP##*/}]"
+  # The count moved to tap_at: this function runs before the point exists, so anything counted here is
+  # "a tap that had a name", not "a tap with no point". See the note beside point_holds.
   xy=$(python3 /tmp/g/tap.py "$LAST_DUMP" "${LAST_PATS[@]}") || return 1
   # A point is not a target. The resolver can land on a paragraph that mentions the button instead of
   # the button: run #104 aimed at "إضافة نموذج جديد" and pressed at 160 462, which is 120 px above the
@@ -1216,6 +1258,13 @@ tap_at() {                    # tap_at X Y label
       return 1
     fi
   fi
+  # One decision per tap that is actually taken, made where the rule is known: no pattern at all is a
+  # coordinate tap, and a rule that is not holds_point is a tap aimed by proximity or by tree order.
+  if [ "${#LAST_PATS[@]}" -eq 0 ]; then
+    no_point "$label @ no pattern"
+  elif ! point_holds "${RULE_NOW:-}"; then
+    no_point "$label @ ${LAST_PATS[*]} rule=${RULE_NOW:-none}"
+  fi
   echo "point[$STEP_N]: label='$label' at $x $y rule=${RULE_NOW:-none} under='${UNDER_NOW:-<no answer>}'" | tee -a frames/timing.txt
   LAST_TAP_LABEL="$label"; LAST_TAP_XY="$x $y"; LAST_TAP_REFUSED=0
   TAP_T0=$(date +%s%3N)
@@ -1230,6 +1279,10 @@ tap_at() {                    # tap_at X Y label
     TAP_UNCLASS=0
   fi
   adbq shell input tap "$x" "$y"
+  # The patterns belong to THIS tap. Left behind, a coordinate tap inherited the previous step's names
+  # and was judged by a rule that never applied to it - the same inheritance that pressed the drawer
+  # button twice in run #124, one layer down.
+  LAST_PATS=()
   sleep 1
   fresh_dump "after-$STEP_N" >/dev/null 2>&1 || true
   d="frames/ui-after-$STEP_N.xml"
@@ -2352,7 +2405,7 @@ done
 echo "attempted=$((6 - UNATTEMPTED)) of 6 destinations, unattempted=$UNATTEMPTED:$UNATTEMPTED_NAMES" | tee -a frames/summary.txt
 # The taps the guard refused are counted separately, because they are neither passes nor failures.
 # Run #118 read a refused tap as "the screen did not change" and called the chat chip a defect.
-echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING point_reuse=$POINT_REUSE not_attempted=$NOT_ATTEMPTED approx=$APPROX_TAPS" | tee -a frames/summary.txt
+echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING point_reuse=$POINT_REUSE not_attempted=$NOT_ATTEMPTED approx=$APPROX_TAPS no_point=$NO_POINT_TAPS" | tee -a frames/summary.txt
 if [ "$UNATTEMPTED" -gt 0 ]; then
   err "VERDICT: $UNATTEMPTED of 6 destinations have no dump at all ($UNATTEMPTED_NAMES) - the flow never attempted them, and a destination nobody attempted cannot be reported as reached"
 fi
@@ -2942,7 +2995,7 @@ fi
 # ERRORS, so subtracting them reported five app errors where the file listed seven. The names under
 # colour-app: are the truth, and this line now adds up to them.
 if [ "$NO_POINT_TAPS" -ne 0 ]; then
-  err_audit "VERDICT: $NO_POINT_TAPS tap(s) were resolved with no point, so the node that was pressed is the first match in tree order and not the control the picture shows: names=[$NO_POINT_NAMES] - the fix is at the call site: pass the point the picture shows"
+  err_audit "VERDICT: $NO_POINT_TAPS tap(s) pressed a node that does not contain the point they were aimed at - the control was picked by proximity or by tree order, not by where the picture shows it: names=[$NO_POINT_NAMES] - the fix is at that call site: aim the tap at the control the screen shows"
 fi
 APP_ERRORS=$ERRORS
 # Printed on every run, zero or not: a number that only appears when it is interesting is a number
