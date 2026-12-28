@@ -5,6 +5,27 @@ carrying its own base64 copy of it. `v1-build.yml` used to carry the audit scrip
 stray quote in that copy killed both audit jobs with `exit code 2` while the readable file sitting
 next to it was correct. A second hand-made copy is the one that rots, and it is the one nobody reads.
 
+## A field that measures something adjacent to its name
+
+Every defect worth fixing on 28 December 2026 was this one shape: a number that was not wrong, and
+was not the thing its name promised. Four of them, in one evening:
+
+| what it said | what it measured |
+|---|---|
+| `items=إغلاق الورقة` | the labels on clickable nodes, not the labels on the sheet (10 of them) |
+| `last_call_at: null` | a memo of a failed read, replayed as current state |
+| `no_point=36` | every tap that went through `resolve_tap`, counted before any point existed; all 36 carried a point, passed at `tap_at` |
+| `gate: pass` | a script that defined its check and exited 0, because the workflow called it as a program |
+
+None of them lied about a number. Each counted something one step to the side of its own name, and a
+number beside a name is read as the name. The fix is never "be more careful": it is to print the
+count next to the list it counted (`items=<n> = <names>`), to make the test enter through the same
+door as the caller, and to move a count to the place where the answer exists rather than where the
+function is called.
+
+When a field is added here, write down what it counts in the same line it prints. A number alone
+cannot be argued with, which is exactly why it goes unnoticed.
+
 ## Commit messages in this history are not reliable
 
 Several commits made through the GitHub web editor in December 2026 carry auto-generated messages:
