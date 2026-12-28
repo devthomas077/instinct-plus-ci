@@ -234,6 +234,11 @@ jobs:
           # screen is right and the label was wrong, so the label changes here and the audit's pattern
           # follows it. A literal that is not in the resources prints that it was not found.
           python3 patches/patch-label.py relay1
+          # A clipped label is the one fact the accessibility tree cannot carry: the node holds the
+          # full text whether or not it was drawn whole. This asks the app instead - Text's
+          # onTextLayout carries hasVisualOverflow, which is true exactly when the text did not fit.
+          # Inert until the audit sets log.tag.TextOverflow to DEBUG, and silent in release.
+          python3 patches/patch-textoverflow.py relay1
 
       # The counter runs last on purpose: it has to read the tree every patch has finished with.
       # It prints how much it read and fails if it read nothing, because a check that counted
