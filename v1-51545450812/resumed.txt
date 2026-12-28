@@ -1,1 +1,0 @@
-    topResumedActivity=ActivityRecord{18ee9cb u0 me.rerere.rikkahub/.RouteActivity t8}

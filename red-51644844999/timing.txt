@@ -1,3 +1,0 @@
-timing[reply]: 3137 ms
-timing[reply-error]: 2238 ms
-timing[reply-tool]: 2220 ms
