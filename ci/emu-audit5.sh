@@ -131,6 +131,49 @@ err_unattributed() {
 # so an entry that stops appearing falls out on its own. Nothing is counted by hand and nothing is
 # written back, which is the whole point - a number relayed by hand is the thing this repo keeps
 # getting wrong.
+# The window is computed from what the runs already published, with no token and no change to the
+# workflow: the frames branch is public by design, a completed run's folder is call-<id> or
+# red-<id>, and the summary in it records the signatures that run produced. One unauthenticated API
+# call lists the last five completed runs; each folder's summary is then read for its
+# baseline-add: lines. Nothing is stored and nothing is relayed by hand, so an entry that stops
+# appearing falls out after five runs by construction.
+compute_known_window() {
+  local ids rid folder sum n=0
+  : > /tmp/unattributed-known.tsv
+  ids=$(curl -sS --max-time 25 "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/v1-build.yml/runs?status=completed&per_page=5" 2>/dev/null \
+        | python3 -c 'import json,sys
+try:
+  d=json.load(sys.stdin)
+except Exception:
+  d={}
+print(" ".join(str(r["id"]) for r in d.get("workflow_runs",[])))' 2>/dev/null || true)
+  for rid in $ids; do
+    for folder in "call-$rid" "red-$rid"; do
+      sum=$(curl -sS --max-time 25 "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/frames/$folder/summary.txt" 2>/dev/null || true)
+      # A folder that exists and a folder that does not both come back as text; only one of them is a
+      # summary. run_started= is in every summary this audit writes and in nothing else, so it is what
+      # counts a run as read - a 404 body is not a run with no findings.
+      case "$sum" in
+        *run_started=*)
+          n=$((n + 1))
+          case "$sum" in
+            *baseline-add:*)
+              printf '%s\n' "$sum" | grep '^baseline-add: ' | sed 's/^baseline-add: //' | cut -f1-3 >> /tmp/unattributed-known.tsv
+              ;;
+          esac
+          break
+          ;;
+      esac
+    done
+  done
+  sort -u -o /tmp/unattributed-known.tsv /tmp/unattributed-known.tsv 2>/dev/null || true
+  echo "$n 5" > /tmp/unattributed-known.coverage
+  echo "known_signatures: runs_with_artifacts=$n window=5 signatures=$(grep -c . /tmp/unattributed-known.tsv 2>/dev/null || echo 0) - read from the published folders of the last completed runs; nothing is stored and nothing is relayed by hand" | tee -a frames/timing.txt
+}
+if [ -n "${GITHUB_REPOSITORY:-}" ]; then
+  compute_known_window
+fi
+
 # Two sources, one meaning. /tmp/unattributed-known.tsv is the computed window: the workflow
 # writes the signatures that appeared in at least one of the last five completed runs, so an entry
 # that stops appearing expires by construction. When that step has not run (an older tree, or the
@@ -2725,7 +2768,7 @@ case "$RUNS_WITH_ARTIFACTS" in
   ''|*[!0-9]*) ;;
   *)
     if [ "$RUNS_WITH_ARTIFACTS" -lt 5 ]; then
-      echo "unattributed_baseline: window incomplete, first $RUNS_WITH_ARTIFACTS run(s) after rollout - a signature is only known if an earlier run carried it, so a 'new' here can be the rollout and not a regression" | tee -a frames/summary.txt
+      echo "unattributed_baseline: window incomplete, $RUNS_WITH_ARTIFACTS of 5 runs read - a signature is only known if an earlier run carried it, so a 'new' here can be a missing folder or the first runs after rollout and not a regression" | tee -a frames/summary.txt
     fi
     ;;
 esac
