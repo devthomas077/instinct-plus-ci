@@ -79,11 +79,17 @@ jobs:
       # on the list. On top of that, every allowed text file is scanned for a room link, a long
       # hex or base64 run, or a key. A blocked file is dropped from the artifact and named; the
       # run carries on with the rest.
+      # The gate itself is a file in this repository, tested by ci/publish-gate.sh --self-test, so the
+      # comparisons are exercised with synthetic numbers instead of being believed because they are
+      # written down. The job checks the repository out to get it.
+      - name: Check out the gate that judges this run
+        uses: actions/checkout@v4
+
       - name: "Guard: only allowed screens, and no secret in any of them"
         run: |
           set -e
           python3 - <<'PY'
-          import pathlib, re, sys
+          import pathlib, re, subprocess, sys
 
           root = pathlib.Path("artifact")
           files = sorted(p for p in root.rglob("*") if p.is_file())
@@ -134,9 +140,12 @@ jobs:
               "v1-settings-dark", "ui-settings-dark",
               # The drawer's fourth destination, "حسب تاريخ الإنشاء". The audit reached it, proved it by
               # that word and counted it inside verified_states - and this list then threw the picture
-              # away, so the run counted a state whose only evidence nobody could open. What is on it is
-              # the drawer the run already publishes (v1-drawer): the same empty list, re-ordered. No
-              # conversation, no name, no token - the gate is bypassed, so the list has nothing in it.
+              # away, so the run counted a state whose only evidence nobody could open.
+              # HONEST BASIS: unlike the three below, nobody has looked at this frame - no published
+              # folder has one. It is allowed on the run's own claim (reached[sort-order]: yes, proved by
+              # that word) plus the fact that it is the drawer the run already publishes (v1-drawer: an
+              # empty list, gate bypassed). If a future run shows this drawer with a conversation on it,
+              # that claim has to be checked against the picture before the name stays.
               "v1-sort-order", "ui-sort-order", "ui-after-sort-order",
               "ui-check-sort-order", "ui-wait-sort-order",
               # Three screens whose pictures were already published while their dumps were refused, so a
@@ -304,15 +313,18 @@ jobs:
           for rel in half_pairs:
               print(f"::error::{rel} is the text of a frame that is being published, so the screen goes out with no readable dump")
 
-          bad = False
-          if declared_working is not None and len(blocked_png) != declared_working:
-              print(f"::error::undeclared unpublished frame(s): this guard dropped {len(blocked_png)} png(s) but the audit declared {declared_working} working file(s) - a frame the run counts as proved would have no picture anyone can open, and the run would still say so")
-              bad = True
-          if missing_evidence:
-              bad = True
-          if half_pairs:
-              bad = True
-          if bad:
+          # The decision itself lives in ci/publish-gate.sh, where it can be run against numbers that
+          # are known to be wrong: a gate that has only ever been seen to pass is a gate nobody knows.
+          gate = subprocess.run(
+              ["bash", "ci/publish-gate.sh", str(len(blocked_png)),
+               "unknown" if declared_working is None else str(declared_working),
+               str(len(missing_evidence)), str(len(half_pairs))],
+              capture_output=True, text=True)
+          print(gate.stdout.strip())
+          if gate.stderr.strip():
+              print(gate.stderr.strip())
+          if gate.returncode != 0:
+              print("::error::the publish gate refused this run: a state the audit counts has no evidence anyone can open")
               sys.exit(1)
           # The audit's summary says how many frames it took; this says how many of them a reader can
           # open. Run #100: the summary said captured=16 and the folder carried twelve pictures, and
