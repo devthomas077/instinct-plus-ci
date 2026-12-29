@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Prove the publish guard's marking and crash branches every time a publish runs.
+
+The guard in .github/workflows/publish-frames.yml has branches that only fire on a fault: a verdict
+whose evidence dump the allow-list refuses, a dump named in the summary that is not in the artifact
+at all, and the guard itself breaking. Run #173 published with all nine named dumps allowed, so none
+of them fired and the new code had been proven only in a harness. A branch that waits for its first
+real fault stays unverified until the day it is needed, which is the worst day to find out.
+
+So this reads the guard's source out of the workflow file - the shipped copy, not a duplicate that can
+drift - and runs it against four fixtures that are built to be wrong in one specific way each. It
+never fails the publish: it prints the count and writes it into the publish report, and a guard that
+misbehaves is a warning beside the numbers, because a broken guard may not be the reason a folder of
+evidence goes unpublished.
+"""
+
+import argparse
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+
+REPORT = "/tmp/guard-report.txt"
+
+
+def guard_source(workflow):
+    """The guard's python, lifted from the workflow exactly as the job will run it."""
+    lines = workflow.read_text(encoding="utf-8").split("\n")
+    for i, line in enumerate(lines):
+        if "python3 - <<" in line:
+            indent = len(line) - len(line.lstrip())
+            end = None
+            for j in range(i + 1, len(lines)):
+                if lines[j].strip() == "PY" and (len(lines[j]) - len(lines[j].lstrip())) == indent:
+                    end = j
+                    break
+            if end is None:
+                continue
+            body = lines[i + 1:end]
+            text = "\n".join(b[indent:] if len(b) >= indent else b for b in body)
+            if 'root = pathlib.Path("artifact")' in text:
+                return text
+    raise SystemExit("guard-self-test: no guard block found in the workflow")
+
+
+def fixture(base, name, files, summary, gate=True):
+    """One artifact that is allowed except for the one fault the case is about."""
+    root = base / name
+    if root.exists():
+        shutil.rmtree(root)
+    (root / "artifact").mkdir(parents=True)
+    (root / "gate-src" / "ci").mkdir(parents=True)
+    if gate:
+        shutil.copy(GATE, root / "gate-src" / "ci" / "publish-gate.sh")
+    for f in files:
+        (root / "artifact" / f).write_text("", encoding="utf-8")
+    (root / "artifact" / "summary.txt").write_text(
+        "Not counted here: 0 working file(s) ()\n" + summary + "\n", encoding="utf-8")
+    return root
+
+
+def run_case(guard, root):
+    if pathlib.Path(REPORT).exists():
+        pathlib.Path(REPORT).unlink()
+    proc = subprocess.run([sys.executable, str(guard)], cwd=str(root),
+                          capture_output=True, text=True)
+    report = pathlib.Path(REPORT).read_text(encoding="utf-8") if pathlib.Path(REPORT).exists() else ""
+    return proc.returncode, proc.stdout + proc.stderr, report
+
+
+def main():
+    global GATE
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--workflow", default=".github/workflows/publish-frames.yml")
+    ap.add_argument("--gate", default="ci/publish-gate.sh")
+    ap.add_argument("--keep", default="/tmp/guard-self-test")
+    args = ap.parse_args()
+
+    workflow = pathlib.Path(args.workflow)
+    GATE = pathlib.Path(args.gate)
+    if not workflow.exists() or not GATE.exists():
+        print(f"::warning::guard self-test did not run: {workflow} or {GATE} is not there")
+        return 0
+
+    base = pathlib.Path(args.keep)
+    base.mkdir(parents=True, exist_ok=True)
+    guard = base / "guard-under-test.py"
+    guard.write_text(guard_source(workflow), encoding="utf-8")
+
+    cases = []
+
+    # 1. Nothing wrong. If this case ever marks or fails, the guard is crying wolf.
+    root = fixture(base, "clean", ["ui-open.png", "ui-open.xml"],
+                   "point[1]: ok evidence_dump=ui-open.xml")
+    cases.append(("clean", root, 0, None, None, "guard_failed=False"))
+
+    # 2. A verdict whose evidence is in the artifact and refused by the allow-list. This is the
+    #    marking branch: publish continues, the name is counted and printed, the verdict is kept out.
+    root = fixture(base, "named-but-blocked", ["ui-open.png", "ui-open.xml", "ui-before-9.xml"],
+                   "point[2]: ok evidence_dump=ui-before-9.xml")
+    cases.append(("named-but-blocked", root, 0, "verdict_evidence_blocked=1", "ui-before-9.xml", None))
+
+    # 3. A dump named in the summary that is not in the artifact at all. This one stops the publish
+    #    on its own, because the audit is claiming evidence that was never written.
+    root = fixture(base, "named-but-absent", ["ui-open.png", "ui-open.xml"],
+                   "point[3]: ok evidence_dump=ui-ghost-9.xml")
+    cases.append(("named-but-absent", root, 1, None, None, "is not in the artifact at all"))
+
+    # 4. The guard's own accounting crashes. It must say so and let the frames out anyway.
+    crash = base / "guard-crash.py"
+    src = guard.read_text(encoding="utf-8")
+    anchor = "try:\n    for m in re.finditer("
+    if anchor in src:
+        crash.write_text(src.replace(anchor, "try:\n    raise RuntimeError('planted crash')\n    for m in re.finditer(", 1),
+                         encoding="utf-8")
+        root = fixture(base, "guard-crashes", ["ui-open.png", "ui-open.xml"], "")
+        cases.append(("guard-crashes", root, 0, "verdict_evidence_blocked=guard_failed", None,
+                      "the verdict-evidence guard itself failed"))
+
+    # 5. The gate is not there at all: it did not judge, it broke. 127 is not a refusal.
+    nogate = base / "guard-nogate.py"
+    nogate.write_text(src.replace('["bash", "gate-src/ci/publish-gate.sh"',
+                                  '["bash", "gate-src/ci/no-such-gate.sh"', 1), encoding="utf-8")
+    root = fixture(base, "gate-missing", ["ui-open.png", "ui-open.xml"], "")
+    cases.append(("gate-missing", root, 0, "verdict_evidence_blocked=guard_failed", None, None))
+
+    behaved = 0
+    for name, root, want_rc, in_report, in_report2, in_out in cases:
+        which = nogate if name == "gate-missing" else (crash if name == "guard-crashes" else guard)
+        rc, out, report = run_case(which, root)
+        problems = []
+        if rc != want_rc:
+            problems.append(f"exit {rc}, expected {want_rc}")
+        if in_report and in_report not in report:
+            problems.append(f"report lacks {in_report!r}")
+        if in_report2 and in_report2 not in report:
+            problems.append(f"report lacks {in_report2!r}")
+        if in_out and in_out not in out:
+            problems.append(f"output lacks {in_out!r}")
+        if problems:
+            print(f"::warning::guard self-test: {name} misbehaved - " + "; ".join(problems))
+        else:
+            behaved += 1
+    print(f"guard-self-test: {behaved}/{len(cases)} cases behaved")
+    # Its own file, not the guard's report: the guard step writes that one with "w" after this, so a
+    # line appended here would be erased. The publish step concatenates the two.
+    try:
+        with open("/tmp/guard-selftest.txt", "w", encoding="utf-8") as gh:
+            gh.write(f"publish: guard_self_test={behaved}/{len(cases)} "
+                     f"- the guard's own branches run against fixtures every publish: "
+                     f"{' '.join(c[0] for c in cases)}\n")
+    except OSError:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
