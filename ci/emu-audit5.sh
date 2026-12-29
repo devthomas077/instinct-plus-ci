@@ -2295,6 +2295,20 @@ echo "reach: learn mode NOT REACHED=$NOT_REACHED of 4 destinations (assistant-se
 # COMPOSER_MENU_EXPECT is empty on the first run that opens it and is pinned from that run's own
 # line. Empty is not a pass: the run prints that the list is unpinned and names it in the summary.
 COMPOSER_MENU_EXPECT=""
+# The app speaks into logcat and nothing was reading it: run #165 armed the probe (timing.txt line 15
+# says log.tag.TextOverflow=DEBUG) and its summary carries no line about a clipped label at all, so
+# "no label was clipped" and "nobody listened" read the same. This reads it and prints the count, the
+# names, and the property it read them under - a silence with a number beside it is a measurement.
+textoverflow_report() {       # textoverflow_report <when>
+  local n names prop
+  prop=$(adbq shell getprop log.tag.TextOverflow 2>/dev/null | tr -d '\r')
+  n=$(adbq logcat -d 2>/dev/null | grep -c 'TextOverflow: "' || true)
+  names=$(adbq logcat -d 2>/dev/null | grep -o 'TextOverflow: "[^"]*" clipped in [A-Za-z]*' \
+          | sed 's/^TextOverflow: //' | sort -u | tr '\n' '|' || true)
+  echo "textoverflow[$1]: clipped=$n names=${names:-none} probe=${prop:-unset}" | tee -a frames/summary.txt
+  echo "textoverflow[$1]: clipped=$n names=${names:-none} probe=${prop:-unset}" >> frames/timing.txt
+}
+
 composer_menu() {
   local name=composer-menu before="frames/ui-composer-menu-before.xml" xy items
   home composer-menu || { err "[$name] the chat screen never came back"; return 1; }
@@ -2460,6 +2474,9 @@ fresh_dump after-visits >/dev/null 2>&1 || true
 if grep -qF "سجل المحادثات" frames/ui-after-visits.xml 2>/dev/null; then adbq shell input keyevent 4; sleep 2; fi
 
 composer_menu || true
+# The sheet is where a clipped label was seen in run #164 ("التقاط ص..." against a dump that says
+# "التقاط صورة"), so the count is taken here while the buffer still holds that screen.
+textoverflow_report after-composer-menu
 
 
 # 6c) PROOF: the model button in the chat bar (patch-m). Before patch-m the button was the letter
