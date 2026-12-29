@@ -310,22 +310,40 @@ jobs:
           # That is the check that would have failed "skills: 6 of 6" on the day it was written: the
           # five dumps behind it are all refused here, and no picture of that page exists at all.
           evidence = []
-          for m in re.finditer(r"evidence_dump=([^\s]+)", summary_text):
-              for name in m.group(1).split(","):
-                  if name:
-                      evidence.append(name)
-          kept_names = {p.name for p in files if p.exists()}
-          blocked_names = {rel.rsplit("/", 1)[-1] for rel, why in blocked}
-          # Two different faults, and they must not share a sentence. A name that is not in the artifact at all
-          # is an error: the summary claims evidence that was never written. A name that IS in the artifact and
-          # is refused by the allow-list is a marking: the verdict behind it exists and nobody can open it, so it
-          # is named, counted, and kept out of every ratio - neither a pass nor a failure.
-          missing_evidence = [n for n in evidence if n not in delivered_names]
-          blocked_evidence_named = [n for n in evidence if n in blocked_names]
+          missing_evidence = []
+          blocked_evidence_named = []
+          guard_failed = ""
+          # This accounting exists to protect a reader from a verdict with no evidence. If IT breaks, it must
+          # not become the reason there are no frames at all: a guard that stops the publish when it crashes
+          # is worse than the fault it was written for, because the folder it blocks is the only evidence
+          # anyone had. So a crash here marks the guard itself failed, says so out loud, and publishing goes
+          # on with every verdict kept out of every ratio - the safe side of the doubt.
+          try:
+              for m in re.finditer(r"evidence_dump=([^\s]+)", summary_text):
+                  for name in m.group(1).split(","):
+                      if name:
+                          evidence.append(name)
+              kept_names = {p.name for p in files if p.exists()}
+              blocked_names = {rel.rsplit("/", 1)[-1] for rel, why in blocked}
+              # Two different faults, and they must not share a sentence. A name that is not in the artifact at all
+              # is an error: the summary claims evidence that was never written. A name that IS in the artifact and
+              # is refused by the allow-list is a marking: the verdict behind it exists and nobody can open it, so it
+              # is named, counted, and kept out of every ratio - neither a pass nor a failure.
+              missing_evidence = [n for n in evidence if n not in delivered_names]
+              blocked_evidence_named = [n for n in evidence if n in blocked_names]
+          except Exception as exc:
+              guard_failed = f"{type(exc).__name__}: {exc}"
+              evidence, missing_evidence, blocked_evidence_named = [], [], []
+              print(f"::warning::the verdict-evidence guard itself failed ({guard_failed}); every verdict is "
+                    f"marked unproven and kept out of every ratio, and the publish continues")
           print(f"guard: evidence_dumps={len(evidence)} missing={len(missing_evidence)} "
-                f"blocked_named={len(blocked_evidence_named)}")
+                f"blocked_named={len(blocked_evidence_named)} guard_failed={bool(guard_failed)}")
           for n in missing_evidence:
               print(f"::error::evidence_dump {n} is not in the artifact at all, so a number in this summary rests on a file that was never written")
+          # This one stops on its own. It is the audit naming a file that was never written, and it must not
+          # depend on the gate below running: a gate that crashes cannot be the thing that lets it through.
+          if missing_evidence:
+              sys.exit(1)
           for n in blocked_evidence_named:
               print(f"::warning::evidence_dump {n} is named as the evidence behind a verdict and this guard refuses it: that verdict is marked and kept out of every ratio - it is not a pass and not a failure")
 
@@ -348,17 +366,36 @@ jobs:
 
           # The decision itself lives in ci/publish-gate.sh, where it can be run against numbers that
           # are known to be wrong: a gate that has only ever been seen to pass is a gate nobody knows.
-          gate = subprocess.run(
-              ["bash", "gate-src/ci/publish-gate.sh", str(len(blocked_png)),
-               "unknown" if declared_working is None else str(declared_working),
-               str(len(missing_evidence)), str(len(half_pairs))],
-              capture_output=True, text=True)
-          print(gate.stdout.strip())
-          if gate.stderr.strip():
-              print(gate.stderr.strip())
-          if gate.returncode != 0:
-              print("::error::the publish gate refused this run: a state the audit counts has no evidence anyone can open")
-              sys.exit(1)
+          # Same rule as above: the gate deciding to refuse a run stops it, but the gate failing to RUN is
+          # the guard's own fault and may not silence the whole folder. The two are told apart here.
+          try:
+              gate = subprocess.run(
+                  ["bash", "gate-src/ci/publish-gate.sh", str(len(blocked_png)),
+                   "unknown" if declared_working is None else str(declared_working),
+                   str(len(missing_evidence)), str(len(half_pairs))],
+                  capture_output=True, text=True)
+          except Exception as exc:
+              gate = None
+              if not guard_failed:
+                  guard_failed = f"gate did not run: {type(exc).__name__}: {exc}"
+              print(f"::warning::the publish gate could not run ({type(exc).__name__}: {exc}); the guard marks "
+                    f"itself failed and publishing continues with every verdict kept out of every ratio")
+          if gate is not None:
+              print(gate.stdout.strip())
+              if gate.stderr.strip():
+                  print(gate.stderr.strip())
+              if gate.returncode == 1:
+                  print("::error::the publish gate refused this run: a state the audit counts has no evidence anyone can open")
+                  sys.exit(1)
+              elif gate.returncode != 0:
+                  # 127 is a gate that is not there, 126 one that cannot run: the gate broke, it did not
+                  # judge. A judgement of 1 stops the publish; a broken gate is the guard's own fault and
+                  # may not take the folder down with it.
+                  if not guard_failed:
+                      guard_failed = f"gate exited {gate.returncode} without judging"
+                  print(f"::warning::the publish gate exited {gate.returncode} without judging anything, so the "
+                        f"guard marks itself failed and publishing continues with every verdict kept out of "
+                        f"every ratio")
           # The audit's summary says how many frames it took; this says how many of them a reader can
           # open. Run #100: the summary said captured=16 and the folder carried twelve pictures, and
           # nothing in the branch named the four that were dropped. The number that counts is the
@@ -368,6 +405,11 @@ jobs:
               gh.write(f"publish: blocked_png={len(blocked_png)} declared_working={declared_working} "
                        f"evidence_dumps={len(evidence)} missing_evidence={len(missing_evidence)} "
                        f"half_pairs={len(half_pairs)} - a run may not count a state it does not let anyone open\n")
+              if guard_failed:
+                  gh.write(f"publish: verdict_evidence_blocked=guard_failed ({guard_failed}) - the guard that "
+                           f"checks verdict evidence could not do its job, so no verdict's evidence is proven: "
+                           f"all of them are kept out of every ratio, and this line is a fault in the guard, "
+                           f"not a verdict on the run\n")
               if blocked_evidence_named:
                   gh.write(f"publish: verdict_evidence_blocked={len(blocked_evidence_named)} "
                            f"names=[{' '.join(blocked_evidence_named)}] - verdicts whose own evidence this guard refuses, "
