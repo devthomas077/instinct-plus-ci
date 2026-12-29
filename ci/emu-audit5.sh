@@ -869,6 +869,13 @@ shot() {
     # The model sheet, opened by the chat chip: its own search field is the word the sheet carries and
     # the chat screen does not.
     chat-chip) WANT="أدخل اسم النموذج للبحث" ;;
+    # The composer sheet, opened by the +. The word is the sheet's own chrome, not a tile: a tile label
+    # is the feature's own and a version may rename it - the camera tile read "التقاط صورة" until #169 -
+    # while «الإضافات» is a row the sheet always carries. It is also the word that tells the sheet apart
+    # from the screen behind it: run #170's dumps carry it once on ui-composer-menu.xml and not at all on
+    # ui-reply.xml or ui-reply-error.xml, so a sheet that failed to open fails here instead of passing on
+    # the composer's own words.
+    composer-menu) WANT="الإضافات" ;;
     # The two slow-reply frames are moments, not screens. What proves the reply arrived is the new text
     # slow_test measures with comm -13 before and after; a fixed sentence here would be the fixture's
     # words rather than the app's behaviour, and it would go red the day the fixture is reworded.
