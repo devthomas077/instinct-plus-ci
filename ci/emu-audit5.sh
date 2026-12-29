@@ -5,6 +5,16 @@ set -uo pipefail
 # is a tap aimed by proximity or by tree order. The count used to live in resolve_tap, which runs
 # BEFORE the point exists - so it counted every tap that carried a name (36 in run #164, over 11 call
 # sites) and reported them as taps with no point. It counts here now, where the answer is known.
+# One name per counter, and a total that adds all of them. The line used to read
+#   colour: errors=2 app=2 audit=1 unattributed=0 total=3 app_defects=0 audit_defects=0
+# where app= was ERRORS under another name, audit= and audit_defects= were two counters for one
+# idea, and total= left both defect counters out - so a run with defects could print total=0.
+# Run #164 printed audit=2 audit_defects=0: two audit verdicts and no defect lines, both true, and
+# a reader could not tell which of the two numbers was the audit's own answer.
+colour_line() {               # colour_line <app_errors> <app_defects> <audit_errors> <audit_defects> <unattributed>
+  local ae="$1" ad="$2" ve="$3" vd="$4" un="$5"
+  echo "colour: app_errors=$ae app_defects=$ad audit_errors=$ve audit_defects=$vd unattributed=$un total=$((ae + ad + ve + vd + un))"
+}
 point_holds() {               # point_holds <rule from tap.py>
   case "${1:-}" in *holds_point*) return 0 ;; esac
   return 1
@@ -15,6 +25,33 @@ no_point() {                  # no_point <name>
 }
 # Proof the classifier answers both ways: a rule test that only ever agrees is a signature. This runs
 # before anything touches the device, so it costs nothing when it is not asked for.
+if [ "${I_PLUS_SELFTEST:-}" = "colour" ]; then
+  _rc=0
+  # The whole line, compared whole: a substring test would pass on a line that also carries the
+  # number the test is supposed to rule out.
+  _want() {                   # _want <label> <got> <expected whole line>
+    if [ "$2" = "$3" ]; then
+      echo "self-test: ok - $1 reads exactly: $2"
+    else
+      echo "self-test: WRONG - $1 is '$2', expected '$3'"; _rc=1
+    fi
+  }
+  # One known defect of each kind: the line must say 1 and 1, not 2 and 0.
+  _want "one app defect and one audit defect" \
+        "$(colour_line 0 1 0 1 0)" \
+        "colour: app_errors=0 app_defects=1 audit_errors=0 audit_defects=1 unattributed=0 total=2"
+  # Two audit verdicts and no defect lines - #164's own numbers. Both are true, and the line names
+  # which is which, so neither can be read as the other.
+  _want "two audit verdicts, no defects" \
+        "$(colour_line 0 0 2 0 0)" \
+        "colour: app_errors=0 app_defects=0 audit_errors=2 audit_defects=0 unattributed=0 total=2"
+  # Nothing anywhere: the total is the sum of the counters, so it can only be zero when they all are.
+  _want "no findings at all" \
+        "$(colour_line 0 0 0 0 0)" \
+        "colour: app_errors=0 app_defects=0 audit_errors=0 audit_defects=0 unattributed=0 total=0"
+  echo "self-test: colour line, 3 cases, rc=$_rc (0 = all as expected)"
+  exit "$_rc"
+fi
 if [ "${I_PLUS_SELFTEST:-}" = "point" ]; then
   _rc=0
   _expect() {                 # _expect <rule> <holds|blind>
@@ -3042,7 +3079,9 @@ case "$RUNS_WITH_ARTIFACTS" in
     fi
     ;;
 esac
-echo "colour: errors=$ERRORS app=$APP_ERRORS audit=$AUDIT_ERRORS unattributed=$UNATTR_ERRORS total=$((ERRORS + AUDIT_ERRORS + UNATTR_ERRORS)) app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS" | tee -a frames/summary.txt
+# The one line that says what this run found, built by colour_line at the top of this file so the
+# self-test can put known numbers through it.
+colour_line "$ERRORS" "$APP_DEFECTS" "$AUDIT_ERRORS" "$AUDIT_DEFECTS" "$UNATTR_ERRORS" | tee -a frames/summary.txt
 # Named, one per line, in the file a reader already opens. A count of the app's errors is a number to
 # argue with; the four lines under it are the argument.
 if [ -s frames/app-errors.txt ]; then
@@ -3050,7 +3089,7 @@ if [ -s frames/app-errors.txt ]; then
   sort -u frames/app-errors.txt | head -12 | sed 's/^/  app: /' | tee -a frames/summary.txt
 fi
 if [ "$APP_ERRORS" -ne 0 ] || [ "$APP_DEFECTS" -ne 0 ]; then
-  echo "::error::$APP_ERRORS app-side check(s) and $APP_DEFECTS app defect(s) failed, so this run does not prove the screens it names"
+  echo "::error::$ERRORS app-side check(s) and $APP_DEFECTS app defect(s) failed, so this run does not prove the screens it names"
   exit 1
 fi
 if [ "$UNATTR_ERRORS" -ne 0 ]; then
