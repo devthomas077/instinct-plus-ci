@@ -97,9 +97,13 @@ def main():
 
     # 2. A verdict whose evidence is in the artifact and refused by the allow-list. This is the
     #    marking branch: publish continues, the name is counted and printed, the verdict is kept out.
-    root = fixture(base, "named-but-blocked", ["ui-open.png", "ui-open.xml", "ui-before-9.xml"],
-                   "point[2]: ok evidence_dump=ui-before-9.xml")
-    cases.append(("named-but-blocked", root, 0, "verdict_evidence_blocked=1", "ui-before-9.xml", None))
+    # ui-after-9.xml, not ui-before-9.xml: the before-dumps are now admitted by rule (a tap's claim
+    # names them), so a fixture built on one of those would have stopped testing the marking branch -
+    # which is exactly what this case did on publish #198, and it reported 4/5 instead of passing
+    # quietly. The fixture has to be a name the rule still refuses.
+    root = fixture(base, "named-but-blocked", ["ui-open.png", "ui-open.xml", "ui-after-9.xml"],
+                   "point[2]: ok evidence_dump=ui-after-9.xml")
+    cases.append(("named-but-blocked", root, 0, "verdict_evidence_blocked=1", "ui-after-9.xml", None))
 
     # 3. A dump named in the summary that is not in the artifact at all. This one stops the publish
     #    on its own, because the audit is claiming evidence that was never written.
