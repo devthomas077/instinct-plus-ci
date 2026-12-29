@@ -1612,6 +1612,8 @@ jobs:
           cp ci/anr.py /tmp/g/anr.py
           cp ci/node_info.py /tmp/g/node_info.py
           cp ci/emu-audit5.sh /tmp/g/emu-audit5.sh
+          cp ci/reply-answer.py /tmp/g/reply-answer.py
+          python3 -c "import ast;ast.parse(open('/tmp/g/reply-answer.py').read());print('reply-answer.py ok')"
           cp ci/chip.py /tmp/g/chip.py
           cp ci/pixels.py /tmp/g/pixels.py
           python3 -c "import ast;ast.parse(open('/tmp/g/tap.py').read());print('tap.py ok')"
@@ -1856,6 +1858,8 @@ jobs:
           cp ci/bounds.py /tmp/g/bounds.py
           cp ci/anr.py /tmp/g/anr.py
           cp ci/emu-audit5.sh /tmp/g/emu-audit5.sh
+          cp ci/reply-answer.py /tmp/g/reply-answer.py
+          python3 -c "import ast;ast.parse(open('/tmp/g/reply-answer.py').read());print('reply-answer.py ok')"
           cp ci/chip.py /tmp/g/chip.py
           cp ci/pixels.py /tmp/g/pixels.py
           python3 -c "import ast;ast.parse(open('/tmp/g/tap.py').read());print('tap.py ok')"
