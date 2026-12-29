@@ -927,7 +927,11 @@ shot() {
     # slow_test measures with comm -13 before and after; a fixed sentence here would be the fixture's
     # words rather than the app's behaviour, and it would go red the day the fixture is reworded.
     reply-wait) NOWORD_OK=1; WHY_NOWORD="it is a moment, not a screen: at this instant the provider may or may not have answered, and the proof that it answered is the new text slow_test measures" ;;
-    reply-slow) NOWORD_OK=1; WHY_NOWORD="the proof is the new text that appeared while it waited, which slow_test measures; the sentence itself is the fixture's, not the app's" ;;
+    # The verdict for this one is printed by slow_test as answer[reply-slow], and it fails the run
+    # unless that verdict is "answered" - so the state is checked by a named mechanism rather than left
+    # unasserted. It stays out of the word table because the sentence belongs to the fixture, not the
+    # app: a fixed word here would go red the day the fixture is reworded.
+    reply-slow) NOWORD_OK=1; WHY_NOWORD="slow_test proves it: answer[reply-slow] must read verdict=answered, and anything else fails the run" ;;
     # The dark frame is the chat screen with another palette: its words are the chat's words, so no
     # word can prove it. It is not counted as checked and it is not counted as missing either - it is
     # named, and the colour choice itself is proved by settings-dark.
@@ -3079,6 +3083,21 @@ slow_test() {                 # slow_test previous-state
     echo "slow_timeout[$name]: the screen after the wait:  [$(tr '\n' '|' < /tmp/now-slow.txt)]" | tee -a frames/timing.txt
     return 1
   fi
+  # Something changed is not an answer. Run #173's own published frames say why: going from
+  # reply-wait to reply-error adds two new strings (MODE1, MODE2) while the reply never came, so a
+  # check that only asks "did anything change" passes on a reply that was cut off. And "contains the
+  # expected word" does not separate them either - the demo reply sentence is already in the
+  # conversation, in all four reply frames. reply-answer.py asks what the new text IS and names the
+  # case: answered / cut / echo / silent. It sits next to this script because the build copies both.
+  if [ ! -f reply-answer.py ]; then
+    err "[$name] reply-answer.py is not next to the audit, so the answer was never checked"
+    return 1
+  fi
+  if ! ANSWER=$(python3 reply-answer.py frames/ui-reply-wait.xml frames/ui-probe-slow.xml "MODE5" 2>&1); then
+    err "[$name] the text that appeared is not an answer: $ANSWER"
+    return 1
+  fi
+  echo "answer[$name]: $ANSWER evidence_dump=ui-probe-slow.xml" | tee -a frames/timing.txt frames/summary.txt
   echo "timing[slow]: $((t1 - t0)) ms" | tee -a frames/timing.txt frames/summary.txt
   sleep 1
   shot "$name"
