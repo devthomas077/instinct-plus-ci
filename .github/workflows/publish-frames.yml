@@ -90,6 +90,18 @@ jobs:
           # root would delete the evidence before the guard could read it.
           path: gate-src
 
+      # Run #173 published with all nine named dumps allowed, so the guard's marking and crash
+      # branches never fired and the code had been proven only in a harness. This runs the shipped
+      # guard - lifted out of this workflow file, not a copy that can drift - against five fixtures
+      # that are each wrong in one specific way, so a branch that is waiting for its first real
+      # fault is checked every publish instead. It never fails the job: a broken guard may not be
+      # the reason a folder of evidence goes unpublished. Its count goes into the publish report.
+      - name: "Guard self-test: the guard's own branches, on fixtures"
+        run: |
+          python3 gate-src/ci/guard-self-test.py \
+            --workflow gate-src/.github/workflows/publish-frames.yml \
+            --gate gate-src/ci/publish-gate.sh
+
       - name: "Guard: only allowed screens, and no secret in any of them"
         run: |
           set -e
@@ -450,6 +462,11 @@ jobs:
           # The publish's own account, in the file a reader already opens: the audit's captured= and
           # the number of pictures actually published, in one place, so the gap is readable instead
           # of being a difference somebody has to notice.
+          # The self-test's count rides along: it is a number with a denominator about this guard,
+          # and a reader of the published summary is the person who needs it most.
+          if [ -f /tmp/guard-selftest.txt ] && [ -f /tmp/guard-report.txt ]; then
+            cat /tmp/guard-selftest.txt >> /tmp/guard-report.txt
+          fi
           if [ -f /tmp/guard-report.txt ]; then
             cat /tmp/guard-report.txt
             if [ -f "${{ inputs.folder }}/summary.txt" ]; then
