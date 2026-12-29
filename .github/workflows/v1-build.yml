@@ -1126,6 +1126,23 @@ jobs:
             exit 1
           fi
           echo "plugins removed: yes"
+          # Run #174 went red on this, and it is Thomas's rule: the app drew an "update available 3.5.0"
+          # dialog whose changelog is Chinese, right over its own drawer - the settings row was covered,
+          # every settings state after it failed, and the retry reproduced it with the same dump md5.
+          # Chinese text shown as an announcement is removed, not translated, and the announcement's
+          # source is the checker, so the checker goes. The patch makes the state the UI reads stay
+          # Loading; nothing collects the checker's state, so no request leaves the device either.
+          python3 ci/patch-no-update.py relay1/app/src/main/java/me/rerere/rikkahub
+          UC=relay1/app/src/main/java/me/rerere/rikkahub/utils/UpdateChecker.kt
+          if ! grep -q 'flatMapLatest { flowOf(UiState.Loading) }' "$UC"; then
+            echo "::error::the update check was not removed: UpdateChecker.kt does not carry the patch"
+            exit 1
+          fi
+          if grep -q 'updateCheckDisabledUntilEpochMillis' "$UC"; then
+            echo "::error::the update check is still wired: the setting that gates it is still read"
+            exit 1
+          fi
+          echo "update check removed: yes"
           # The upstream release build signs with a keystore from local.properties, which this runner
           # does not have. A debug signature still installs on the phone, and it keeps the build free
           # of secrets. This is the only line of app code we touch besides the plugins above.
