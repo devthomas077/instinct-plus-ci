@@ -3170,6 +3170,13 @@ echo "frames_kept_from_marker=$KEPT frames_taken_this_attempt=$SHOT captured_una
 # Which frames had no word to check, named. A count without the names cannot answer "is this a
 # working frame or a destination that passed by being photographed" - and that is the question.
 echo "states_no_verdict: unasserted=$NOEXPECT names=[${NOEXPECT_NAMES# }] skipped=$SKIPPED pixel_proved=$PIXEL_PROVED names=[${PIXEL_NAMES# }]" | tee -a frames/summary.txt
+# Two counters, two questions, and neither is the other's total: run #170 printed unchecked_frames=0
+# beside unasserted=1, both true - the composer sheet's frame had an ok line and no expected word, so
+# nothing was unchecked and that state was still unasserted. Said in one line, short enough to be read
+# whole, because the reader of a summary line reads the start of it and stops. Named legend_counters
+# and not legend: there is already one legend line in this summary, and two lines under one name is the
+# same fault this line exists to explain.
+echo "legend_counters: unchecked_frames = pictures with no check of any kind | unasserted = states with no expected word (a frame can be both, or neither)" | tee -a frames/summary.txt
 echo "unclassified=$UNCLASSIFIED_TAPS:$UNCLASSIFIED_LABELS" | tee -a frames/summary.txt
 # ok is a judgement, not a remainder. A frame counts here only when a check named that frame and
 # passed. captured - audit - app is arithmetic, and arithmetic cannot tell a frame nobody looked at
