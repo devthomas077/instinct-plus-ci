@@ -2465,7 +2465,10 @@ done
 echo "attempted=$((6 - UNATTEMPTED)) of 6 destinations, unattempted=$UNATTEMPTED:$UNATTEMPTED_NAMES" | tee -a frames/summary.txt
 # The taps the guard refused are counted separately, because they are neither passes nor failures.
 # Run #118 read a refused tap as "the screen did not change" and called the chat chip a defect.
-echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING point_reuse=$POINT_REUSE not_attempted=$NOT_ATTEMPTED approx=$APPROX_TAPS no_point=$NO_POINT_TAPS" | tee -a frames/summary.txt
+# This line used to print here, mid-run, and read as the run's totals: run #165 and #166 both carried
+# "no_point=0" while the last steps were still to come, and the same file's verdict said 6. A count
+# printed before the work ends is a partial number wearing a total's clothes, so the counters print
+# at the end, beside the colour line, where every step has already been counted.
 if [ "$UNATTEMPTED" -gt 0 ]; then
   err "VERDICT: $UNATTEMPTED of 6 destinations have no dump at all ($UNATTEMPTED_NAMES) - the flow never attempted them, and a destination nobody attempted cannot be reported as reached"
 fi
@@ -3098,6 +3101,8 @@ case "$RUNS_WITH_ARTIFACTS" in
 esac
 # The one line that says what this run found, built by colour_line at the top of this file so the
 # self-test can put known numbers through it.
+# Every counter the run keeps, printed once at the end where the numbers are final.
+echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING point_reuse=$POINT_REUSE not_attempted=$NOT_ATTEMPTED approx=$APPROX_TAPS no_point=$NO_POINT_TAPS" | tee -a frames/summary.txt
 colour_line "$ERRORS" "$APP_DEFECTS" "$AUDIT_ERRORS" "$AUDIT_DEFECTS" "$UNATTR_ERRORS" | tee -a frames/summary.txt
 # Named, one per line, in the file a reader already opens. A count of the app's errors is a number to
 # argue with; the four lines under it are the argument.
