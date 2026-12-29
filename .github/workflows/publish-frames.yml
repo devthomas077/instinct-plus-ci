@@ -276,7 +276,16 @@ jobs:
               # logged, so the guard still applies to the file; the elision is what lets a file whose
               # only long strings are timestamps and addresses be read at all.
               is_anr = stem.startswith("anr-") and suffix == ".txt"
-              if suffix not in ALLOWED_SUFFIX or (stem not in ALLOWED_STEMS and not is_anr):
+              # A tap's own before-dump is the evidence a claim's verdict rests on, and run #175
+              # published six verdicts whose evidence was refused: verdict_evidence_blocked=6. The rule
+              # is declared once and covers every future ui-before-N, instead of six names added by hand
+              # - a list of names covers six and leaves the seventh shut tomorrow. It is deliberately
+              # only the before-dumps: the after-dumps and everything else keep the old rule, because a
+              # rule must be narrower than the thing it excuses or it becomes a place to hide.
+              is_claim_evidence = re.fullmatch(r"ui-before-\d+", stem) is not None
+              if suffix not in ALLOWED_SUFFIX or (
+                  stem not in ALLOWED_STEMS and not is_anr and not is_claim_evidence
+              ):
                   blocked.append((rel, "not a screen on the allowed list"))
                   p.unlink()
                   continue
