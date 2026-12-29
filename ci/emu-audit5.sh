@@ -336,6 +336,7 @@ R_MISSING=0
 # finish_note line died on an unbound variable, took the run with it, and #146 stopped there with no
 # tally at all. A counter is declared before its first use, not before its last.
 FR_UNKNOWN=0
+FR_STEP_LIMIT=0
 # States whose own dump carried the word they expect. One number, so "how many screens were actually
 # confirmed" is not something a reader has to assemble from four counters that each count something
 # else. An independent audit read #148 and found three different definitions of "how many frames" in
@@ -2926,14 +2927,42 @@ note_line() {                 # note_line dump label
   # The note says a stream was cut; the finish reason says whether the app ended on a tool call or the
   # relay ended without sending one. Those are two different defects, and without the value the line
   # cannot tell them apart - so it is printed, and "unknown" is printed as unknown.
-  local fr
-  fr=$(adbq logcat -d 2>/dev/null | grep -o 'finish_reason=[a-zA-Z_]*' | tail -1 || true)
-  echo "finish_note[$2]: count=$n last=${v:-none} finish_reason=${fr#finish_reason=} evidence_dump=${1##*/}" | tee -a frames/summary.txt
-  if [ -n "$fr" ]; then
+  local fr src_of fr_word
+  # Two sources, because the reason is printed by one of them and looked for in the other. The app
+  # prints its own ending: service/ChatService.kt:803 logs "runTurn: finished (Completed)" with TAG
+  # ChatService, and this script looked only for "finish_reason=" - a word the app never writes - and
+  # reported "the app printed none" for four states while the line was in the log. A relay that carries
+  # the OpenAI field would print finish_reason=, so both are read and the line says which one answered.
+  fr=""; src_of=""
+  fr_word=$(adbq logcat -d 2>/dev/null | grep -o 'runTurn: finished (\([A-Za-z]*\)' | tail -1 | sed 's/.*(//; s/)$//' || true)
+  if [ -n "$fr_word" ]; then fr="$fr_word"; src_of="app"; fi
+  if [ -z "$fr" ]; then
+    fr_word=$(adbq logcat -d 2>/dev/null | grep -o 'finish_reason=[a-zA-Z_]*' | tail -1 | sed 's/^finish_reason=//' || true)
+    if [ -n "$fr_word" ]; then fr="$fr_word"; src_of="relay"; fi
+  fi
+  # The app's own endings are not the wire's words, and the mapping is written here so nobody has to
+  # guess it later: Completed is the model ending its turn without another tool call (the wire's
+  # "stop"), StepLimitReached is the step cap and says nothing about tools, and Paused and
+  # AwaitingApproval are not endings at all.
+  case "$src_of:$fr" in
+    app:Completed) fr="stop" ;;
+    app:StepLimitReached) fr="step_limit" ;;
+    app:Paused|app:AwaitingApproval) fr="not_an_ending" ;;
+  esac
+  echo "finish_note[$2]: count=$n last=${v:-none} finish_reason=${fr:-none} source=${src_of:-none} evidence_dump=${1##*/}" | tee -a frames/summary.txt
+  if [ "$fr" = "step_limit" ]; then
+    # The run stopped at the step cap, so it has no opinion about tools: counted here, kept out of the
+    # verdict AND out of its denominator. A run that did not measure the question cannot improve or
+    # worsen the ratio that answers it.
+    FR_STEP_LIMIT=$(( ${FR_STEP_LIMIT:-0} + 1 ))
+    echo "finish_reason[$2]: step_limit - the run stopped at the step cap, so it says nothing about tool calls and is kept out of that verdict" | tee -a frames/summary.txt
+  elif [ "$fr" = "not_an_ending" ]; then
+    echo "finish_reason[$2]: not an ending (source=$src_of) - the turn paused or waited for approval, so this is not the end of a reply" | tee -a frames/summary.txt
+  elif [ -n "$fr" ]; then
     case "$fr" in
-      *tool_calls*) echo "finish_reason[$2]: tool_calls - a complete ending, so a cut-off line here is the app contradicting its own rule" | tee -a frames/summary.txt ;;
-      *stop*)       echo "finish_reason[$2]: stop - the reply ended without tool_calls, so the relay did not send them" | tee -a frames/summary.txt ;;
-      *)            echo "finish_reason[$2]: $fr - neither tool_calls nor stop, so neither reading is proved" | tee -a frames/summary.txt ;;
+      *tool_calls*) echo "finish_reason[$2]: tool_calls - a complete ending, so a cut-off line here is the app contradicting its own rule (source=$src_of)" | tee -a frames/summary.txt ;;
+      *stop*|Completed) echo "finish_reason[$2]: stop - the reply ended without tool_calls, so the relay did not send them (source=$src_of)" | tee -a frames/summary.txt ;;
+      *)            echo "finish_reason[$2]: $fr - neither tool_calls nor stop, so neither reading is proved (source=$src_of)" | tee -a frames/summary.txt ;;
     esac
   else
     # One line for the whole run, printed where the run is tallied, instead of the same sentence
@@ -3261,8 +3290,11 @@ echo "app_defects=$APP_DEFECTS audit_defects=$AUDIT_DEFECTS states_not_reached=$
 if [ "$STATE_NOT_REACHED" -ne 0 ]; then
   err "VERDICT: $STATE_NOT_REACHED state(s) never got their reference screen, so what was photographed instead is not that state"
 fi
+if [ "${FR_STEP_LIMIT:-0}" -gt 0 ]; then
+  echo "finish_reason: $FR_STEP_LIMIT state(s) stopped at the step cap - counted, and kept out of the tool-call verdict and its denominator, because a run that stopped at the cap did not measure that question" | tee -a frames/summary.txt
+fi
 if [ "${FR_UNKNOWN:-0}" -gt 0 ]; then
-  echo "finish_reason: the app printed none in this logcat for $FR_UNKNOWN reply state(s), so a cut-off note cannot be attributed to tool_calls or to a relay that sent none - the field is what the app or the relay has to print, and until it does, this line is the whole finding about it" | tee -a frames/summary.txt
+  echo "finish_reason: the app printed none in this logcat for $FR_UNKNOWN reply state(s), so a cut-off note cannot be attributed to tool_calls or to a relay that sent none. The app prints it as 'runTurn: finished (Completed)' (ChatService.kt:803) and this line counts what neither source answered - a zero here after a run whose replies finished means the pattern and the app have drifted apart again. Until it does, this line is the whole finding about it" | tee -a frames/summary.txt
 fi
 # One line that says how many screens this run actually confirmed, and what the rest of the frames
 # are. Until #148 the answer had to be assembled from four counters, and an independent read of that
