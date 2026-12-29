@@ -337,6 +337,13 @@ R_MISSING=0
 # tally at all. A counter is declared before its first use, not before its last.
 FR_UNKNOWN=0
 FR_STEP_LIMIT=0
+# A tap proved by a node it came from rests on the dump taken just before it. That dump is counted
+# here, named on the line, and kept apart from the taps that were not proved: a verdict whose evidence
+# is not reachable is not the same fact as a verdict with no evidence, and the run has to be able to
+# say which it has.
+CLAIMS_PROVED=0
+CLAIMS_WITHDRAWN=0
+CLAIM_EVIDENCE=""
 # States whose own dump carried the word they expect. One number, so "how many screens were actually
 # confirmed" is not something a reader has to assemble from four counters that each count something
 # else. An independent audit read #148 and found three different definitions of "how many frames" in
@@ -1546,24 +1553,51 @@ tap_at() {                    # tap_at X Y label
     # point. A node that moved, a node that is gone, or a tap with no claim at all stays a no_point,
     # and the reason is written beside the name so nobody has to guess which of them happened.
     local why=""
-    if [ "$ck" = "class" ]; then
+    if [ "$ck" != "class" ] && [ "$ck" != "plus" ]; then
+      why="no claim was made"
+    elif [ ! -f "frames/ui-before-$STEP_N.xml" ]; then
+      # The claim names a file and the file is not there, so the claim is neither proved nor refuted:
+      # it is withdrawn. Counting it as a plain no_point would say the tap was aimed by nothing, which
+      # is a different and stronger statement than "the evidence for it was never written".
+      CLAIMS_WITHDRAWN=$((CLAIMS_WITHDRAWN + 1))
+      RULE_NOW="claim_withdrawn"
+      echo "claim_withdrawn[$STEP_N]: label='$label' - the dump this claim rests on (frames/ui-before-$STEP_N.xml) was never written, so the tap is neither proved nor counted as aimed by nothing" | tee -a frames/timing.txt frames/summary.txt
+      why="the evidence dump is missing"
+    elif [ "$ck" = "class" ]; then
       if why=$(claim_class_ok "frames/ui-before-$STEP_N.xml" "$cc" "$cb" "$x" "$y"); then
         RULE_NOW="claim_class"
       fi
-    elif [ "$ck" = "plus" ]; then
+    else
       if why=$(claim_plus_ok "frames/ui-before-$STEP_N.xml" "$cp"); then
         RULE_NOW="claim_plus"
       fi
-    else
-      why="no claim was made"
     fi
-    if [ "${RULE_NOW:-}" != "claim_class" ] && [ "${RULE_NOW:-}" != "claim_plus" ]; then
+    # A withdrawn claim is already counted as withdrawn. Counting it again here would make one missing
+    # file read as two different faults: a verdict nobody can check, and a tap aimed at nothing.
+    if [ "${RULE_NOW:-}" = "claim_withdrawn" ]; then
+      :
+    elif [ "${RULE_NOW:-}" != "claim_class" ] && [ "${RULE_NOW:-}" != "claim_plus" ]; then
       no_point "$label @ no pattern (${ck:-no claim}: ${why:-not proved})"
     fi
   elif ! point_holds "${RULE_NOW:-}"; then
     no_point "$label @ ${LAST_PATS[*]} rule=${RULE_NOW:-none}"
   fi
-  echo "point[$STEP_N]: label='$label' at $x $y rule=${RULE_NOW:-none} under='${UNDER_NOW:-<no answer>}'" | tee -a frames/timing.txt
+  case "${RULE_NOW:-}" in
+    claim_class|claim_plus)
+      # The evidence behind this verdict, named where the verdict is. The publish guard refuses this
+      # file today, and naming it is what lets that refusal be counted instead of guessed: a verdict
+      # whose evidence is unpublished is marked, not silently trusted.
+      CLAIMS_PROVED=$((CLAIMS_PROVED + 1))
+      CLAIM_EVIDENCE="$CLAIM_EVIDENCE ui-before-$STEP_N.xml"
+      echo "point[$STEP_N]: label='$label' at $x $y rule=${RULE_NOW} under='${UNDER_NOW:-<no answer>}' evidence_dump=ui-before-$STEP_N.xml" | tee -a frames/timing.txt frames/summary.txt
+      ;;
+    claim_withdrawn)
+      echo "point[$STEP_N]: label='$label' at $x $y rule=claim_withdrawn under='${UNDER_NOW:-<no answer>}' - no evidence dump, so this verdict is withdrawn" | tee -a frames/timing.txt frames/summary.txt
+      ;;
+    *)
+      echo "point[$STEP_N]: label='$label' at $x $y rule=${RULE_NOW:-none} under='${UNDER_NOW:-<no answer>}'" | tee -a frames/timing.txt
+      ;;
+  esac
   LAST_TAP_LABEL="$label"; LAST_TAP_XY="$x $y"; LAST_TAP_REFUSED=0
   TAP_T0=$(date +%s%3N)
   local before_md5 after_md5
@@ -3444,6 +3478,10 @@ textoverflow_report end-of-run
 # The one line that says what this run found, built by colour_line at the top of this file so the
 # self-test can put known numbers through it.
 # Every counter the run keeps, printed once at the end where the numbers are final.
+# Three numbers, three different facts: a tap proved by a node, a claim whose evidence was never
+# written, and a tap with nothing behind it. Adding them would produce one number that answers none of
+# the three questions.
+echo "claims: proved=$CLAIMS_PROVED withdrawn=$CLAIMS_WITHDRAWN evidence_dumps=${CLAIM_EVIDENCE# }" | tee -a frames/summary.txt
 echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING point_reuse=$POINT_REUSE not_attempted=$NOT_ATTEMPTED approx=$APPROX_TAPS no_point=$NO_POINT_TAPS" | tee -a frames/summary.txt
 colour_line "$ERRORS" "$APP_DEFECTS" "$AUDIT_ERRORS" "$AUDIT_DEFECTS" "$UNATTR_ERRORS" "$BLOCKED_EXTERNAL" | tee -a frames/summary.txt
 # Named, one per line, in the file a reader already opens. A count of the app's errors is a number to
