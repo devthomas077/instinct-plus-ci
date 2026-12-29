@@ -239,6 +239,11 @@ jobs:
           # onTextLayout carries hasVisualOverflow, which is true exactly when the text did not fit.
           # Inert until the audit sets log.tag.TextOverflow to DEBUG, and silent in release.
           python3 patches/patch-textoverflow.py relay1
+          # The label the probe found clipped. "التقاط صورة" drew as "التقاط ص..." in a 320dp sheet
+          # with four tiles, and run #167's own line says clipped=1 with that name. The camera tile
+          # now says "كاميرا" / "Camera": not "صورة", because that is already the gallery tile's
+          # label, and two tiles reading one word cannot be told apart by a reader or by the audit.
+          python3 patches/patch-camera-label.py relay1
 
       # The counter runs last on purpose: it has to read the tree every patch has finished with.
       # It prints how much it read and fails if it read nothing, because a check that counted
