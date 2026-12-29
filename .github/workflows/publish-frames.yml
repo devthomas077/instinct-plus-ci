@@ -98,6 +98,10 @@ jobs:
 
           root = pathlib.Path("artifact")
           files = sorted(p for p in root.rglob("*") if p.is_file())
+          # The names as DELIVERED, before this guard removes anything: a file it refuses is still a file the
+          # run wrote, and calling it "never written" would turn every refused piece of evidence into a second,
+          # false fault. The two are counted apart further down.
+          delivered_names = {p.name for p in files}
           print(f"guard: read {len(files)} files from the artifact")
           if not files:
               print("::error::the guard read zero files, so it proves nothing")
@@ -311,10 +315,19 @@ jobs:
                   if name:
                       evidence.append(name)
           kept_names = {p.name for p in files if p.exists()}
-          missing_evidence = [n for n in evidence if n not in kept_names]
-          print(f"guard: evidence_dumps={len(evidence)} missing={len(missing_evidence)}")
+          blocked_names = {rel.rsplit("/", 1)[-1] for rel, why in blocked}
+          # Two different faults, and they must not share a sentence. A name that is not in the artifact at all
+          # is an error: the summary claims evidence that was never written. A name that IS in the artifact and
+          # is refused by the allow-list is a marking: the verdict behind it exists and nobody can open it, so it
+          # is named, counted, and kept out of every ratio - neither a pass nor a failure.
+          missing_evidence = [n for n in evidence if n not in delivered_names]
+          blocked_evidence_named = [n for n in evidence if n in blocked_names]
+          print(f"guard: evidence_dumps={len(evidence)} missing={len(missing_evidence)} "
+                f"blocked_named={len(blocked_evidence_named)}")
           for n in missing_evidence:
-              print(f"::error::evidence_dump {n} is not in the published set, so a number in this summary rests on a file nobody can open")
+              print(f"::error::evidence_dump {n} is not in the artifact at all, so a number in this summary rests on a file that was never written")
+          for n in blocked_evidence_named:
+              print(f"::warning::evidence_dump {n} is named as the evidence behind a verdict and this guard refuses it: that verdict is marked and kept out of every ratio - it is not a pass and not a failure")
 
           # (3) A frame and its dump are one piece of evidence, not two: publishing the picture and
           # refusing the text leaves a reader with half of it. Any dump whose frame survived this
@@ -355,6 +368,10 @@ jobs:
               gh.write(f"publish: blocked_png={len(blocked_png)} declared_working={declared_working} "
                        f"evidence_dumps={len(evidence)} missing_evidence={len(missing_evidence)} "
                        f"half_pairs={len(half_pairs)} - a run may not count a state it does not let anyone open\n")
+              if blocked_evidence_named:
+                  gh.write(f"publish: verdict_evidence_blocked={len(blocked_evidence_named)} "
+                           f"names=[{' '.join(blocked_evidence_named)}] - verdicts whose own evidence this guard refuses, "
+                           f"marked and kept out of every ratio: not passes, not failures\n")
               for rel, why in blocked:
                   gh.write(f"publish: blocked {rel}: {why}\n")
           if kept == 0:
