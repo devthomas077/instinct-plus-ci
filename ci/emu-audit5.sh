@@ -23,6 +23,86 @@ no_point() {                  # no_point <name>
   NO_POINT_TAPS=$((NO_POINT_TAPS + 1))
   NO_POINT_NAMES="$NO_POINT_NAMES [$1]"
 }
+# Two taps have a source but no word: the reply box is aimed at by its class, the composer's + by the
+# «إرسال» row relation. Both used to clear their patterns (correctly - a stale pattern re-resolved the
+# point and pressed the drawer button in #107) and were then counted as taps with no point at all,
+# which said the audit did not know what it pressed when in fact it knew and had thrown the note away.
+# The note is kept now: the class and the bounds the point came from, or the point the + relation gave.
+# What proves it is the dump taken immediately before the tap, never the one the point came from: a
+# node that moved or went away leaves the tap counted, and the line says which of the two happened.
+claim_class_ok() {            # claim_class_ok <dump> <class> <x1 y1 x2 y2> <x> <y>
+  local dump="$1" cls="$2" bounds="$3" px="$4" py="$5"
+  [ -f "$dump" ] || { echo "no dump was taken before the tap"; return 1; }
+  python3 - "$dump" "$cls" "$bounds" "$px" "$py" <<'PYCLAIM'
+import re, sys, xml.etree.ElementTree as ET
+dump, cls, bounds, px, py = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
+m = re.match(r"(\d+) (\d+) (\d+) (\d+)$", bounds.strip())
+if not m:
+    print("the claim did not carry four numbers ('%s')" % bounds); raise SystemExit(1)
+want = tuple(map(int, m.groups()))
+try:
+    root = ET.parse(dump).getroot()
+except Exception:
+    print("the dump taken before the tap cannot be read"); raise SystemExit(1)
+seen = []
+for n in root.iter("node"):
+    if (n.get("class") or "") != cls:
+        continue
+    r = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
+    if not r:
+        continue
+    b = tuple(map(int, r.groups()))
+    seen.append(b)
+    if b == want and b[0] <= px <= b[2] and b[1] <= py <= b[3]:
+        print("the %s is still at %s in the dump before the tap and holds (%d,%d)"
+              % (cls.split(".")[-1], bounds.strip(), px, py))
+        raise SystemExit(0)
+if seen:
+    print("no %s at %s in the dump before the tap; that class is at %s"
+          % (cls.split(".")[-1], bounds.strip(), " ".join("%d,%d-%d,%d" % b for b in seen[:4])))
+else:
+    print("no %s anywhere in the dump before the tap" % cls.split(".")[-1])
+raise SystemExit(1)
+PYCLAIM
+}
+claim_plus_ok() {             # claim_plus_ok <dump> <x y>
+  local dump="$1" want="$2" now
+  [ -f "$dump" ] || { echo "no dump was taken before the tap"; return 1; }
+  now=$(composer_plus "$dump" 2>/dev/null) || { echo "the + cannot be resolved in the dump before the tap"; return 1; }
+  if [ "$now" = "$want" ]; then
+    echo "the + still resolves to ($want) in the dump before the tap"
+    return 0
+  fi
+  echo "the + resolves to ($now) in the dump before the tap, not ($want)"
+  return 1
+}
+# The composer sheet's own chrome, as opposed to the tiles a version may add or rename. A picture of a
+# sheet that opened empty is a picture of nothing, and #168 counted that frame as unchecked because no
+# line named it: the tiles are pinned by COMPOSER_MENU_EXPECT when somebody sets it, and the chrome is
+# what is there whenever a sheet is drawn at all.
+composer_menu_frame_ok() {    # composer_menu_frame_ok <dump>; sets COMPOSER_MENU_WHY
+  local dump="$1"
+  local want="${COMPOSER_MENU_CHROME-إغلاق الورقة|مقبض السحب|الإضافات|ضغط السجل}"
+  COMPOSER_MENU_WHY=""
+  [ -f "$dump" ] || { COMPOSER_MENU_WHY="there is no dump for the picture"; return 1; }
+  local miss
+  miss=$(python3 - "$dump" "$want" <<'PYCHROME'
+import sys, xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    print("the dump cannot be read"); raise SystemExit(0)
+words = set()
+for n in root.iter("node"):
+    words.add((n.get("text") or "").strip())
+    words.add((n.get("content-desc") or "").strip())
+want = [w for w in sys.argv[2].split("|") if w]
+print(" ".join(w for w in want if w not in words))
+PYCHROME
+)
+  if [ -n "$miss" ]; then COMPOSER_MENU_WHY="the sheet is missing:$miss"; return 1; fi
+  return 0
+}
 # Proof the classifier answers both ways: a rule test that only ever agrees is a signature. This runs
 # before anything touches the device, so it costs nothing when it is not asked for.
 if [ "${I_PLUS_SELFTEST:-}" = "colour" ]; then
@@ -75,6 +155,93 @@ if [ "${I_PLUS_SELFTEST:-}" = "point" ]; then
     echo "self-test: WRONG - counter=$NO_POINT_TAPS names='$NO_POINT_NAMES'"; _rc=1
   fi
   echo "self-test: point classifier, 6 cases, rc=$_rc (0 = all as expected)"
+  exit "$_rc"
+fi
+if [ "${I_PLUS_SELFTEST:-}" = "claims" ]; then
+  _rc=0
+  # A fixture with one EditText where the tap expects it. Both answers are asked for: the same node
+  # must prove the point, and a node that moved must not - a claim check that only ever agrees is the
+  # signature of the thing this fix is replacing.
+  _st_dump=/tmp/selftest-claim.xml
+  cat > "$_st_dump" <<'PYST'
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<hierarchy rotation="0">
+  <node class="android.widget.FrameLayout" text="" content-desc="" clickable="false" bounds="[0,0][320,640]">
+    <node class="android.widget.EditText" text="" content-desc="رسالة" clickable="true" bounds="[0,500][320,560]" />
+    <node class="android.widget.Button" text="إرسال" content-desc="" clickable="true" bounds="[270,500][320,560]" />
+  </node>
+</hierarchy>
+PYST
+  _case() {                   # _case <label> <want rc> <cmd...>
+    local label="$1" want="$2"; shift 2
+    local out rc
+    out=$("$@" 2>&1); rc=$?
+    if { [ "$want" = "0" ] && [ "$rc" -eq 0 ]; } || { [ "$want" = "1" ] && [ "$rc" -ne 0 ]; }; then
+      echo "self-test: ok - $label -> rc=$rc: $out"
+    else
+      echo "self-test: WRONG - $label -> rc=$rc (expected $want): $out"; _rc=1
+    fi
+  }
+  _case "the EditText is where the point was taken" 0         claim_class_ok "$_st_dump" android.widget.EditText "0 500 320 560" 160 530
+  _case "the same class at different bounds does not prove it" 1         claim_class_ok "$_st_dump" android.widget.EditText "0 400 320 460" 160 430
+  _case "a class that is not on the screen does not prove it" 1         claim_class_ok "$_st_dump" android.widget.AutoCompleteTextView "0 500 320 560" 160 530
+  _case "a dump that is not there does not prove it" 1         claim_class_ok /tmp/selftest-no-such-dump.xml android.widget.EditText "0 500 320 560" 160 530
+  # The + claim compares two points, so it is tested with the resolver stubbed: the point it compares
+  # is the point composer_plus answered, not a number typed into the test. The stub answers by the
+  # dump it is given, which is what the real one does too.
+  cp -f "$_st_dump" /tmp/selftest-plus-same.xml
+  composer_plus() { case "${1:-}" in *same*) echo "284 612" ;; *) echo "160 500" ;; esac; }
+  _case "the + resolves to the same point" 0 claim_plus_ok /tmp/selftest-plus-same.xml "284 612"
+  _case "the + resolving somewhere else does not prove it" 1 claim_plus_ok /tmp/selftest-plus-same.xml "160 500"
+  _case "the + that cannot be resolved does not prove it" 1 claim_plus_ok /tmp/selftest-no-such-dump.xml "284 612"
+  echo "self-test: point claims, 7 cases, rc=$_rc (0 = all as expected)"
+  exit "$_rc"
+fi
+if [ "${I_PLUS_SELFTEST:-}" = "menu" ]; then
+  _rc=0
+  # Two pictures of the same frame: one a sheet that carries its own chrome, one a sheet that opened
+  # without it. The check must pass the first and fail the second, and the failing case is the one
+  # that says the line is a check rather than a formality.
+  _st_full=/tmp/selftest-menu-full.xml
+  _st_half=/tmp/selftest-menu-half.xml
+  cat > "$_st_full" <<'PYST'
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<hierarchy rotation="0">
+  <node class="android.widget.FrameLayout" text="" content-desc="" clickable="false" bounds="[0,0][320,640]">
+    <node class="android.widget.TextView" text="إغلاق الورقة" content-desc="" clickable="true" bounds="[0,300][40,340]" />
+    <node class="android.widget.TextView" text="مقبض السحب" content-desc="" clickable="false" bounds="[120,300][200,310]" />
+    <node class="android.widget.TextView" text="كاميرا" content-desc="" clickable="true" bounds="[10,340][80,400]" />
+    <node class="android.widget.TextView" text="الإضافات" content-desc="" clickable="true" bounds="[0,440][320,480]" />
+    <node class="android.widget.TextView" text="ضغط السجل" content-desc="" clickable="true" bounds="[0,490][320,530]" />
+  </node>
+</hierarchy>
+PYST
+  cat > "$_st_half" <<'PYST'
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<hierarchy rotation="0">
+  <node class="android.widget.FrameLayout" text="" content-desc="" clickable="false" bounds="[0,0][320,640]">
+    <node class="android.widget.TextView" text="إغلاق الورقة" content-desc="" clickable="true" bounds="[0,300][40,340]" />
+    <node class="android.widget.TextView" text="مقبض السحب" content-desc="" clickable="false" bounds="[120,300][200,310]" />
+    <node class="android.widget.TextView" text="كاميرا" content-desc="" clickable="true" bounds="[10,340][80,400]" />
+  </node>
+</hierarchy>
+PYST
+  if composer_menu_frame_ok "$_st_full"; then
+    echo "self-test: ok - a sheet with its chrome passes"
+  else
+    echo "self-test: WRONG - a sheet with its chrome failed: $COMPOSER_MENU_WHY"; _rc=1
+  fi
+  if composer_menu_frame_ok "$_st_half"; then
+    echo "self-test: WRONG - a sheet without «الإضافات» and «ضغط السجل» passed"; _rc=1
+  else
+    echo "self-test: ok - a sheet missing its chrome fails: $COMPOSER_MENU_WHY"
+  fi
+  if composer_menu_frame_ok /tmp/selftest-no-such-dump.xml; then
+    echo "self-test: WRONG - a missing dump passed"; _rc=1
+  else
+    echo "self-test: ok - a missing dump fails: $COMPOSER_MENU_WHY"
+  fi
+  echo "self-test: composer-menu frame, 3 cases, rc=$_rc (0 = all as expected)"
   exit "$_rc"
 fi
 # Every call to the device goes through adbq, which is adb with its stdin taken away. `adb` reads
@@ -998,20 +1165,27 @@ for n in root.iter("node"):
         m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
         if m:
             x1, y1, x2, y2 = map(int, m.groups())
-            print((x1 + x2) // 2, (y1 + y2) // 2)
+            print((x1 + x2) // 2, (y1 + y2) // 2, x1, y1, x2, y2)
             raise SystemExit(0)
 raise SystemExit(1)
 PYTAP
 )
   if [ -z "$xy" ]; then err "[$label] no $cls on the screen"; return 1; fi
-  echo "tap $label at $xy"
+  # Six numbers now: the centre the tap uses, and the rectangle it came from. The rectangle is the
+  # claim - what tap_at checks against the dump in front of the tap.
+  local cx cy b1 b2 b3 b4
+  cx=$(printf '%s' "$xy" | cut -d' ' -f1); cy=$(printf '%s' "$xy" | cut -d' ' -f2)
+  b1=$(printf '%s' "$xy" | cut -d' ' -f3); b2=$(printf '%s' "$xy" | cut -d' ' -f4)
+  b3=$(printf '%s' "$xy" | cut -d' ' -f5); b4=$(printf '%s' "$xy" | cut -d' ' -f6)
+  echo "tap $label at $cx $cy from [$b1,$b2][$b3,$b4] ($cls)"
   # This point came from a class, not from a text pattern. Leaving the previous step's patterns in
   # LAST_PATS made tap_at re-resolve the tap with them: run #107 asked for the reply box at 160 550
   # and pressed 284 56, the drawer button, because the drawer's own label matched the chat-chip
   # patterns from the step before. The class is the target here; there is no pattern to re-resolve.
   LAST_PATS=()
   LAST_DUMP="$dump"
-  tap_at $xy "${label:-tap}"
+  CLAIM_KIND="class"; CLAIM_CLASS="$cls"; CLAIM_BOUNDS="$b1 $b2 $b3 $b4"
+  tap_at "$cx" "$cy" "${label:-tap}"
   sleep 2
 }
 
@@ -1193,6 +1367,12 @@ need_xy() {                   # need_xy <what> <x> <y>
 tap_at() {                    # tap_at X Y label
   local x="$1" y="$2" label="${3:-tap}" d info
   STEP_N=$((STEP_N + 1))
+  # The claim belongs to THIS tap: taken here and cleared here, so a tap that makes none cannot be
+  # proved by the step before it. RULE_NOW is cleared for the same reason - a coordinate tap used to
+  # print the rule of whichever patterned tap ran last, which read as an answer about this one.
+  local ck="${CLAIM_KIND:-}" cc="${CLAIM_CLASS:-}" cb="${CLAIM_BOUNDS:-}" cp="${CLAIM_POINT:-}"
+  CLAIM_KIND=""; CLAIM_CLASS=""; CLAIM_BOUNDS=""; CLAIM_POINT=""
+  RULE_NOW=""
   # The point of THIS tap, or nothing. LAST_TAP_XY is written at the end of a successful tap and by
   # no refusal, so a refused tap used to leave the previous step's point behind and every reader of
   # it measured a tap that was never taken: run 52076631871 judged the drawer at (160,174), which is
@@ -1281,6 +1461,12 @@ tap_at() {                    # tap_at X Y label
   if [ -n "$LAST_DUMP" ] && [ -f "$LAST_DUMP" ]; then
     info=$(python3 /tmp/g/node_info.py "$LAST_DUMP" "${LAST_PATS[@]}" 2>/dev/null)
   fi
+  # A tap with a claim needs a picture of the screen in front of it as much as a patterned tap does:
+  # the claim is checked against that dump, and the same dump is what says what is under the point.
+  # Taken once, here, so the two lines cannot describe two different screens.
+  if [ "${#LAST_PATS[@]}" -eq 0 ] && [ -n "$ck" ]; then
+    fresh_dump "before-$STEP_N" >/dev/null 2>&1 || true
+  fi
   # What is under the point, read from the dump taken just now - not from the match that produced the
   # point. A point that was right for one screen is right for another only by coincidence, and run
   # #124 pressed the drawer button twice because the second step inherited the first step's point.
@@ -1307,7 +1493,25 @@ tap_at() {                    # tap_at X Y label
   # One decision per tap that is actually taken, made where the rule is known: no pattern at all is a
   # coordinate tap, and a rule that is not holds_point is a tap aimed by proximity or by tree order.
   if [ "${#LAST_PATS[@]}" -eq 0 ]; then
-    no_point "$label @ no pattern"
+    # No pattern - but a source, maybe. The point is proved only by the dump taken just before the
+    # tap: the same class at the same bounds that holds the point, or the + resolving to the same
+    # point. A node that moved, a node that is gone, or a tap with no claim at all stays a no_point,
+    # and the reason is written beside the name so nobody has to guess which of them happened.
+    local why=""
+    if [ "$ck" = "class" ]; then
+      if why=$(claim_class_ok "frames/ui-before-$STEP_N.xml" "$cc" "$cb" "$x" "$y"); then
+        RULE_NOW="claim_class"
+      fi
+    elif [ "$ck" = "plus" ]; then
+      if why=$(claim_plus_ok "frames/ui-before-$STEP_N.xml" "$cp"); then
+        RULE_NOW="claim_plus"
+      fi
+    else
+      why="no claim was made"
+    fi
+    if [ "${RULE_NOW:-}" != "claim_class" ] && [ "${RULE_NOW:-}" != "claim_plus" ]; then
+      no_point "$label @ no pattern (${ck:-no claim}: ${why:-not proved})"
+    fi
   elif ! point_holds "${RULE_NOW:-}"; then
     no_point "$label @ ${LAST_PATS[*]} rule=${RULE_NOW:-none}"
   fi
@@ -2328,6 +2532,10 @@ composer_menu() {
   local PX PY
   PX=$(printf '%s' "$xy" | cut -d' ' -f1); PY=$(printf '%s' "$xy" | cut -d' ' -f2)
   LAST_PATS=(); LAST_DUMP="$before"
+  # The + has no word of its own, so the claim is the point the «إرسال» row relation gave: tap_at
+  # re-runs that relation on the dump in front of the tap and the tap is proved only if it lands in
+  # the same place. A sheet that opened while the composer moved leaves this counted, not passed.
+  CLAIM_KIND="plus"; CLAIM_POINT="$xy"
   tap_at "$PX" "$PY" "composer-menu +"
   sleep 2
   fresh_dump composer-menu >/dev/null 2>&1 || true
@@ -2402,6 +2610,16 @@ PYITEMS
   echo "composer-menu: items=$N_ITEMS = $items evidence_dump=ui-composer-menu.xml" >> frames/timing.txt
   echo "composer-menu: labelled=$N_LABELS on the sheet = $all_labels" | tee -a frames/summary.txt
   echo "composer-menu: labelled=$N_LABELS on the sheet = $all_labels" >> frames/timing.txt
+  # The picture is checked by what is on it. #168 kept this frame and nothing named it, so it could
+  # not be counted as verified - a frame whose only evidence is that it exists is the family of lies
+  # this audit keeps finding. The sheet's own chrome is the test: it is there whenever a sheet is
+  # drawn, and a sheet that opened empty fails here instead of passing as "a picture was taken".
+  if composer_menu_frame_ok "frames/ui-composer-menu.xml"; then
+    echo "ok[frames/ui-composer-menu.xml]: the sheet is drawn with its own chrome and $N_ITEMS labelled item(s) = $items" | tee -a frames/summary.txt
+  else
+    err "[$name] the picture does not show the sheet: $COMPOSER_MENU_WHY"
+    APP_DEFECTS=$((APP_DEFECTS + 1))
+  fi
   # Pinned or unpinned, said out loud: an unpinned list is a discovery, not coverage.
   if [ -z "$COMPOSER_MENU_EXPECT" ]; then
     echo "composer-menu: items are UNPINNED - this run discovered them; set COMPOSER_MENU_EXPECT to these labels and the next run asserts them" | tee -a frames/summary.txt
