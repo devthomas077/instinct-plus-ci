@@ -80,9 +80,10 @@ claim_plus_ok() {             # claim_plus_ok <dump> <x y>
 # sheet that opened empty is a picture of nothing, and #168 counted that frame as unchecked because no
 # line named it: the tiles are pinned by COMPOSER_MENU_EXPECT when somebody sets it, and the chrome is
 # what is there whenever a sheet is drawn at all.
+COMPOSER_MENU_CHROME="إغلاق الورقة|مقبض السحب|الإضافات|ضغط السجل"
 composer_menu_frame_ok() {    # composer_menu_frame_ok <dump>; sets COMPOSER_MENU_WHY
   local dump="$1"
-  local want="${COMPOSER_MENU_CHROME-إغلاق الورقة|مقبض السحب|الإضافات|ضغط السجل}"
+  local want="$COMPOSER_MENU_CHROME"
   COMPOSER_MENU_WHY=""
   [ -f "$dump" ] || { COMPOSER_MENU_WHY="there is no dump for the picture"; return 1; }
   local miss
