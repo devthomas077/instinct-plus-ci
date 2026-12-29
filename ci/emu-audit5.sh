@@ -2990,12 +2990,21 @@ slow_test() {                 # slow_test previous-state
     echo "external[$name]: the provider endpoint $ext" | tee -a frames/timing.txt
     case "$ext" in
       answering*) err "[$name] the slow provider never answered" ;;
-      *)
-        # Not an app error: the endpoint is down, and the app cannot answer for it. Counted, named,
-        # and kept out of app_errors - the run still goes red through the frame that was never
-        # captured, which is the honest place for that.
+      unreachable*)
+        # Only a host that does not answer at all excuses the app: DNS, connection, no route. That is
+        # unambiguous, and nothing the app could have done would change it.
         BLOCKED_EXTERNAL=$((BLOCKED_EXTERNAL + 1)); BLOCKED_NAMES="$BLOCKED_NAMES $name"
         echo "blocked_external[$name]: the provider endpoint $ext, so the missing frame is that and not the app" | tee -a frames/summary.txt
+        return 1 ;;
+      *)
+        # The rule this case is built on, written here because it is the reason for the shape: an
+        # exception must be NARROWER than the thing it excuses. Wider, and it becomes a place to hide.
+        # A 5xx on a probe path is NOT proof that the path the app uses is down: run #172 passed the
+        # slow reply while /v1/models was still returning 503, so "the store is closed" and "the chat
+        # path answers" were true in the same hour. Excusing the app on that would hide a real defect
+        # behind a number that was never about this request - so the probe's answer is printed and the
+        # failure stays the app's.
+        err "[$name] the slow provider never answered (the provider endpoint was $ext - printed as context, not as an excuse)"
         return 1 ;;
     esac
     # What the screen showed instead, and what it already showed when the wait began. Run #171 failed
@@ -3395,6 +3404,11 @@ case "$RUNS_WITH_ARTIFACTS" in
     fi
     ;;
 esac
+# The probe's report, taken again here. The one after the composer sheet covers every clipped label
+# the app logged up to that moment and nothing after it - run #172 printed clipped=0 there and the
+# report read as a statement about the whole run. A second report at the end costs one logcat read and
+# makes the number say what it measures: the whole run, not the first half of it.
+textoverflow_report end-of-run
 # The one line that says what this run found, built by colour_line at the top of this file so the
 # self-test can put known numbers through it.
 # Every counter the run keeps, printed once at the end where the numbers are final.
