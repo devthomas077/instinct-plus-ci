@@ -2945,12 +2945,24 @@ slow_test() {                 # slow_test previous-state
     texts frames/ui-probe-slow.xml > /tmp/now-slow.txt
     if comm -13 /tmp/before-slow.txt /tmp/now-slow.txt | grep -q .; then t1=$(adbq shell date +%s%3N | tr -d '\r'); break; fi
   done
-  if [ -z "$t1" ]; then err "[$name] the slow provider never answered"; return 1; fi
+  if [ -z "$t1" ]; then
+    err "[$name] the slow provider never answered"
+    # What the screen showed instead, and what it already showed when the wait began. Run #171 failed
+    # here twice and the line could not say which of two things happened: a provider that said nothing,
+    # or an app that showed the SAME error it showed on the previous turn - the baseline already carried
+    # «الرد اتقطع [error]» from reply-tool, so an identical error is not "new text" and the loop cannot
+    # see it. Both lists go in the log, because the next reader should not have to guess between them.
+    echo "slow_timeout[$name]: the screen before the wait: [$(tr '\n' '|' < /tmp/before-slow.txt)]" | tee -a frames/timing.txt
+    echo "slow_timeout[$name]: the screen after the wait:  [$(tr '\n' '|' < /tmp/now-slow.txt)]" | tee -a frames/timing.txt
+    return 1
+  fi
   echo "timing[slow]: $((t1 - t0)) ms" | tee -a frames/timing.txt frames/summary.txt
   sleep 1
   shot "$name"
 }
-slow_test reply-tool || err "[reply-slow] the message was not sent"
+# No second error here: slow_test reports its own failures, and a caller's line saying "the message
+# was not sent" counted one failure twice and named a cause the test had not established.
+slow_test reply-tool || true
 
 hang_test() {                 # hang_test previous-state
   local prev="$1" name="reply-hang" t0 t1 base cur now deadline
@@ -3016,7 +3028,7 @@ hang_test() {                 # hang_test previous-state
   shot "$name" 1
   note_line "frames/ui-$name.xml" "$name"
 }
-hang_test reply-tool || err "[reply-hang] the message was not sent"
+hang_test reply-tool || true
 
 # The one field that decides whether a reply is drawn as it arrives or after it is finished, read
 # from the app's own preferences file. This is the audit build on the emulator, not the phone.
