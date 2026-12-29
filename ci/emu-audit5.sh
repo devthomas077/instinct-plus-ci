@@ -11,9 +11,13 @@ set -uo pipefail
 # idea, and total= left both defect counters out - so a run with defects could print total=0.
 # Run #164 printed audit=2 audit_defects=0: two audit verdicts and no defect lines, both true, and
 # a reader could not tell which of the two numbers was the audit's own answer.
-colour_line() {               # colour_line <app_errors> <app_defects> <audit_errors> <audit_defects> <unattributed>
-  local ae="$1" ad="$2" ve="$3" vd="$4" un="$5"
-  echo "colour: app_errors=$ae app_defects=$ad audit_errors=$ve audit_defects=$vd unattributed=$un total=$((ae + ad + ve + vd + un))"
+colour_line() {               # colour_line <app_errors> <app_defects> <audit_errors> <audit_defects> <unattributed> <blocked_external>
+  local ae="$1" ad="$2" ve="$3" vd="$4" un="$5" bx="${6:-0}"
+  # blocked_external is counted and named, and it is NOT in total: a failure caused by an endpoint that
+  # is down is not a finding about this app, and adding it to the total would make the run look worse
+  # for a fact nobody here controls. It is also not folded into app_errors, which is what run #171 did
+  # by counting one slow reply twice and calling it the app's.
+  echo "colour: app_errors=$ae app_defects=$ad audit_errors=$ve audit_defects=$vd unattributed=$un blocked_external=$bx total=$((ae + ad + ve + vd + un))"
 }
 point_holds() {               # point_holds <rule from tap.py>
   case "${1:-}" in *holds_point*) return 0 ;; esac
@@ -30,6 +34,33 @@ no_point() {                  # no_point <name>
 # The note is kept now: the class and the bounds the point came from, or the point the + relation gave.
 # What proves it is the dump taken immediately before the tap, never the one the point came from: a
 # node that moved or went away leaves the tap counted, and the line says which of the two happened.
+# A failure that is the endpoint's, not the app's, has to be counted as its own thing or it will be
+# read as an app defect every time - which is what run #171 did twice: the relay's store was closed
+# (503 store_unreadable) and the audit reported the app. The host is read from the apk the same way the
+# build reads it, and only the host: no token, no key, nothing that could be a secret.
+relay_host() {                # relay_host -> the relay host this apk talks to, or nothing
+  local h=""
+  if [ -n "${APK:-}" ] && [ -f "${APK:-}" ]; then
+    h=$(unzip -p "$APK" 'classes*.dex' 2>/dev/null | strings -n 8 \
+        | grep -o 'relay\.[A-Za-z0-9.-]*\.workers\.dev' | sort -u | head -1)
+  fi
+  printf '%s' "$h"
+}
+external_state() {            # external_state -> answering(<code>) | failing(<code>) | unreachable(<code>) | unknown(<why>)
+  local host code
+  host=$(relay_host)
+  if [ -z "$host" ]; then echo "unknown(no relay host in the apk)"; return; fi
+  # The path the app actually calls, not the root: the root answered 404 while the models path was
+  # returning 503, so a root probe would have called a closed store "answering".
+  # The code is captured, not defaulted with ||: curl prints 000 on its own AND exits non-zero, so
+  # "|| echo 000" produced 000000 and a dead host read as an answer. Only three digits count.
+  code=$(curl -sS -o /dev/null -m 15 -w '%{http_code}' "https://$host/v1/models" 2>/dev/null) || code=""
+  case "$code" in
+    5??) echo "failing($code)" ;;
+    2??|3??|4??) echo "answering($code)" ;;
+    *) echo "unreachable(no answer)" ;;
+  esac
+}
 claim_class_ok() {            # claim_class_ok <dump> <class> <x1 y1 x2 y2> <x> <y>
   local dump="$1" cls="$2" bounds="$3" px="$4" py="$5"
   [ -f "$dump" ] || { echo "no dump was taken before the tap"; return 1; }
@@ -119,18 +150,23 @@ if [ "${I_PLUS_SELFTEST:-}" = "colour" ]; then
   }
   # One known defect of each kind: the line must say 1 and 1, not 2 and 0.
   _want "one app defect and one audit defect" \
-        "$(colour_line 0 1 0 1 0)" \
-        "colour: app_errors=0 app_defects=1 audit_errors=0 audit_defects=1 unattributed=0 total=2"
+        "$(colour_line 0 1 0 1 0 0)" \
+        "colour: app_errors=0 app_defects=1 audit_errors=0 audit_defects=1 unattributed=0 blocked_external=0 total=2"
   # Two audit verdicts and no defect lines - #164's own numbers. Both are true, and the line names
   # which is which, so neither can be read as the other.
   _want "two audit verdicts, no defects" \
-        "$(colour_line 0 0 2 0 0)" \
-        "colour: app_errors=0 app_defects=0 audit_errors=2 audit_defects=0 unattributed=0 total=2"
+        "$(colour_line 0 0 2 0 0 0)" \
+        "colour: app_errors=0 app_defects=0 audit_errors=2 audit_defects=0 unattributed=0 blocked_external=0 total=2"
   # Nothing anywhere: the total is the sum of the counters, so it can only be zero when they all are.
   _want "no findings at all" \
-        "$(colour_line 0 0 0 0 0)" \
-        "colour: app_errors=0 app_defects=0 audit_errors=0 audit_defects=0 unattributed=0 total=0"
-  echo "self-test: colour line, 3 cases, rc=$_rc (0 = all as expected)"
+        "$(colour_line 0 0 0 0 0 0)" \
+        "colour: app_errors=0 app_defects=0 audit_errors=0 audit_defects=0 unattributed=0 blocked_external=0 total=0"
+  # A blocked endpoint is named in its own field and kept OUT of the total: the run is not worse for a
+  # fact it does not control, and the number is still printed so nobody has to infer it from silence.
+  _want "a blocked endpoint, no findings" \
+        "$(colour_line 0 0 0 0 0 1)" \
+        "colour: app_errors=0 app_defects=0 audit_errors=0 audit_defects=0 unattributed=0 blocked_external=1 total=0"
+  echo "self-test: colour line, 4 cases, rc=$_rc (0 = all as expected)"
   exit "$_rc"
 fi
 if [ "${I_PLUS_SELFTEST:-}" = "point" ]; then
@@ -321,6 +357,9 @@ MOMENT_STATES="reply-wait reply-slow"
 WORKING_FILES="before-drawer-open"
 NOEXPECT=0
 NOEXPECT_NAMES=""
+# A failure the endpoint caused. Counted and named, never folded into app_errors.
+BLOCKED_EXTERNAL=0
+BLOCKED_NAMES=""
 # The frames this flow is meant to produce. A missing one is named at the end, so a run that stops
 # half way says where it stopped instead of "16, not 17".
 FRAMES_EXPECTED=$(cat /tmp/g/expected-frames.txt 2>/dev/null)
@@ -2946,7 +2985,19 @@ slow_test() {                 # slow_test previous-state
     if comm -13 /tmp/before-slow.txt /tmp/now-slow.txt | grep -q .; then t1=$(adbq shell date +%s%3N | tr -d '\r'); break; fi
   done
   if [ -z "$t1" ]; then
-    err "[$name] the slow provider never answered"
+    local ext
+    ext=$(external_state)
+    echo "external[$name]: the provider endpoint $ext" | tee -a frames/timing.txt
+    case "$ext" in
+      answering*) err "[$name] the slow provider never answered" ;;
+      *)
+        # Not an app error: the endpoint is down, and the app cannot answer for it. Counted, named,
+        # and kept out of app_errors - the run still goes red through the frame that was never
+        # captured, which is the honest place for that.
+        BLOCKED_EXTERNAL=$((BLOCKED_EXTERNAL + 1)); BLOCKED_NAMES="$BLOCKED_NAMES $name"
+        echo "blocked_external[$name]: the provider endpoint $ext, so the missing frame is that and not the app" | tee -a frames/summary.txt
+        return 1 ;;
+    esac
     # What the screen showed instead, and what it already showed when the wait began. Run #171 failed
     # here twice and the line could not say which of two things happened: a provider that said nothing,
     # or an app that showed the SAME error it showed on the previous turn - the baseline already carried
@@ -3348,7 +3399,7 @@ esac
 # self-test can put known numbers through it.
 # Every counter the run keeps, printed once at the end where the numbers are final.
 echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING point_reuse=$POINT_REUSE not_attempted=$NOT_ATTEMPTED approx=$APPROX_TAPS no_point=$NO_POINT_TAPS" | tee -a frames/summary.txt
-colour_line "$ERRORS" "$APP_DEFECTS" "$AUDIT_ERRORS" "$AUDIT_DEFECTS" "$UNATTR_ERRORS" | tee -a frames/summary.txt
+colour_line "$ERRORS" "$APP_DEFECTS" "$AUDIT_ERRORS" "$AUDIT_DEFECTS" "$UNATTR_ERRORS" "$BLOCKED_EXTERNAL" | tee -a frames/summary.txt
 # Named, one per line, in the file a reader already opens. A count of the app's errors is a number to
 # argue with; the four lines under it are the argument.
 if [ -s frames/app-errors.txt ]; then
