@@ -3089,11 +3089,15 @@ slow_test() {                 # slow_test previous-state
   # expected word" does not separate them either - the demo reply sentence is already in the
   # conversation, in all four reply frames. reply-answer.py asks what the new text IS and names the
   # case: answered / cut / echo / silent. It sits next to this script because the build copies both.
-  if [ ! -f reply-answer.py ]; then
-    err "[$name] reply-answer.py is not next to the audit, so the answer was never checked"
+  # Beside the script, not beside the shell: run #176 failed here because the audit runs with a
+  # working directory that is not /tmp/g, so a bare name looked for a file that was there all along.
+  # A path derived from $0 is the same answer whatever directory the caller happens to be in.
+  ANSWER_HELPER="$(cd "$(dirname "$0")" 2>/dev/null && pwd)/reply-answer.py"
+  if [ ! -f "$ANSWER_HELPER" ]; then
+    err "[$name] reply-answer.py is not next to the audit ($ANSWER_HELPER), so the answer was never checked"
     return 1
   fi
-  if ! ANSWER=$(python3 reply-answer.py frames/ui-reply-wait.xml frames/ui-probe-slow.xml "MODE5" 2>&1); then
+  if ! ANSWER=$(python3 "$ANSWER_HELPER" frames/ui-reply-wait.xml frames/ui-probe-slow.xml "MODE5" 2>&1); then
     err "[$name] the text that appeared is not an answer: $ANSWER"
     return 1
   fi
