@@ -1275,6 +1275,16 @@ jobs:
             echo "$APK bytes=$B sha256=$(sha256sum "$APK" | cut -d' ' -f1)"
             cp "$APK" "rikkahub-v1-${SHA7}-$(basename "$APK")"
           done
+      # The run has to say what it did NOT prove, not only what it did. #192 was a build-only dispatch:
+      # the build job went green, the run's own conclusion was red from the gate, and the step that runs
+      # these tests came back skipped - so a reader could take 'build success' for 'the tests passed'.
+      # This line is the run's own answer, and it names the input that decided it.
+      - name: Say which tests this run did not run
+        if: ${{ inputs.ui_audit != 'true' }}
+        run: |
+          LINE='tests: skipped (ui_audit=false) - this run proves compile only, not the tests'
+          echo "$LINE"
+          echo "$LINE" >> "$GITHUB_STEP_SUMMARY"
       # The gate itself, run as code instead of read as source: the app's own findProvider and the
       # flag ChatToolFactory reads. No emulator and no room link, because neither is what this
       # question is about. The task NAME is discovered, not guessed: AGP 9.4.1 has no
