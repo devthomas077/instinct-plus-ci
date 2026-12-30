@@ -1,4 +1,4 @@
-publish-headline: kept=129 blocked=111 out_of=240
+publish-headline: kept=130 blocked=110 out_of=240
 
 run_started=2026-12-30T08:20:33Z
 frame[open]: png=15548 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=08:21:53Z
@@ -191,7 +191,7 @@ tap_refused=0 tap_missing=0 point_reuse=0 not_attempted=0 approx=0 no_point=0
 colour: app_errors=0 app_defects=0 audit_errors=0 audit_defects=0 unattributed=0 blocked_external=0 total=0
 control=no reason=the audit read the apk this run built
 attribution: OK head_sha=ff93b962a727… apk_sha=02e2daeab235… (full hashes in the step summary) build=success - the apk this run measured is the one it built from this commit
-publish: kept=129 blocked=111 out_of=240
+publish: kept=130 blocked=110 out_of=240
 publish: blocked_png=1 declared_working=1 evidence_dumps=16 missing_evidence=0 half_pairs=0 - a run may not count a state it does not let anyone open
 publish: blocked activity.txt: not a screen on the allowed list
 publish: blocked device.txt: not a screen on the allowed list
@@ -280,7 +280,6 @@ publish: blocked ui-check-theme-after.xml: not a screen on the allowed list
 publish: blocked ui-check-theme.xml: not a screen on the allowed list
 publish: blocked ui-composer-menu-before.xml: not a screen on the allowed list
 publish: blocked ui-composer-menu-closed.xml: not a screen on the allowed list
-publish: blocked ui-extensions.xml: not a screen on the allowed list
 publish: blocked ui-hang-before.xml: not a screen on the allowed list
 publish: blocked ui-home.xml: not a screen on the allowed list
 publish: blocked ui-instrument.xml: not a screen on the allowed list
@@ -304,5 +303,5 @@ publish: blocked ui-wait-chat-search.xml: not a screen on the allowed list
 publish: blocked ui-wait-favorite.xml: not a screen on the allowed list
 publish: blocked ui-wait-stats.xml: not a screen on the allowed list
 publish: blocked v1-before-drawer-open.png: not a screen on the allowed list
-publish: dumps in=198 published=91 blocked=107 blocked_working=3 blocked_evidence=104 - the last number is evidence nobody can reach
+publish: dumps in=198 published=92 blocked=106 blocked_working=3 blocked_evidence=103 - the last number is evidence nobody can reach
 publish: guard_self_test=8/8 - the guard's own branches run against fixtures every publish: clean named-but-blocked named-but-absent probe-cited probe-uncited secret-redacted guard-crashes gate-missing
