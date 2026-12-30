@@ -20,6 +20,7 @@ Usage:
 Exit: 0 the rule holds on every frame given, 1 otherwise, 2 bad input.
 """
 import argparse
+import os
 import sys
 import xml.etree.ElementTree as ET
 
@@ -62,11 +63,13 @@ def main():
     args = ap.parse_args()
 
     frames = {}
+    paths = {}
     for arg in args.frames:
         if ":" not in arg:
             print(f"::error::bad argument {arg!r}; expected name:path")
             return 2
         name, path = arg.split(":", 1)
+        paths[name] = path
         try:
             frames[name] = texts_in_order(path)
         except (OSError, ET.ParseError) as exc:
@@ -89,6 +92,11 @@ def main():
             # when it is the opposite: the error reply is the one that must carry the note.
             f"state[{name}]: finish note={'yes' if has else 'no'}"
             f" (on screen={len(notes)}, on this reply={len(attributed)})"
+            # The frame this verdict was read from, named on the verdict itself. Without it the
+            # summary says a state was checked and nobody can tell which picture it was checked on,
+            # and the publish guard treats the dump as unreferenced and drops it. A verdict that
+            # names its evidence is a measurement; one that does not is an inference with a number.
+            f" evidence_dump={os.path.basename(paths[name])}"
         )
         if name in MUST_SHOW and not has:
             print(f"::error::{name}: the reply was cut but the note is not on it")
