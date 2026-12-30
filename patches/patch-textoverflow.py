@@ -66,8 +66,16 @@ def probe(site, indent):
     pad = " " * indent
     return (
         "onTextLayout = {{ result ->\n"
-        "{pad}    if (result.hasVisualOverflow && Log.isLoggable(\"TextOverflow\", Log.DEBUG)) {{\n"
-        "{pad}        Log.i(\"TextOverflow\", \"TextOverflow: \\\"${{result.layoutInput.text.text}}\\\" clipped in {site}\")\n"
+        "{pad}    if (Log.isLoggable(\"TextOverflow\", Log.DEBUG)) {{\n"
+        # Armed: said on every layout, with no condition on the result. The line that reports a clipped
+        # label only exists when something clipped, so a site that fitted and a site that never drew
+        # left the same trace - nothing. Silence was being read as "fine" when it also meant "absent".
+        # This line makes absence mean absent: the audit counts the sites that armed and names the ones
+        # that did not, so "clipped=0" can no longer stand in for "the sixteen sites held".
+        "{pad}        Log.i(\"TextOverflow\", \"TextOverflowArmed: {site}\")\n"
+        "{pad}        if (result.hasVisualOverflow) {{\n"
+        "{pad}            Log.i(\"TextOverflow\", \"TextOverflow: \\\"${{result.layoutInput.text.text}}\\\" clipped in {site}\")\n"
+        "{pad}        }}\n"
         "{pad}    }}\n"
         "{pad}}}"
     ).format(pad=pad, site=site)
@@ -151,13 +159,18 @@ if f.exists():
                     // isLoggable, not BuildConfig: the audit turns it on with one setprop before the
                     // run, and a release build never sets that property. It also keeps this patch
                     // from depending on buildConfig being enabled in this module.
-                    if (result.hasVisualOverflow && Log.isLoggable("TextOverflow", Log.DEBUG)) {
-                        Log.i(
-                            "TextOverflow",
-                            "TextOverflow: \\"$labelText\\" clipped in AttachmentTile " +
-                                "(drawn=${result.size.width}px, " +
-                                "room=${result.layoutInput.constraints.maxWidth}px)"
-                        )
+                    if (Log.isLoggable("TextOverflow", Log.DEBUG)) {
+                        // Armed first and with no condition: see the note in probe(). A tile that fitted
+                        // and a tile that was never drawn both used to leave no line at all.
+                        Log.i("TextOverflow", "TextOverflowArmed: AttachmentTile")
+                        if (result.hasVisualOverflow) {
+                            Log.i(
+                                "TextOverflow",
+                                "TextOverflow: \\"$labelText\\" clipped in AttachmentTile " +
+                                    "(drawn=${result.size.width}px, " +
+                                    "room=${result.layoutInput.constraints.maxWidth}px)"
+                            )
+                        }
                     }
                 },
             )'''
