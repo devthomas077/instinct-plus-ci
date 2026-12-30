@@ -279,7 +279,9 @@ jobs:
           F=relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantExtensionsPage.kt
           if [ -f "$F" ]; then
             echo "--- the probe in $F, lines 50-70 after the patch:"
-            sed -n '50,70p' "$F"
+            # Into the artifact as well as the log: a log is not a source for the person reading the
+            # published folder, and this question has now cost three runs.
+            sed -n '50,70p' "$F" | tee relay1/patch-probe.txt
           else
             echo "::error::no $F after the probe patch, so the call it inserts cannot be read"
             exit 1
@@ -1496,6 +1498,7 @@ jobs:
           path: |
             relay1/rikkahub-v1-*.apk
             relay1/build.log
+            relay1/patch-probe.txt
 
       - name: Audit the APKs for a buried token
         if: always()
