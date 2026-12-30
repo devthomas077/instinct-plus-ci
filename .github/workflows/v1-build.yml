@@ -1858,12 +1858,22 @@ jobs:
           HEAD_SHA='${{ github.sha }}'
           BUILD_RESULT='${{ needs.build.result }}'
           APK_SHA="${APK_SHA:-unknown}"
+          # Run #185 published 128 files and no summary.txt. The full 64-hex sha256 in this line was
+          # read by the publish guard as a key, and the file that carries every number of the run was
+          # the one it dropped. The guard now redacts a line instead of the file, and this line stops
+          # being the one it has to: the frames copy keeps twelve characters of each hash and says
+          # where the rest is, and the step summary carries all of them - that is the page a person
+          # opens when they actually want to check the value.
+          HEAD_SHORT="$(printf '%s' "$HEAD_SHA" | cut -c1-12)…"
+          APK_SHORT="$(printf '%s' "$APK_SHA" | cut -c1-12)…"
           if [ "$BUILD_RESULT" = "success" ] && [ -z "${{ inputs.apk_run_id }}" ]; then
             A="attribution: OK head_sha=$HEAD_SHA apk_sha=$APK_SHA build=$BUILD_RESULT - the apk this run measured is the one it built from this commit"
+            AF="attribution: OK head_sha=$HEAD_SHORT apk_sha=$APK_SHORT (full hashes in the step summary) build=$BUILD_RESULT - the apk this run measured is the one it built from this commit"
           else
             A="attribution: NONE head_sha=$HEAD_SHA apk_sha=$APK_SHA build=$BUILD_RESULT apk_run=${{ inputs.apk_run_id }} - the apk this run measured was NOT built from this commit, so no number here is a statement about $HEAD_SHA; every number is a statement about the apk with apk_sha=$APK_SHA"
+            AF="attribution: NONE head_sha=$HEAD_SHORT apk_sha=$APK_SHORT (full hashes in the step summary) build=$BUILD_RESULT apk_run=${{ inputs.apk_run_id }} - the apk this run measured was NOT built from this commit, so no number here is a statement about $HEAD_SHORT; every number is a statement about the apk with apk_sha=$APK_SHORT"
           fi
-          if [ -d frames ]; then printf '%s\n%s\n' "$M" "$A" >> frames/summary.txt; fi
+          if [ -d frames ]; then printf '%s\n%s\n' "$M" "$AF" >> frames/summary.txt; fi
           { echo "$M"; echo "$A"; } >> "$GITHUB_STEP_SUMMARY"
           echo "$M"; echo "$A"
 
