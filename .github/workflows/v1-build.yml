@@ -2180,6 +2180,14 @@ jobs:
             exit 1
           fi
           if [ "$A" = "skipped" ] && [ "$E" = "skipped" ]; then
+            # A build-only dispatch is how a branch is proved: it answers "does this compile, and does
+            # the code come out the same" and it measures no screen on purpose. The gate is still right
+            # to fail it - a run that measured nothing is not a pass - but the log has to say which red
+            # this is. Run #186 and #187 were red for exactly this reason, and in a week nobody reading
+            # them would know whether the build broke or the run simply measured nothing.
+            G="gate: red = build-only run (audit=skipped emulator=skipped, nothing measured), not a build failure - build=$B"
+            echo "$G"
+            echo "$G" >> "$GITHUB_STEP_SUMMARY"
             echo "::error::the audit and the emulator were both skipped, so this run measured nothing - a green run that measured nothing is not a pass"
             exit 1
           fi
