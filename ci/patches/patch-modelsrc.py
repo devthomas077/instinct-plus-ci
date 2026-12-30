@@ -27,6 +27,10 @@ So the app keeps the frame's own account and prints it, with four cases and no i
   3. model_state "requested"      -> that is what was asked for, never what answered.
   4. model_state "no_reply"       -> no model answered, and no model name is printed at all.
 
+The type is @Serializable because StreamChunk is: a new field on a serializable class needs a
+serializer, and without it the whole ai module stops compiling at StreamChunk.kt with
+"Serializer was not found for type 'RelayAttribution?'" - which is how run #190 found it.
+
 Nothing here needs the network: the tests feed the two frames above as literals, taken from the
 published contract, and the attribution rules are a pure function.
 """
@@ -65,6 +69,8 @@ write(
     "ai/src/main/java/me/rerere/ai/relay/RelayAttribution.kt",
     '''package me.rerere.ai.relay
 
+import kotlinx.serialization.Serializable
+
 /**
  * What the relay said about the model behind one reply.
  *
@@ -73,6 +79,7 @@ write(
  * say", "it tried and could not read it" and "it read it and the model that answered is not the one
  * that was asked for" is the whole point of these fields.
  */
+@Serializable
 data class RelayAttribution(
     /** The model the request asked for, as the relay recorded it. */
     val requested: String? = null,
