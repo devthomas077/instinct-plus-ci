@@ -280,6 +280,6 @@ publish: blocked ui-wait-stats.xml: not a screen on the allowed list
 publish: blocked v1-before-drawer-open.png: not a screen on the allowed list
 publish: dumps in=198 published=92 blocked=106 blocked_working=3 blocked_evidence=103 - the last number is evidence nobody can reach
 publish: guard_self_test=8/8 - the guard's own branches run against fixtures every publish: clean named-but-blocked named-but-absent probe-cited probe-uncited secret-redacted guard-crashes gate-missing
-text-gate: files=92 texts=824 allowlist=0
-text_baseline: written from run 52736619146 - files=92 texts=824
-text_regression: none - this run is the reference
+text-gate: files=92 texts=824 allowlist=1
+text-gate: baseline files=92 texts=824
+text_baseline: rewritten from run 52736619146 - files=92 texts=824 regressions=0
