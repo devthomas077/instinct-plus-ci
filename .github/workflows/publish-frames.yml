@@ -550,11 +550,31 @@ jobs:
             echo "::error::the guard wrote no report, so nothing says how many files were published"
             exit 1
           fi
+          # The words are a second witness the pictures cannot give: a screen can look right and carry
+          # a tag that means nothing to the reader, which is exactly what run #188 did with " [error]" -
+          # 8 bytes in twelve dumps and a green run. The reference is a file on this branch, written by
+          # this step and only when the diff is clean, so the first run with a regression can never
+          # become the reference the next run is measured against.
+          set +e
+          python3 ../gate-src/ci/text-gate.py "${{ inputs.folder }}" . "${{ inputs.run_id }}" > /tmp/text-gate.txt 2>&1
+          TEXT_RC=$?
+          set -e
+          cat /tmp/text-gate.txt
+          if [ -f "${{ inputs.folder }}/summary.txt" ]; then
+            cat /tmp/text-gate.txt >> "${{ inputs.folder }}/summary.txt"
+          fi
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
           git commit -m "frames: run ${{ inputs.run_id }}" || echo "nothing new to commit"
           git push origin HEAD:frames
+          # The frames are public before the gate speaks: a regression is a reason to look, not a
+          # reason to hide the evidence. The run goes red after the push, with the lines in the log
+          # and in the published summary.
+          if [ "$TEXT_RC" -ne 0 ]; then
+            echo "::error::the words in this run do not match the published baseline - see text_regression above"
+            exit "$TEXT_RC"
+          fi
 
       - name: What is public now
         run: find "repo/${{ inputs.folder }}" -type f | sort
