@@ -850,19 +850,17 @@ jobs:
               "    }\n",
               "room link audit block")
 
-          # The value the handler received, in the picture, so the claim about it is checked
-          # against a frame instead of a second guess. Audit build only.
+          # The bubble used to paste the handler's value after the note, in brackets, so the audit could
+          # read it there. It is gone: the bracket was never part of the app, and the person reading the
+          # screen saw a tag that meant nothing to them. The note is in the dump without it. C stays
+          # because a later check greps this same file through it.
           C = "relay1/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt"
-          patch(C,
-              "                text = stringResource(finishNoteText),\n",
-              "                // audit build only: the value the handler received, verbatim.\n"
-              "                text = stringResource(finishNoteText) + \" [\" + message.finishNote + \"]\",\n",
-              "the reason in the bubble")
           PY
           grep -n 'AuditRelay' relay1/app/src/main/java/me/rerere/rikkahub/di/DataSourceModule.kt
           n=$(grep -c 'BuildConfig.UI_AUDIT' relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/roomlink/RoomLinkPage.kt || true)
           echo "RoomLinkPage audit block: $n"; test "$n" = "1"
-          n=$(grep -c 'message.finishNote + "]"' relay1/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt || true); echo "the reason is printed in the bubble: $n"; test "$n" = "1"
+          n=$(grep -c 'text = stringResource(finishNoteText),' relay1/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt || true); echo "the bubble shows the note and nothing after it: $n"; test "$n" = "1"
+          m=$(grep -c 'message.finishNote + "]"' relay1/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt || true); echo "the bracket is gone: $m"; test "$m" = "0"
           n=$(grep -c 'fastModelId = auditModel' relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/roomlink/RoomLinkPage.kt || true); echo "the quick model is seeded: $n"; test "$n" = "1"
           echo 'proved: the audit build answers the chat from inside the app, and only the audit build'
 
