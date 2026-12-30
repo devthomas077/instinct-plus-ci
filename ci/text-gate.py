@@ -111,6 +111,9 @@ def main():
             for text in sorted(current[name]):
                 f.write(f"{name}\t{text}\n")
     print(f"text_baseline: rewritten from run {run_id} - files={len(current)} texts={total} regressions=0")
+    # A gate that is silent when it passes cannot be told from a gate that did not run: the screen
+    # audit waited three runs for a line that only appears on a regression. The clean case says so.
+    print(f"text_regression: none - {len(current)} files and {total} texts compared against the baseline, no new text")
     return 0
 
 
