@@ -1332,6 +1332,24 @@ jobs:
           m=$(grep -cE '^(error|length|max_tokens|content_filter):(error|length|max_tokens|content_filter)$' /tmp/finish-lines.txt || true)
           echo "short endings that printed their own name: $m"
           test "$m" = "4"
+          # A step that passes is not a count. #193 proved the filter names both classes and the step
+          # went green, but no line said how many cases each class ran - so "the model_src tests ran"
+          # was an inference from gradle's filter behaviour, not a number. The result files gradle wrote
+          # are the number, and a class with no result file did not run at all.
+          for C in me.rerere.ai.ui.FinishNoteTest me.rerere.ai.provider.providers.openai.ChatCompletionsModelSrcTest; do
+            X="ai/build/test-results/testDebugUnitTest/TEST-${C}.xml"
+            if [ ! -f "$X" ]; then
+              echo "::error::no result file for ${C}: the filter named a class that never ran"
+              ls ai/build/test-results/testDebugUnitTest/ 2>/dev/null | head -20
+              exit 1
+            fi
+            T=$(grep -o 'tests="[0-9]*"' "$X" | head -1 | tr -dc '0-9'); T=${T:-0}
+            F=$(grep -o 'failures="[0-9]*"' "$X" | head -1 | tr -dc '0-9'); F=${F:-0}
+            S=$(grep -o 'skipped="[0-9]*"' "$X" | head -1 | tr -dc '0-9'); S=${S:-0}
+            echo "test-class: ${C} tests=${T} failures=${F} skipped=${S}"
+            test "$T" -gt 0 || { echo "::error::${C} ran zero cases"; exit 1; }
+            test "$F" = "0" || { echo "::error::${C} had ${F} failures"; exit 1; }
+          done
           echo 'proved: six complete endings and no reason at all leave no line, four short ones name themselves'
 
       - name: The tools flag survives to where it is read
