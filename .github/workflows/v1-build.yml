@@ -272,6 +272,18 @@ jobs:
           # onTextLayout carries hasVisualOverflow, which is true exactly when the text did not fit.
           # Inert until the audit sets log.tag.TextOverflow to DEBUG, and silent in release.
           python3 patches/patch-textoverflow.py relay1
+          # The probe's own code, after the patch, so a later run answers "how does the marker get
+          # printed" from its own log instead of a rebuild. Three sites never printed it while twelve
+          # did on the same run; the call site is what tells the two apart, and the call site was the
+          # one thing no log carried.
+          F=relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantExtensionsPage.kt
+          if [ -f "$F" ]; then
+            echo "--- the probe in $F, lines 50-70 after the patch:"
+            sed -n '50,70p' "$F"
+          else
+            echo "::error::no $F after the probe patch, so the call it inserts cannot be read"
+            exit 1
+          fi
           # The label the probe found clipped. "التقاط صورة" drew as "التقاط ص..." in a 320dp sheet
           # with four tiles, and run #167's own line says clipped=1 with that name. The camera tile
           # now says "كاميرا" / "Camera": not "صورة", because that is already the gallery tile's
