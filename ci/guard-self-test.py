@@ -127,6 +127,17 @@ def main():
                    "point[6]: ok evidence_dump=ui-open.xml")
     cases.append(("probe-uncited", root, 0, "blocked ui-probe-slow.xml", None, None, None))
 
+    # 6. A file that carries a long hex run. Run #185 published 128 files and no summary.txt because
+    #    one line in it held a 64-hex sha256, so the case is not "does the scan fire" but "what does it
+    #    cost": the file must still be published, the line must be gone, and the file must say so at
+    #    the top. A guard that answers a secret by deleting the evidence is worse than the leak.
+    root = fixture(base, "secret-redacted", ["ui-open.png", "ui-open.xml"], "point[1]: ok")
+    (root / "artifact" / "ui-open.xml").write_text(
+        '<node text="ok" />\n'
+        '<node text="sha256=d9c28cc3966936b4fac2b70c16aac27e35e3689bb9f7813e30f1f55922c796ab" />\n',
+        encoding="utf-8")
+    cases.append(("secret-redacted", root, 0, None, None, "redacted 1 line(s)"))
+
     # 4. The guard's own accounting crashes. It must say so and let the frames out anyway.
     crash = base / "guard-crash.py"
     src = guard.read_text(encoding="utf-8")
@@ -165,6 +176,15 @@ def main():
             problems.append(f"output lacks {in_out!r}")
         if not_in_report and not_in_report in report:
             problems.append(f"report carries {not_in_report!r} and should not")
+        if name == "secret-redacted":
+            kept = root / "artifact" / "ui-open.xml"
+            body = kept.read_text(encoding="utf-8") if kept.exists() else ""
+            if not kept.exists():
+                problems.append("the file was deleted instead of the line")
+            elif "d9c28cc3966936b4fac2b70c16aac27e35e3689bb9f7813e30f1f55922c796ab" in body:
+                problems.append("the long hex run is still in the published file")
+            elif not body.startswith("# redacted: 1 line(s)"):
+                problems.append("the file does not say at the top that a line was taken out")
         if problems:
             print(f"::warning::guard self-test: {name} misbehaved - " + "; ".join(problems))
         else:
