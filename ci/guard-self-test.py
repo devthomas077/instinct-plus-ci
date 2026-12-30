@@ -8,7 +8,7 @@ of them fired and the new code had been proven only in a harness. A branch that 
 real fault stays unverified until the day it is needed, which is the worst day to find out.
 
 So this reads the guard's source out of the workflow file - the shipped copy, not a duplicate that can
-drift - and runs it against four fixtures that are built to be wrong in one specific way each. It
+drift - and runs it against seven fixtures that are built to be wrong in one specific way each. It
 never fails the publish: it prints the count and writes it into the publish report, and a guard that
 misbehaves is a warning beside the numbers, because a broken guard may not be the reason a folder of
 evidence goes unpublished.
@@ -111,6 +111,22 @@ def main():
                    "point[3]: ok evidence_dump=ui-ghost-9.xml")
     cases.append(("named-but-absent", root, 1, None, None, "is not in the artifact at all"))
 
+    # 5. A probe dump that a verdict cites. answer[reply-slow] rests on ui-probe-slow.xml, and run #180
+    #    refused it while publishing the verdict - verdict_evidence_blocked=1 on a green run. The rule
+    #    admits it only because the run names it as evidence, so this case must come out unblocked.
+    root = fixture(base, "probe-cited", ["ui-open.png", "ui-open.xml", "ui-probe-slow.xml"],
+                   "answer[reply-slow]: verdict=answered evidence_dump=ui-probe-slow.xml")
+    cases.append(("probe-cited", root, 0, None, None,
+                  "publishing -> summary.txt, ui-open.png, ui-open.xml, ui-probe-slow.xml",
+                  "blocked ui-probe-slow.xml"))
+
+    # 6. The same file, cited by nobody. The rule is not "any ui-probe-*": a probe dump the run never
+    #    stands behind is still a frame nobody asked to publish, and it must be refused. Same file, same
+    #    name, opposite verdict - that is the only way to know the rule reads the summary and not the name.
+    root = fixture(base, "probe-uncited", ["ui-open.png", "ui-open.xml", "ui-probe-slow.xml"],
+                   "point[6]: ok evidence_dump=ui-open.xml")
+    cases.append(("probe-uncited", root, 0, "blocked ui-probe-slow.xml", None, None, None))
+
     # 4. The guard's own accounting crashes. It must say so and let the frames out anyway.
     crash = base / "guard-crash.py"
     src = guard.read_text(encoding="utf-8")
@@ -130,7 +146,12 @@ def main():
     cases.append(("gate-missing", root, 0, "verdict_evidence_blocked=guard_failed", None, None))
 
     behaved = 0
-    for name, root, want_rc, in_report, in_report2, in_out in cases:
+    for case in cases:
+        # Seven fields, six of them in most cases: the last one is a line the report must NOT carry, and
+        # a rule that admits a file can only be tested by also showing what it still refuses.
+        fields = list(case) + [None] * 7
+        name, root, want_rc, in_report, in_report2, in_out = fields[:6]
+        not_in_report = fields[6]
         which = nogate if name == "gate-missing" else (crash if name == "guard-crashes" else guard)
         rc, out, report = run_case(which, root)
         problems = []
@@ -142,6 +163,8 @@ def main():
             problems.append(f"report lacks {in_report2!r}")
         if in_out and in_out not in out:
             problems.append(f"output lacks {in_out!r}")
+        if not_in_report and not_in_report in report:
+            problems.append(f"report carries {not_in_report!r} and should not")
         if problems:
             print(f"::warning::guard self-test: {name} misbehaved - " + "; ".join(problems))
         else:
