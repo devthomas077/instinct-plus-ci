@@ -1302,7 +1302,10 @@ jobs:
           }
           EOF
           cd relay1
-          ./gradlew :ai:testDebugUnitTest --tests 'me.rerere.ai.ui.FinishNoteTest' -I /tmp/show.gradle --console=plain --no-daemon > /tmp/finish-test.log 2>&1 || {
+          # Two classes in one invocation: a test that is compiled but never run is not a test, and run
+          # #191 proved it - the model_src patch compiled and the build went green while its five cases
+          # never executed, because this line named one class and the filter is exact.
+          ./gradlew :ai:testDebugUnitTest --tests 'me.rerere.ai.ui.FinishNoteTest' --tests 'me.rerere.ai.provider.providers.openai.ChatCompletionsModelSrcTest' -I /tmp/show.gradle --console=plain --no-daemon > /tmp/finish-test.log 2>&1 || {
             echo "::error::the finish-note test did not pass"; tail -40 /tmp/finish-test.log; exit 1; }
           echo "test log lines: $(wc -l < /tmp/finish-test.log)"
           if [ ! -f /tmp/finish-notes.txt ]; then
