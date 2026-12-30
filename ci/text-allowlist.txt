@@ -1,0 +1,10 @@
+# Words that may appear on a screen and are NOT in the app's own source. One entry per line, the
+# exact text, and a comment above it naming the file it was seen in and why it is not the app's.
+#
+# A text goes in here only when a grep of the vendored app tree does not find it. "It appeared in
+# two runs" is not the test: a regression appears twice in a row as well.
+#
+# Volcano Engine - a provider name the server sends, seen in ui-models-bottom.xml. The app carries
+# no such string: the provider list is fetched at runtime, so the word is data, not code. If the app
+# ever ships it in its source, the grep finds it and this entry has to go.
+Volcano Engine
