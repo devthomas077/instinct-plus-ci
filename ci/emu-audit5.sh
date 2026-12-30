@@ -2113,7 +2113,11 @@ seed_models() {
       echo "seed: no 'إضافة' button on the screen after typing $id - stopping after $added" | tee -a frames/summary.txt
       break
     fi
-    tap_at "$(cat /tmp/xy)" "seed-add" || true
+    # tap_at wants the point as two arguments. Quoted as one, the x became "56 365" and the tap was
+    # refused: run 52817529235 (#196) lost two of three models to it and still printed
+    # "models_added=1 of 3" as if a partial seed were a result. Split by the shell here, the way every
+    # other call site in this file already does it.
+    tap_at $(cat /tmp/xy) "seed-add" || true
     sleep 2
     fresh_dump models-seeded >/dev/null 2>&1 || true
     if grep -qF "$id" frames/ui-models-seeded.xml 2>/dev/null; then added=$((added + 1)); fi
@@ -2124,11 +2128,19 @@ seed_models() {
         break
       fi
     fi
-    tap_at "$(cat /tmp/xy)" "seed-reopen" || true
+    tap_at $(cat /tmp/xy) "seed-reopen" || true
     sleep 2
     fresh_dump models-add >/dev/null 2>&1 || true
   done
   echo "seed: models_added=$added of 3" | tee -a frames/summary.txt
+  # A partial seed that only shows as a smaller number is a failure wearing a result's clothes. #196
+  # printed "models_added=1 of 3" and said nothing else, so the two models it lost read as a number
+  # rather than as a state. This line names the state.
+  if [ "$added" -lt 3 ]; then
+    echo "seed_incomplete=$((3 - added)) - the seed asked for 3 models and $added were added, so every screen below carries a thinner list than the seed names" | tee -a frames/summary.txt
+  else
+    echo "seed_incomplete=0" | tee -a frames/summary.txt
+  fi
 }
 seed_models || true
 
@@ -2270,6 +2282,14 @@ raise SystemExit(1)
 PYSCREEN
 }
 
+drawer_dump_line() {          # drawer_dump_line <file>
+  local f="$1" has="" w
+  for w in "سجل المحادثات" "المفضلة" "الإحصائيات" "البحث في الرسائل" "البحث في الدردشات" "ترتيب المحادثات" "إعدادات المساعد"; do
+    grep -qF "$w" "$f" 2>/dev/null && has="$has,$w"
+  done
+  echo "drawer-dump: file=$(basename "$f") bytes=$(wc -c < "$f" 2>/dev/null || echo 0) md5=$(md5sum "$f" 2>/dev/null | cut -c1-8) has=${has#,}" | tee -a frames/timing.txt
+}
+
 wait_for() {                  # wait_for marker dump-name [seconds]
   local marker="$1" name="$2" limit="${3:-45}" i=0 t0
   t0=$(date +%s%3N)
@@ -2400,14 +2420,6 @@ drawer_gone() {               # drawer_gone name
   done
   err "[$name] the drawer is still in front after the tap: the tree still carries 'إغلاق قائمة التنقل', so what was photographed is the drawer and not the destination"
   return 1
-}
-
-drawer_dump_line() {          # drawer_dump_line <file>
-  local f="$1" has="" w
-  for w in "سجل المحادثات" "المفضلة" "الإحصائيات" "البحث في الرسائل" "البحث في الدردشات" "ترتيب المحادثات" "إعدادات المساعد"; do
-    grep -qF "$w" "$f" 2>/dev/null && has="$has,$w"
-  done
-  echo "drawer-dump: file=$(basename "$f") bytes=$(wc -c < "$f" 2>/dev/null || echo 0) md5=$(md5sum "$f" 2>/dev/null | cut -c1-8) has=${has#,}" | tee -a frames/timing.txt
 }
 
 open_drawer() {
