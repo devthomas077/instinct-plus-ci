@@ -555,6 +555,12 @@ jobs:
           # 8 bytes in twelve dumps and a green run. The reference is a file on this branch, written by
           # this step and only when the diff is clean, so the first run with a regression can never
           # become the reference the next run is measured against.
+          # The allowlist is reviewed where commits are: in this repository. It is copied out beside
+          # the baseline, so the file that judges a run is the file a reviewer read.
+          mkdir -p text-baseline
+          if [ -f ../gate-src/ci/text-allowlist.txt ]; then
+            cp ../gate-src/ci/text-allowlist.txt text-baseline/allowlist.txt
+          fi
           set +e
           python3 ../gate-src/ci/text-gate.py "${{ inputs.folder }}" . "${{ inputs.run_id }}" > /tmp/text-gate.txt 2>&1
           TEXT_RC=$?
