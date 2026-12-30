@@ -1103,6 +1103,18 @@ jobs:
           test "$n" = "1"
           echo 'proved: the recommended providers say what they serve in English, and the model id is untouched'
 
+      - name: Patch - who answered
+        run: |
+          STEP_TAG='Patch - who answered'
+          set -e
+          # The relay sends model_src: who answered, which is not the model that was asked for and not
+          # the one it picked. The app read only "model", so a screen could not tell. This patch reads
+          # it off the stream and turns it into words that cannot lie, and its two tests run in the
+          # unit-test step beside the decoder test - no network, no emulator, no relay.
+          test -f ci/patches/patch-modelsrc.py || { echo "::error::ci/patches/patch-modelsrc.py is not in the tree"; exit 1; }
+          echo "patch-modelsrc bytes: $(wc -c < ci/patches/patch-modelsrc.py)"
+          python3 ci/patches/patch-modelsrc.py relay1
+
       - name: Node for the web-ui module
         uses: actions/setup-node@v4
         with:
