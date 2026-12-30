@@ -100,7 +100,12 @@ def main():
         print(f"text_regression={name}: {','.join(removed) if removed else '(none)'} -> {','.join(added)}")
 
     if regressions:
-        print(f"text_regression: {len(regressions)} file(s) changed - the baseline is not written")
+        # "The baseline is not written" was true and unreadable: it said what did not happen, not what
+        # was decided. The line names the decision and its number, so a reader can tell an advancing
+        # baseline from a frozen one without inferring it from silence - the failure that let the
+        # " [error]" marker live for one run and then vanish.
+        print(f"text_regression: {len(regressions)} file(s) changed")
+        print(f"text_baseline: not advanced (regressions={len(regressions)}) - the reference stays at the last clean run")
         return 1
 
     os.makedirs(base_dir, exist_ok=True)
@@ -111,6 +116,7 @@ def main():
             for text in sorted(current[name]):
                 f.write(f"{name}\t{text}\n")
     print(f"text_baseline: rewritten from run {run_id} - files={len(current)} texts={total} regressions=0")
+    print("text_baseline: advanced (regressions=0) - this run is the new reference")
     # A gate that is silent when it passes cannot be told from a gate that did not run: the screen
     # audit waited three runs for a line that only appears on a regression. The clean case says so.
     print(f"text_regression: none - {len(current)} files and {total} texts compared against the baseline, no new text")
