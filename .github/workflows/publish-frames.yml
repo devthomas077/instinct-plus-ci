@@ -262,6 +262,18 @@ jobs:
           ]
 
           blocked = []
+          # The summary is read here, before the allow-list runs, and not after it. A verdict names its
+          # own evidence dump in that file, and a file the run stands behind has to be admitted by the
+          # same pass that would otherwise refuse it. Run #180 published a green run whose best verdict -
+          # answer[reply-slow]: verdict=answered - rested on ui-probe-slow.xml, and this guard refused
+          # that dump: verdict_evidence_blocked=1 on the one result the run was proudest of. Reading the
+          # summary later made the rule impossible to write, which is why the number survived three runs.
+          summary_text = ""
+          for p in files:
+              if p.name == "summary.txt" and p.exists():
+                  summary_text = p.read_text(encoding="utf-8", errors="ignore")
+          cited_evidence = {name for m in re.finditer(r"evidence_dump=([^\s]+)", summary_text)
+                            for name in m.group(1).split(",") if name}
           kept = 0
           for p in files:
               rel = p.relative_to(root).as_posix()
@@ -283,8 +295,20 @@ jobs:
               # only the before-dumps: the after-dumps and everything else keep the old rule, because a
               # rule must be narrower than the thing it excuses or it becomes a place to hide.
               is_claim_evidence = re.fullmatch(r"ui-before-\d+", stem) is not None
+              # A probe's own dump is the frame a verdict read its answer from: answer[reply-slow] reads
+              # ui-probe-slow.xml. It is admitted by two conditions together, and both are needed - the
+              # name is a probe dump, and the run itself cites it as the evidence behind a verdict. A
+              # probe dump nobody cites stays refused, because "any ui-probe-*" would be a place to hide
+              # a frame the run never had to stand behind, and a rule must be narrower than the fault it
+              # excuses. What is admitted here is exactly what a verdict already claims out loud.
+              is_probe_evidence = (
+                  suffix == ".xml"
+                  and re.fullmatch(r"ui-probe-[a-z0-9-]+", stem) is not None
+                  and p.name in cited_evidence
+              )
               if suffix not in ALLOWED_SUFFIX or (
                   stem not in ALLOWED_STEMS and not is_anr and not is_claim_evidence
+                  and not is_probe_evidence
               ):
                   blocked.append((rel, "not a screen on the allowed list"))
                   p.unlink()
@@ -312,10 +336,7 @@ jobs:
           # picture of one of those 32 ("sort-order") and four of its dumps - and the summary named one
           # working file, so the other loss was invisible. A run may not count a state it does not let
           # anyone open.
-          summary_text = ""
-          for p in files:
-              if p.name == "summary.txt" and p.exists():
-                  summary_text = p.read_text(encoding="utf-8", errors="ignore")
+          # summary_text was read before the allow-list - see the note there. It is not read twice.
 
           # (1) The audit says how many working files it left out of its own count; this guard says how
           # many pictures it refused. Two different numbers, so they can disagree out loud.
