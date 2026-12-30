@@ -276,6 +276,8 @@ jobs:
           # that dump: verdict_evidence_blocked=1 on the one result the run was proudest of. Reading the
           # summary later made the rule impossible to write, which is why the number survived three runs.
           summary_text = ""
+          redacted_lines = 0
+          redacted_files = 0
           for p in files:
               if p.name == "summary.txt" and p.exists():
                   summary_text = p.read_text(encoding="utf-8", errors="ignore")
@@ -326,17 +328,39 @@ jobs:
                   p.write_text(elided, encoding="utf-8")
                   print(f"guard: elided {len(LONG_TOKEN.findall(raw))} long token(s) in {rel}")
               if suffix in {".xml", ".txt"}:
+                  # Run #185 published 128 files and no summary.txt. One line in that file carried a
+                  # 64-hex sha256, the scan called it a key, and the whole file was dropped - the guard
+                  # deleted the evidence to protect a value that was not a secret, and the file that
+                  # carries every number of the run was the one it deleted. So the line is what goes,
+                  # not the file, and the file says at the top that a line was taken out and where the
+                  # full value still lives. A reader must never have to guess whether a file is short
+                  # because of the run or because of this guard.
                   txt = p.read_text(encoding="utf-8", errors="ignore")
-                  hit = next((name for name, rx in SECRETS if rx.search(txt)), None)
-                  if hit:
-                      blocked.append((rel, f"contains what looks like a {hit}"))
-                      p.unlink()
-                      continue
+                  hits = []
+                  kept_lines = []
+                  for line in txt.split("\n"):
+                      hit = next((n for n, rx in SECRETS if rx.search(line)), None)
+                      if hit:
+                          hits.append(hit)
+                          kept_lines.append(f"# redacted: this line matched a {hit} and is not published")
+                      else:
+                          kept_lines.append(line)
+                  if hits:
+                      kinds = ", ".join(sorted(set(hits)))
+                      header = (f"# redacted: {len(hits)} line(s) (matched: {kinds}) - "
+                                f"see the step summary for the full value")
+                      p.write_text(header + "\n" + "\n".join(kept_lines), encoding="utf-8")
+                      redacted_lines += len(hits)
+                      redacted_files += 1
+                      print(f"guard: redacted {len(hits)} line(s) in {rel} (matched: {kinds})")
               kept += 1
 
           for rel, why in blocked:
               print(f"::warning::guard blocked {rel}: {why}")
           print(f"guard: {kept} allowed, {len(blocked)} blocked, out of {len(files)}")
+          if redacted_files:
+              print(f"guard: redacted {redacted_lines} line(s) in {redacted_files} file(s) - "
+                    f"the files are published, the matched lines are not, and each says so at the top")
 
           # Three numbers that can disagree with each other, instead of a field asserting its own
           # correctness. Run 52319715714 said verified_states=30 of 32 while this guard dropped the only
