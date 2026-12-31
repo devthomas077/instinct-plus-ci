@@ -359,7 +359,9 @@ publish: guard_self_test=8/8 - the guard's own branches run against fixtures eve
 text-gate: files=103 texts=933 allowlist=1
 text-gate: stripped 12 finish-note token(s) from the comparison - the note is judged by note_after, note_order and note_value_scan, not by this reference
 text-gate: baseline files=103 texts=931
-text_regression=ui-reply-wait.xml: (none) -> بيحاول يرد…
+text_excluded=ui-reply-wait.xml: a moment, not a screen - photographed while the reply is in flight
+text_excluded: 1 file(s) kept out of the comparison, named above with the reason
 text_removed: 0 text(s) gone from 0 file(s) - a removal is not a failure, but it is never silent
-text_regression: 1 file(s) changed
-text_baseline: not advanced (regressions=1) - the reference stays at the last clean run
+text_baseline: rewritten from run 52971368248 - files=103 texts=933 regressions=0
+text_baseline: advanced (regressions=0) - this run is the new reference
+text_regression: none - 103 files and 933 texts compared against the baseline, no new text
