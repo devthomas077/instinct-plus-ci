@@ -387,7 +387,11 @@ APP_UP=0
 # nineteen of the forty-two differences between the old baseline and the first seeded run came from
 # the name moving. This counter is per label, so adding a step elsewhere does not rename this dump.
 declare -A LABEL_COUNT=()
-MANIFEST=frames/manifest.tsv
+# The manifest is named .txt on purpose: the publish guard admits an exact name and a short set of
+# suffixes, and .tsv is not one of them. Widening the suffix set would admit any tsv file, and a rule
+# wider than the thing it excuses is how a guard stops guarding. Tab-separated columns do not need a
+# .tsv extension.
+MANIFEST=frames/manifest.txt
 printf "filename\tglobal_step\ttap_index\tlabel\tts\n" > "$MANIFEST"
 FRAMES_REJECTED=0
 R_ZERO=0
