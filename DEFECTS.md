@@ -54,3 +54,21 @@ difference is produced.
 
 **None of these is closed by changing `ci/text-gate.py`.** A nightly greeting at 09:30 is a real defect,
 and teaching the gate to call it "time-dependent text" would be D1 all over again.
+
+## A name that carries identity and position at once gets both wrong
+
+Named 31 Dec 2026, after the before-dumps. `ui-before-16.xml` was an identity and a position in one
+string: the 16th tap, and the screen that tap was aimed at. When the seed added eight taps at 16–23 the
+position moved and the identity did not, so nineteen of the forty-two differences between the old
+baseline and the first seeded run came from a name changing, not from the app changing. The name was
+still true; it was true about a different screen.
+
+- **The name is now an identity only:** `ui-before-3-tap.xml` is the third tap labelled `tap`,
+  `ui-before-2-chat-drawer.xml` the second labelled `chat-drawer`. Adding a step elsewhere does not
+  rename it.
+- **The position moved to `frames/manifest.tsv`**, one line per dump written in the same breath as the
+  dump itself: `filename · global_step · tap_index · label · ts`. A manifest built after the fact drifts
+  from the files it describes, which is the fault it exists to prevent.
+- **The rule:** if a name has to answer "which one is this" and "where is it", give it one of the two
+  and put the other in a file. A name that answers both answers the wrong one the first time the flow
+  changes.
