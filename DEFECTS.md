@@ -245,3 +245,12 @@ expectations pass, the inverted ones fail, and a turn that is not in the dump fa
 **The rule:** a check whose answer depends on the structure of its input has to be proved on that input,
 not on a fixture that has the structure you assumed. The same fault as the substring gate one level
 down: both compared something that was not the thing named in the sentence.
+
+### `frame_dump_mismatch[reply-retry]`: fixed, not yet exercised (31 Dec)
+
+The stability wait added in `06910c36` has not yet had to do anything. Run 52918850478 (#206) printed
+`rejected=…frame_dump_mismatch:0` while still running the code from before that change, so the mismatch
+did not recur on its own - which means the condition was unstable timing rather than a per-run fault,
+and it also means the fix has not been proved by a run. **"Fixed, not yet exercised" is the honest
+label until a run either shows the wait settling the screen or shows the 8000 ms cap being reached.**
+A fix that never runs is a hypothesis with a commit attached.
