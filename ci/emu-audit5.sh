@@ -3487,7 +3487,14 @@ hang_test() {                 # hang_test previous-state
   # Any new text is not the answer: the waiting line is new at zero seconds. The measurement is the
   # moment the note itself appears, and the waiting line must be gone at that same moment.
   t1=""
-  deadline=$((t0 + 20000))
+  # The bound is sixty seconds, and it used to be twenty. Twenty was never a bound: the app prints
+  # this line at 27,297 ms (#201) and 30,240 ms (#197), because the first attempt is given up at ~12 s
+  # and the note is printed only after the second attempt has also failed. The old loop hid that by
+  # checking the text before the deadline, so it overshot twenty seconds and found the line anyway on
+  # the runs where each dump happened to be slow enough. Run 52895564476 (#202) is what the overshoot
+  # was hiding: the loop broke at the deadline before the line existed, and the step said so. A bound
+  # below the thing it waits for is a coin toss dressed as a limit.
+  deadline=$((t0 + 60000))
   while :; do
     sleep 1
     # /sdcard/p.xml kept its last contents the same way u.xml did: remove it first, so a
@@ -3506,7 +3513,7 @@ hang_test() {                 # hang_test previous-state
   done
   if [ -z "$t1" ]; then
     err "[$name] the failure text «$NOTE» never reached the screen, so the reply-retry frame has no state to photograph - the provider on this build is a socket that says nothing by design, so a missing line here is the app's own error line, not the provider's"
-    echo "timing[hang]: the note did not appear within 20 s" | tee -a frames/timing.txt frames/summary.txt
+    echo "timing[hang]: the note did not appear within 60 s" | tee -a frames/timing.txt frames/summary.txt
   else
     # The failure text is on the screen. This is the state the reply-retry frame exists for, and the
     # state the baseline holds: taken here, at the state, not at a fixed second.
