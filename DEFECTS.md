@@ -202,3 +202,28 @@ both move the head, and only one of them can change what the apk does.
 **Not fixed on 31 Dec, on purpose.** The fix is a decision about how a build is dispatched (a pinned
 sha rather than a branch), and it belongs in a change of its own rather than at the end of a night of
 audit repairs. Written here so the next person does not have to rediscover it from an apk name.
+
+## Not a defect: `[error]` on the reply is audit instrumentation (checked 31 Dec, run 52911976519)
+
+The published frames from run 52911976519 carry `الرد اتقطع [error]` where the baseline carries
+`الرد اتقطع`, in four frames: `ui-reply-error`, `ui-reply-wait`, `ui-reply-tool`,
+`ui-reply-slow-typed`. It was reported to main as a leaked internal token on a sentence a person reads.
+**That reading was wrong, and this entry exists so the wrong reading is not repeated.**
+
+The line is added by the step **"A reply with no network, for the audit build only"**, inside the block
+that returns early unless `ui_audit` is true:
+
+- `text = stringResource(finishNoteText) + " [" + message.finishNote + "]"`, commented in the patch as
+  *"audit build only: the value the handler received, verbatim"*.
+- The same step opens with `if [ "${UI_AUDIT:-false}" != "true" ]; then echo "ui_audit=false: no audit
+  provider was written" … exit 0`, and its own proof line is *"proved: the audit build answers the chat
+  from inside the app, and only the audit build"*.
+
+So a delivery APK shows `الرد اتقطع` alone; the bracketed value exists only in the build that
+photographs it, so the audit can check the finish reason against a frame instead of a second guess.
+**It is evidence, not a leak.** The difference against the baseline is that the baseline predates this
+instrumentation - a stale reference, not a regression in the app.
+
+**The rule this leaves:** instrumentation that a person would never see still lands in the text
+baseline, and a baseline written before it will report it as new. Before calling a bracketed value a
+leak, find the step that writes it and read its guard.
