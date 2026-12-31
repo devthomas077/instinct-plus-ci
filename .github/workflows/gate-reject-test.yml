@@ -1,0 +1,134 @@
+name: gate-reject-test
+
+# The text gate's rejection path has never fired in any run: every run so far found the baseline
+# present, compared, and advanced. A gate whose failure path has never executed is a gate trusted on
+# inspection, so this job exercises it deliberately, in both directions, against the real gate and a
+# real published folder - inside a throwaway clone of the frames branch, so the real baseline is
+# never touched and nothing here can publish anything.
+#
+# Five cases, and each one is a state the gate has to tell apart:
+#   1 the baseline is there and the run is clean      -> must pass and advance
+#   2 the baseline file is gone                       -> must fail, and name the file it wanted
+#   3 the baseline is back                            -> must pass again (a red is recoverable)
+#   4 the baseline is short: texts the run has, the reference does not -> must fail on text_regression
+#   5 the baseline is back                            -> must pass again
+#
+# Case 4 removes TEXT LINES from a file that still exists. Removing a whole file would be a removal,
+# and a removal is deliberately not a failure (6943fa48): a test built that way would go green and
+# prove the opposite of what it claims.
+
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: 'a published folder on the frames branch to compare (must exist there)'
+        required: true
+        default: 'call-52933404608'
+
+permissions:
+  contents: read
+
+jobs:
+  gate-reject:
+    name: exercise the text gate's rejection path
+    runs-on: ubuntu-latest
+    steps:
+      - name: Take the gate itself
+        uses: actions/checkout@v4
+
+      - name: Take the frames branch into a throwaway clone
+        run: |
+          set -eu
+          git clone --depth 1 --branch frames \
+            "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" frames-rt
+          n=$(find "frames-rt/${{ inputs.folder }}" -name '*.xml' | wc -l)
+          echo "frames_clone: $n dump(s) in frames-rt/${{ inputs.folder }}"
+          if [ "$n" -eq 0 ]; then
+            echo "::error::the folder '${{ inputs.folder }}' holds no dumps on the frames branch, so there is nothing to compare and this test would prove nothing"
+            exit 1
+          fi
+          if [ ! -f frames-rt/text-baseline/texts.txt ]; then
+            echo "::error::there is no text-baseline/texts.txt on the frames branch to start from"
+            exit 1
+          fi
+          cp frames-rt/text-baseline/texts.txt /tmp/baseline-original.txt
+          wc -l /tmp/baseline-original.txt
+
+      - name: Exercise the gate in both directions
+        run: |
+          set -u
+          FOLDER="${{ inputs.folder }}"
+          BASE=frames-rt/text-baseline/texts.txt
+          CASES=0
+          PASSED=0
+          FAILED=""
+
+          # One run of the real gate, against the real clone. RC and the printed lines are the whole
+          # evidence, so both are kept together.
+          run_gate() {
+            set +e
+            python3 ci/text-gate.py "$FOLDER" frames-rt "${{ github.run_id }}" > /tmp/gate.out 2>&1
+            RC=$?
+            set -e
+            sed -n '1,40p' /tmp/gate.out
+          }
+
+          check() {              # check <name> <expected: pass|fail> <pattern that must appear>
+            CASES=$((CASES + 1))
+            local name="$1" want="$2" pat="$3" ok=1
+            if [ "$want" = "pass" ] && [ "$RC" -ne 0 ]; then ok=0; fi
+            if [ "$want" = "fail" ] && [ "$RC" -eq 0 ]; then ok=0; fi
+            if ! grep -qF -- "$pat" /tmp/gate.out; then ok=0; fi
+            if [ "$ok" -eq 1 ]; then
+              PASSED=$((PASSED + 1))
+              echo "case[$name]: behaved - expected $want and '$pat', got rc=$RC"
+            else
+              FAILED="$FAILED $name"
+              echo "::error::case[$name] did NOT behave - expected $want and '$pat', got rc=$RC; the gate's own words are above"
+            fi
+          }
+
+          echo "=== case 1: the baseline is present and the run is clean"
+          run_gate
+          check "baseline-present" pass "text_baseline: advanced"
+
+          echo "=== case 2: the baseline file is gone"
+          mv "$BASE" /tmp/baseline-away.txt
+          run_gate
+          check "baseline-missing" fail "there is no text-baseline/texts.txt"
+
+          echo "=== case 3: the baseline is back"
+          cp /tmp/baseline-away.txt "$BASE"
+          run_gate
+          check "baseline-restored" pass "text_baseline: advanced"
+
+          echo "=== case 4: the baseline is short - texts the run has and the reference does not"
+          # Three data lines removed from a file that still exists in the run, so the run's texts are
+          # new against the reference. Whole files are not removed: a removal is not a failure.
+          python3 - "$BASE" <<'SHORTEN'
+          import sys
+          path = sys.argv[1]
+          lines = open(path, encoding="utf-8").read().splitlines(keepends=True)
+          data = [i for i, l in enumerate(lines) if l.strip() and not l.startswith("#")]
+          if len(data) < 4:
+              print("::error::the baseline has too few lines to shorten")
+              raise SystemExit(1)
+          drop = set(data[:3])
+          kept = [l for i, l in enumerate(lines) if i not in drop]
+          open(path, "w", encoding="utf-8").writelines(kept)
+          print("shortened: dropped %d of %d data line(s)" % (len(drop), len(data)))
+          SHORTEN
+          run_gate
+          check "baseline-short" fail "text_regression"
+
+          echo "=== case 5: the baseline is back again"
+          cp /tmp/baseline-away.txt "$BASE"
+          run_gate
+          check "baseline-restored-again" pass "text_baseline: advanced"
+
+          echo "gate_selftest: cases=$CASES passed=$PASSED failed=${FAILED:-none}"
+          if [ "$PASSED" -ne "$CASES" ]; then
+            echo "::error::the text gate did not behave in every case (failed:${FAILED}); a gate whose failure path is wrong cannot be trusted to pass either"
+            exit 1
+          fi
+          echo "gate_selftest: the rejection path and the clean path both behaved - the gate has now been exercised in both directions"
