@@ -2004,6 +2004,11 @@ jobs:
           cp ci/tap.py /tmp/g/tap.py
           cp ci/bounds.py /tmp/g/bounds.py
           cp ci/anr.py /tmp/g/anr.py
+          # This step verified /tmp/g/node_info.py and listed it in the loop below, but never copied it -
+          # so the arm64 job died at 11 seconds with FileNotFoundError before any emulator started, and
+          # the first time it ever ran. The x86_64 job copies it. A verification of a file nobody wrote
+          # is not a check, it is a note that the check would have been good.
+          cp ci/node_info.py /tmp/g/node_info.py
           cp ci/emu-audit5.sh /tmp/g/emu-audit5.sh
           cp ci/reply-answer.py /tmp/g/reply-answer.py
           python3 -c "import ast;ast.parse(open('/tmp/g/reply-answer.py').read());print('reply-answer.py ok')"
