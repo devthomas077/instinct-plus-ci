@@ -114,3 +114,30 @@ still true; it was true about a different screen.
   the app. A run pinned at 09:30 has until 12:00; a run that starts at 11:50 and lasts twenty minutes
   crosses the boundary inside its own audit, and the frames before and after will disagree with each
   other. Read the clock lines before calling a greeting difference a defect.
+
+## D102. A wait shorter than the thing it waits for (family, recorded 31 Dec)
+
+Not one defect but one shape, seen three times in one night. Each time the number was chosen before
+anything was measured, and each time the check around it was shaped so the wrong number could not show:
+
+1. **`sleep 13` for a line the app draws at 27,297 ms.** The `reply-retry` frame was taken at a fixed
+   thirteen seconds on the reasoning that a twelve-second limit meant the second attempt would be under
+   way. Run 52889198401 measured the failure line at 27,297 ms, so the frame photographed the waiting
+   line while the baseline held the failure line, and the frame flipped between two correct states.
+2. **A size threshold of `base + 400` for a body that shrinks.** Reported by the person running this
+   work on 31 Dec as the second instance of the same shape. There is no run id for it in this file, and
+   that is said here rather than implied: the claim is theirs, the evidence is not in this repository.
+3. **`t0 + 20000` for a line measured at 27,297 and 30,240 ms.** The wait's own bound was below the
+   duration it waited for. The old loop hid it by checking the text before the deadline, so it overshot
+   twenty seconds and found the line on the runs where each dump happened to be slow. Run 52895564476
+   (#202) broke at the deadline and failed — the first run where the number was allowed to be true.
+
+**The rule that comes out of it:** a timeout is derived from a measured duration of the thing it waits
+for, never chosen. Where nothing has been measured, the bound is generous and the failure line says
+**the bound ran out**, how much of it elapsed, and what the screen last carried — because "the bound ran
+out" is fixed by a longer bound, and "the app never drew the line" is an app defect, and one sentence
+for both sends the reader to the wrong place.
+
+**Why the third one was fixed with the logic that broke the first:** in all three the fix was a bigger
+number. A bigger number is not a fix unless the sentence beside it says which of the two things
+happened. That is what D3's message does now.
