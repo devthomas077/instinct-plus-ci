@@ -20,6 +20,36 @@ import zipfile
 
 WANTED = re.compile(r'^(classes\d*\.dex|resources\.arsc|AndroidManifest\.xml)$')
 
+# The other half of "is this the same app": the native libraries. The code ids above are identical
+# across the splits, so lib/ is what actually differs between the apk the audit installs (x86_64) and
+# the one that ships (arm64-v8a). Google ships no Android emulator for linux-arm64 - a run asked for
+# one and the runner answered "Failed to find package 'emulator'" - so the arm64 runtime cannot be
+# photographed on CI at all. What can be checked, and is, is that every release apk carries the same
+# set of libraries and that each one is ELF for its own ABI. That is proof at the artifact level and
+# it says nothing about runtime; the runtime proof is the app opening on the phone.
+ABI_MACHINE = {"arm64-v8a": 183, "x86_64": 62, "armeabi-v7a": 40, "x86": 3}
+MACHINE_NAME = {183: "aarch64", 62: "x86-64", 40: "arm", 3: "i386"}
+
+
+def native_libs(path):
+    """{abi: {library name: (machine number, machine name or 'not ELF')}} for one apk."""
+    out = {}
+    with zipfile.ZipFile(path) as z:
+        for name in z.namelist():
+            if not (name.startswith("lib/") and name.endswith(".so")):
+                continue
+            parts = name.split("/")
+            if len(parts) < 3:
+                continue
+            abi, lib = parts[1], parts[-1]
+            head = z.read(name)[:20]
+            if head[:4] != b"\x7fELF" or len(head) < 20:
+                out.setdefault(abi, {})[lib] = (None, "not ELF")
+                continue
+            machine = int.from_bytes(head[18:20], "little")
+            out.setdefault(abi, {})[lib] = (machine, MACHINE_NAME.get(machine, "machine %d" % machine))
+    return out
+
 
 def code_ids(path):
     ids = {}
@@ -70,6 +100,63 @@ def main(argv):
     # five identities. Six files yielding "five" reads like five distinct code sets, which is not what
     # was measured. The line now says what each number is: how many files, how many DISTINCT code sets
     # among them, and how many code files one apk carries.
+    # ── the native libraries ────────────────────────────────────────────────────────────────────
+    libs_per_apk = {}
+    for path in apks:
+        try:
+            libs_per_apk[path] = native_libs(path)
+        except zipfile.BadZipFile:
+            libs_per_apk[path] = {}
+    abis = sorted({abi for libs in libs_per_apk.values() for abi in libs})
+    if abis:
+        for abi in abis:
+            counts = {p.rsplit('/', 1)[-1]: len(libs.get(abi, {})) for p, libs in libs_per_apk.items()}
+            print("abi-libs: %s -> %s" % (abi, counts))
+        # Each file is right for its own ABI, and a split that is meant to carry an ABI carries it.
+        # A split apk holds one abi directory by construction - comparing a split's empty arm64
+        # directory with a universal apk's full one says "different" about a difference that is the
+        # point of splitting. So presence is asked per file, by the abi its own name declares.
+        for path, libs in libs_per_apk.items():
+            short = path.rsplit('/', 1)[-1]
+            for abi in abis:
+                for lib, (machine, mname) in sorted(libs.get(abi, {}).items()):
+                    if machine is None:
+                        problems.append(f"{short}: lib/{abi}/{lib} is {mname}, so it cannot run on {abi}")
+                    elif ABI_MACHINE.get(abi) and machine != ABI_MACHINE[abi]:
+                        problems.append(f"{short}: lib/{abi}/{lib} is {mname}, but a {abi} library must be "
+                                        f"{MACHINE_NAME[ABI_MACHINE[abi]]}")
+        declared = {p: [a for a in ABI_MACHINE if "-%s-" % a in p.rsplit('/', 1)[-1]] for p in apks}
+        for path in apks:
+            short = path.rsplit('/', 1)[-1]
+            want = declared[path] if declared[path] else (abis if "-universal-" in short else [])
+            for abi in want:
+                if not libs_per_apk[path].get(abi):
+                    problems.append(f"{short} is the {abi} file and carries no lib/{abi}/ libraries, "
+                                    f"while other splits of this build carry {sorted({n for a in abis for n in libs_per_apk[apks[0]].get(a, {})})}")
+        # and the same library names in every abi: a library built for one architecture and not the
+        # other is the difference that matters, and comparing only apks that carry an abi cannot see it
+        abi_names = {}
+        for abi in abis:
+            for libs in libs_per_apk.values():
+                if libs.get(abi):
+                    abi_names[abi] = frozenset(libs[abi])
+                    break
+        if len(set(abi_names.values())) > 1:
+            ref_abi, ref_names = next(iter(abi_names.items()))
+            for abi, names in abi_names.items():
+                if names != ref_names:
+                    problems.append(f"lib/{abi} carries {sorted(names)} and lib/{ref_abi} carries "
+                                    f"{sorted(ref_names)}")
+        # the same library names in an abi wherever that abi appears
+        for abi in abis:
+            have = {p.rsplit('/', 1)[-1]: frozenset(libs.get(abi, {})) for p, libs in libs_per_apk.items()
+                    if libs.get(abi)}
+            if len(set(have.values())) > 1:
+                ref_short, ref = next(iter(have.items()))
+                for short, names in have.items():
+                    if names != ref:
+                        problems.append(f"lib/{abi}: {short} carries {sorted(names)} and {ref_short} carries "
+                                        f"{sorted(ref)}")
     sets = {tuple(sorted(ids.items())) for ids in per_apk.values()}
     total = sum(len(v) for v in per_apk.values())
     if problems:
@@ -81,6 +168,21 @@ def main(argv):
               "about the app in another")
         return 1
 
+    if abis:
+        counts = {}
+        for abi in abis:
+            for libs in libs_per_apk.values():
+                if libs.get(abi):
+                    counts[abi] = len(libs[abi])
+                    break
+            counts.setdefault(abi, 0)
+        print("abi-libs: abis=%s %s - every native library is present in every split that declares the "
+              "abi, and each is ELF for its own ABI; this is artifact-level proof, and the arm64 runtime "
+              "is proven only by the app opening on the phone"
+              % (",".join(abis), " ".join("%s=%d" % (abi, counts[abi]) for abi in abis)))
+    else:
+        print("abi-libs: 0 native libraries in every release apk - there is nothing ABI-specific beyond "
+              "the code ids compared above, so the splits differ only in packaging")
     print(f"abi-identity: apks={len(apks)} distinct-code-sets={len(sets)} code-files-per-apk={len(base)} "
           f"code-ids={total} differing=0 - every release apk carries the same classes*.dex, resources.arsc "
           "and AndroidManifest.xml, so the audit's screens are evidence about the same code whatever ABI "
