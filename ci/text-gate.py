@@ -15,11 +15,30 @@ import os
 import re
 import sys
 
+# The finish note is judged by the audit's own checks - note_after, note_order and
+# note_value_scan - and never by this reference. A reference that treats the note as correct
+# reports a text regression on the day the note is fixed, which is the opposite of its job; and
+# the reference carried it in both the old and the new file, so this is a design that was wrong
+# before it became visible. The token is removed on BOTH sides, at comparison time, so an
+# old-format reference normalises without being rewritten.
+NOTE_PREFIX = "\u0627\u0644\u0631\u062f \u0627\u062a\u0642\u0637\u0639"   # "الرد اتقطع"
+NOTE_STRIPPED = {"files": 0, "tokens": 0}
+
+
+def without_note(tokens):
+    kept = set()
+    for t in tokens:
+        if t.strip().startswith(NOTE_PREFIX):
+            NOTE_STRIPPED["tokens"] += 1
+            continue
+        kept.add(t)
+    return kept
+
 
 def texts(path):
     with open(path, encoding="utf-8", errors="replace") as f:
         body = f.read()
-    return {t for t in re.findall(r'text="([^"]*)"', body) if t.strip()}
+    return without_note({t for t in re.findall(r'text="([^"]*)"', body) if t.strip()})
 
 
 def read_allowlist(path):
@@ -47,12 +66,30 @@ def read_baseline(path):
             name, sep, text = line.partition("\t")
             if not sep:
                 continue
+            if text.strip().startswith(NOTE_PREFIX):
+                NOTE_STRIPPED["tokens"] += 1
+                continue
             base.setdefault(name, set()).add(text)
     return base
 
 
+def write_baseline(path, run_id, folder, current, total, cut):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(f"# baseline: run {run_id}, folder {folder}, {len(current)} files, {total} texts\n")
+        if cut:
+            f.write("# cut on explicit order (cut_baseline=true), not because a diff was clean: nothing was compared\n")
+        else:
+            f.write("# written by the step that judges the run, and only when the diff was clean\n")
+        f.write(f"# the finish note ({NOTE_PREFIX}) is not in this file on purpose - note_after, note_order and note_value_scan judge it\n")
+        for name in sorted(current):
+            for text in sorted(current[name]):
+                f.write(f"{name}\t{text}\n")
+
+
 def main():
     folder, root, run_id = sys.argv[1], sys.argv[2], sys.argv[3]
+    cut = len(sys.argv) > 4 and sys.argv[4] == "cut"
     root_dir = os.path.join(root, folder)
     base_dir = os.path.join(root, "text-baseline")
     base_file = os.path.join(base_dir, "texts.txt")
@@ -63,6 +100,7 @@ def main():
         current[os.path.basename(path)] = texts(path)
     total = sum(len(v) for v in current.values())
     print(f"text-gate: files={len(current)} texts={total} allowlist={len(read_allowlist(allow_file))}")
+    print(f"text-gate: stripped {NOTE_STRIPPED['tokens']} finish-note token(s) from the comparison - the note is judged by note_after, note_order and note_value_scan, not by this reference")
     # A run that published no dumps measured nothing, and a baseline written from nothing would
     # delete the reference every later run is compared against. The gate reads nothing, says so,
     # and leaves the baseline alone - the failure mode of a guard is never "delete everything".
@@ -74,15 +112,16 @@ def main():
     base = read_baseline(base_file)
 
     if base is None:
-        os.makedirs(base_dir, exist_ok=True)
-        with open(base_file, "w", encoding="utf-8") as f:
-            f.write(f"# baseline: run {run_id}, folder {folder}, {len(current)} files, {total} texts\n")
-            f.write("# written by the step that judges the run, and only when the diff was clean\n")
-            for name in sorted(current):
-                for text in sorted(current[name]):
-                    f.write(f"{name}\t{text}\n")
-        print(f"text_baseline: written from run {run_id} - files={len(current)} texts={total}")
-        print("text_regression: none - this run is the reference")
+        # A write with nothing to compare against can never fail on its first run, and the header
+        # it used to leave behind claimed "only when the diff was clean" - a sentence about a
+        # comparison that had not happened. The cut is now an explicit act: without it a missing
+        # reference is an error, with it the file says it was cut on purpose.
+        if not cut:
+            print("::error::there is no text-baseline/texts.txt, so this run cannot be compared - refusing to write a reference that nothing was checked against. Pass cut_baseline=true to cut one deliberately.")
+            return 1
+        write_baseline(base_file, run_id, folder, current, total, cut=True)
+        print(f"text_baseline: cut from run {run_id} - files={len(current)} texts={total}")
+        print("text_regression: none - this run is the reference, cut on explicit order, not because a diff was clean")
         return 0
 
     base_total = sum(len(v) for v in base.values())
@@ -108,13 +147,7 @@ def main():
         print(f"text_baseline: not advanced (regressions={len(regressions)}) - the reference stays at the last clean run")
         return 1
 
-    os.makedirs(base_dir, exist_ok=True)
-    with open(base_file, "w", encoding="utf-8") as f:
-        f.write(f"# baseline: run {run_id}, folder {folder}, {len(current)} files, {total} texts\n")
-        f.write("# written by the step that judges the run, and only when the diff was clean\n")
-        for name in sorted(current):
-            for text in sorted(current[name]):
-                f.write(f"{name}\t{text}\n")
+    write_baseline(base_file, run_id, folder, current, total, cut=False)
     print(f"text_baseline: rewritten from run {run_id} - files={len(current)} texts={total} regressions=0")
     print("text_baseline: advanced (regressions=0) - this run is the new reference")
     # A gate that is silent when it passes cannot be told from a gate that did not run: the screen
