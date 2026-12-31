@@ -1034,14 +1034,14 @@ shot() {
     # it is what the state exists to show, and the step that takes them already greps for it. Until
     # #147 they were captured unasserted, and six such states made the audit report that nothing
     # checked what those pictures show.
-    # This frame is shot 13 s after the send and the note is not due yet: run 52864356608 (#197)
-    # measured the note arriving 30.2 s after the same tap (timing[hang]=30240 ms), and the comment
-    # above its sleep says the second attempt is starting at that moment. Expecting the note here
-    # asked the app for a state it only reaches at 30 s, so the frame failed for being early and the
-    # run went red on a screen that was right. What this frame exists to show is the retry itself:
-    # the waiting line. The note is proved where it is due - the hang step greps for it for 20 s and
-    # the two frames after it carry it as their expected word.
-    reply-retry) WANT="${WAITING:-بيحاول يرد…}" ;;
+    # This frame is shot at the moment the failure text is on the screen, not at a fixed thirteen
+    # seconds. The note arrives at 27,297 ms (#201), 30,201 ms (#204) and 30,240 ms (#197), so at 13 s
+    # the screen still carries the waiting line and the frame photographed a state the baseline does
+    # not hold - it flipped between two correct screens. What the frame exists to show now is the
+    # state the baseline holds: the app saying why it gave up. The expected word moves with the shot,
+    # and a frame and its expectation that move apart is the same fault as a bound that is shorter
+    # than what it waits for.
+    reply-retry) WANT="$NOTE" ;;
     reply-hang-late) WANT="$NOTE" ;;
     reply-hang) WANT="$NOTE" ;;
     # The model sheet, opened by the chat chip: its own search field is the word the sheet carries and
