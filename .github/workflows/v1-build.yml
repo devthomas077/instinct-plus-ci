@@ -45,13 +45,15 @@ on:
         description: 'run id whose apk the audit should read (empty = build here)'
         required: false
         default: ''
-      arm64:
-        # The same photographs on the architecture the apk is delivered for. It is asked for, not
-        # paid for: an arm64 runner has no KVM, so this job can spend ninety minutes on an emulator
-        # that never boots, and that cost belongs to the run that wants the answer.
-        description: 'also run the audit job on arm64 (true/false)'
-        required: false
-        default: 'false'
+      # There was an `arm64: true/false` input and an `audit-arm64` job behind it. It is gone, and the
+      # reason is not cost: Google ships no Android emulator package for linux-arm64. Run 52942350638
+      # asked for it and the runner answered `Warning: Failed to find package 'emulator'`, then tried
+      # to kill an emulator it never had with `undefined/platform-tools/adb`. A job that cannot pass
+      # reads red on a run that worked, which is a verdict saying something other than what happened.
+      # What replaces it is a check that can pass and can fail: every release apk carries the same
+      # native libraries and each is ELF for its own ABI (ci/abi-identity.py). What that does NOT
+      # prove is stated where it belongs: arm64 is proven at the artifact level and unproven at
+      # runtime, and the runtime proof is the app opening on the phone, which is its own tracked item.
 
 # One source for the words the app shows and the audit looks for. The app writes them into its
 # strings, the audit reads them back from here; a second copy in the script is how a check quietly
@@ -1950,251 +1952,13 @@ jobs:
   # what a reader runs. One attempt only: an arm64 runner has no KVM, and a night spent on an
   # emulator that cannot boot proves nothing.
 
-  audit-arm64:
-    needs: build
-    if: ${{ inputs.ui_audit == 'true' && inputs.arm64 == 'true' && needs.build.result == 'success' }}
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 90
-    steps:
-      - name: Check out the audit scripts this job runs
-        uses: actions/checkout@v4
-
-      - name: Take the apk this run made
-        if: ${{ inputs.apk_run_id == '' }}
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ inputs.ui_audit == 'true' && 'apk-uiaudit' || 'apk-v1' }}
-          path: /tmp/apk
-      - name: Take the apk from the run that was named
-        if: ${{ inputs.apk_run_id != '' }}
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ inputs.ui_audit == 'true' && 'apk-uiaudit' || 'apk-v1' }}
-          path: /tmp/apk
-          run-id: ${{ inputs.apk_run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Pick the arm64 release apk
-        run: |
-          STEP_TAG='Pick the arm64 release apk'
-          set -e
-          find /tmp/apk -name '*.apk' -exec ls -l {} \;
-          APK=$(find /tmp/apk -name '*arm64-v8a-release.apk' | head -1)
-          if [ -z "$APK" ]; then
-            echo "::error::no arm64-v8a release apk in this artifact; refusing to photograph something else"
-            exit 1
-          fi
-          echo "apk: $(basename "$APK") bytes=$(stat -c%s "$APK") sha256=$(sha256sum "$APK" | cut -d' ' -f1)"
-          echo "APK=$APK" >> "$GITHUB_ENV"
-          echo "APK_SHA=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_ENV"
-
-      - name: Give the emulator KVM
-        run: |
-          STEP_TAG='Give the emulator KVM'
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules || true
-          sudo udevadm control --reload-rules || true
-          sudo udevadm trigger --name-match=kvm || true
-          ls -l /dev/kvm 2>/dev/null || echo "no /dev/kvm on this runner: the emulator will be slow, and if it cannot boot this job fails once and the answer is 'not proven on arm64'"
-
-      - name: Write the audit script and the tap helper
-        run: |
-          STEP_TAG='Write the audit script and the tap helper'
-          set -e
-          mkdir -p /tmp/g
-          cp ci/tap.py /tmp/g/tap.py
-          cp ci/bounds.py /tmp/g/bounds.py
-          cp ci/anr.py /tmp/g/anr.py
-          # This step verified /tmp/g/node_info.py and listed it in the loop below, but never copied it -
-          # so the arm64 job died at 11 seconds with FileNotFoundError before any emulator started, and
-          # the first time it ever ran. The x86_64 job copies it. A verification of a file nobody wrote
-          # is not a check, it is a note that the check would have been good.
-          cp ci/node_info.py /tmp/g/node_info.py
-          cp ci/emu-audit5.sh /tmp/g/emu-audit5.sh
-          cp ci/reply-answer.py /tmp/g/reply-answer.py
-          python3 -c "import ast;ast.parse(open('/tmp/g/reply-answer.py').read());print('reply-answer.py ok')"
-          cp ci/chip.py /tmp/g/chip.py
-          cp ci/pixels.py /tmp/g/pixels.py
-          python3 -c "import ast;ast.parse(open('/tmp/g/tap.py').read());print('tap.py ok')"
-          python3 -c "import ast;ast.parse(open('/tmp/g/node_info.py').read());print('node_info.py ok')"
-          printf '%s' "$AUDIT_FAILURE_NOTE" > /tmp/g/note.txt
-          printf '%s' "$AUDIT_WAITING_TEXT" > /tmp/g/waiting.txt
-          echo "note.txt: $(cat /tmp/g/note.txt)"
-          cp ci/reply-notes-check.py /tmp/g/reply-notes-check.py
-          python3 -c "import ast;ast.parse(open('/tmp/g/reply-notes-check.py',encoding='utf-8').read());print('reply-notes-check parses')"
-          bash -n /tmp/g/emu-audit5.sh && echo "emu-audit5.sh syntax ok"
-
-          # bash -n checks syntax, not order. Run #101 called the dump function 482 lines above its own
-          # definition: bash answered "command not found" on stderr, every caller sent stderr to /dev/null,
-          # and 45 attempts answered with nothing while the guard called the tool asleep. This is that check:
-          # a call to a function that is not defined yet is not an error in bash, so it has to be one here.
-          python3 - /tmp/g/emu-audit5.sh <<'PYORDER' || { echo '::error::a function is called above its own definition, so that call answers with nothing'; exit 1; }
-          import re, sys
-
-          path = sys.argv[1]
-          lines = open(path, encoding="utf-8").read().split("\n")
-
-          # Where each function is defined.
-          defs = {}
-          for i, l in enumerate(lines, 1):
-              m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\(\)\s*\{", l)
-              if m:
-                  defs.setdefault(m.group(1), i)
-
-          # Only a name in command position is a call: at the start of a statement, or straight after ||, &&,
-          # ; or $(. The word "say" inside an error message is not a call, and a check that cannot tell the
-          # two apart fails on prose - the same fault as a gate that fails on a name it never had.
-          CALL = r"(?:^\s*|(?:\|\||&&|;|\$\()\s*)%s(?:\s|$)"
-
-          in_func = False
-          violations = []
-          for i, l in enumerate(lines, 1):
-              if re.match(r"^[A-Za-z_][A-Za-z0-9_]*\(\)\s*\{", l):
-                  in_func = True
-                  continue
-              if in_func:
-                  if l == "}":
-                      in_func = False
-                  continue
-              if not l.strip() or l.strip().startswith("#"):
-                  continue
-              for name, dline in defs.items():
-                  if i < dline and re.search(CALL % re.escape(name), l):
-                      violations.append((name, i, dline))
-
-          print("order: %d function(s) defined, %d called before their definition" % (len(defs), len(violations)))
-          for name, use, dline in violations:
-              print("::error::%s is called at line %d and defined at line %d: the call runs first, and a call"
-                    " to a function that is not defined yet answers with nothing" % (name, use, dline))
-          if not violations:
-              print("order: every function is defined above its first call")
-          sys.exit(1 if violations else 0)
-          PYORDER
-          # A function that calls itself is unbounded recursion: bash eats the stack, dies with
-          # SIGSEGV (exit 139) and no trap can run because the shell itself is gone. That is
-          # exactly how runs #86 and #87 died, so it is checked here, before the emulator starts.
-          python3 - <<'PYREC'
-          import re, sys
-          lines = open('/tmp/g/emu-audit5.sh', encoding='utf-8').read().split('\n')
-          PREFIX = {'if', 'then', 'else', 'elif', 'while', 'until', 'do', '!', '{', '(', 'time'}
-          def first_word(seg):
-              w = seg.split(); i = 0
-              while i < len(w) and w[i] in PREFIX: i += 1
-              return w[i] if i < len(w) else ''
-          bad = []; i = 0; n = 0
-          while i < len(lines):
-              m = re.match(r'^([A-Za-z_][A-Za-z0-9_]*)\s*\(\)\s*\{', lines[i])
-              if not m:
-                  i += 1; continue
-              name = m.group(1); n += 1; depth = 0; j = i
-              while j < len(lines):
-                  depth += lines[j].count('{') - lines[j].count('}')
-                  if j > i and not lines[j].strip().startswith('#'):
-                      for seg in re.split(r'(?:;|&&|\|\||\||\$\(|`|\)|\()', lines[j]):
-                          if first_word(seg.strip()) == name:
-                              bad.append((name, i + 1, j + 1, lines[j].strip()[:100])); break
-                  if depth <= 0 and j > i: break
-                  j += 1
-              i = j + 1
-          for name, d, ln, s in bad:
-              print('::error::%s() defined at line %d calls itself at line %d: %s' % (name, d, ln, s))
-          print('recursion check: %d function(s) checked, %d self-call(s)' % (n, len(bad)))
-          sys.exit(1 if bad else 0)
-          PYREC
-          # The expected frame list is read out of the flow, not written down next to it: a constant
-          # beside a flow goes stale the moment a screen is added, and then the check measures a
-          # number instead of the flow (run #88: a hardcoded 17 against 31 frames).
-          python3 - /tmp/g/emu-audit5.sh > /tmp/g/expected-frames.txt <<'PYEXP'
-          import re, sys
-          src = open(sys.argv[1], encoding='utf-8').read()
-          lines = src.split('\n')
-          var_shooters, fixed, cur = {}, [], None
-          for line in lines:
-              m = re.match(r'^([A-Za-z_][A-Za-z0-9_]*)\(\)\s*\{', line)
-              if m:
-                  cur = m.group(1); var_shooters.setdefault(cur, None); continue
-              if cur is None:
-                  continue
-              m = re.match(r'^\s*local\s+.*\bname="\$(\d+)"', line) or re.match(r'^\s*name="\$(\d+)"', line)
-              if m:
-                  var_shooters[cur] = int(m.group(1)); continue
-              m = re.match(r'^\s*(?:local\s+.*\b)?name="([A-Za-z0-9_-]+)"', line)
-              if m:
-                  fixed.append(m.group(1))
-          shooters = {}
-          for fn, arg in var_shooters.items():
-              body = re.search(r'^' + fn + r'\(\)\s*\{.*?^\}', src, re.S | re.M)
-              if body and re.search(r'shot\s+"\$name"', body.group(0)):
-                  shooters[fn] = arg or 1
-          names = []
-          for line in lines:
-              m = re.match(r'^\s*shot\s+([A-Za-z0-9_-]+)(\s+1)?\s*$', line)
-              if m:
-                  names.append(m.group(1)); continue
-              m = re.match(r'^\s*shot\s+"([A-Za-z0-9_-]+)"', line)
-              if m:
-                  names.append(m.group(1)); continue
-              m = re.match(r'^\s*(?:reach|visit)\s+([A-Za-z0-9_-]+)\s', line)
-              if m:
-                  names.append(m.group(1)); continue
-              m = re.match(r'^\s*([A-Za-z_][A-Za-z0-9_]*)\s+(.*)$', line)
-              if m and m.group(1) in shooters:
-                  args = [a or b for a, b in re.findall(r'"([^"]*)"|(\S+)', m.group(2))]
-                  i = shooters[m.group(1)] - 1
-                  if i < len(args) and re.match(r'^[A-Za-z0-9_-]+$', args[i]):
-                      names.append(args[i])
-          names += fixed
-          seen = []
-          for n in names:
-              if n not in seen:
-                  seen.append(n)
-          if not seen:
-              print('::error::the flow declares no frames at all, so the list would compare nothing')
-              sys.exit(1)
-          print(' '.join(seen))
-          print('expected-frames: %d name(s) read out of the flow' % len(seen), file=sys.stderr)
-          PYEXP
-          python3 -c "import ast;ast.parse(open('/tmp/g/chip.py',encoding='utf-8').read());print('chip.py parses')"
-          # Every file above is written from a base64 blob. A missing gunzip writes gzip bytes into
-          # a .py file, and the step still says "done" - that is how run #84 died in step 5 with
-          # UnicodeDecodeError 0x8b. So the magic bytes are read back before anything uses the file.
-          for f in /tmp/g/bounds.py /tmp/g/tap.py /tmp/g/node_info.py /tmp/g/emu-audit5.sh /tmp/g/chip.py /tmp/g/reply-notes-check.py /tmp/g/pixels.py; do
-            magic=$(head -c 2 "$f" | od -An -tx1 | tr -d ' \n')
-            if [ "$magic" = "1f8b" ]; then
-              echo "::error::$f is still gzip: the write line is missing | gunzip"
-              exit 1
-            fi
-            python3 -c "import sys;open(sys.argv[1],encoding='utf-8').read()" "$f" || {
-              echo "::error::$f is not utf-8 text after decoding"; exit 1; }
-            echo "decoded-ok: $f $(wc -c < "$f") bytes magic=$magic"
-          done
-          wc -c /tmp/g/bounds.py /tmp/g/tap.py /tmp/g/emu-audit5.sh
-
-      - name: Open the app past the gate and photograph the five screens
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 33
-          target: google_apis
-          arch: arm64-v8a
-          disable-animations: true
-          # A cold boot: a snapshot carries the last run's launcher state, and run #77 spent the whole
-          # audit photographing "Pixel Launcher isn't responding".
-          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          script: bash /tmp/g/emu-audit5.sh
-
-      - name: Keep the frames and the dumps
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: audit-frames-arm64
-          path: frames/**
-
   # Main's decision, 25 Dec 04:44. The emulator on this runner is flaky, not broken: runs 60 and 62
   # ran the same steps for the same ~470 seconds on the same tree and ended opposite ways. A second
   # attempt is allowed for the x86_64 path only, and it is recorded - the job is named -retry, its
   # artifact is named -retry, and it writes "attempt: audit-retry" into the summary - so a pass here
-  # is reported as a pass on the second attempt, never as a plain pass. arm64 gets one attempt,
-  # because there it is the architecture that is unproven, not the runner around it. If both
-  # attempts fail the verdict is "not proven" and it closes; there is no third.
+  # is reported as a pass on the second attempt, never as a plain pass. If both attempts fail the
+  # verdict is "not proven" and it closes; there is no third. There is no arm64 attempt at all now:
+  # see the note where its input used to be.
   audit-retry:
     # The second attempt walks the same four destinations in the other order: the same states have to
     # come back with the same verdicts, or the order is doing the talking and the report cannot tell
