@@ -3337,7 +3337,16 @@ slow_test() {                 # slow_test previous-state
         # failure stays the app's.
         # The one case the merge criterion excuses, named where it happens rather than inferred at the
         # end from a string. Anything else that fails keeps this line from being the whole story.
-        case "$ext" in failing\(5*) RELAY_503=1 ;; esac
+        # What the CHAT path answered, taken from the app's own log at the moment it failed - not
+        # from the probe above. A 503 on /v1/models is not proof about the path the app uses: this
+        # file says so a few paragraphs up, from run #172, where the slow reply passed while the
+        # models endpoint was returning 503. The probe stays on the line as context; the exception
+        # rests on this file, and if it is empty there is no exception.
+        adbq logcat -d 2>/dev/null | grep -iE 'store_unreadable|http exception.*50[0-9]|status.?code.?50[0-9]|code=50[0-9]' | tail -40 > frames/chat-path.txt 2>/dev/null || true
+        CHAT_PATH_LINES=$(wc -l < frames/chat-path.txt 2>/dev/null || echo 0)
+        case "${CHAT_PATH_LINES:-0}" in ''|*[!0-9]*) CHAT_PATH_LINES=0 ;; esac
+        if [ "${CHAT_PATH_LINES:-0}" -gt 0 ]; then RELAY_503=1; fi
+        echo "chat_path: $CHAT_PATH_LINES line(s) from the app log name a 5xx or the store's own error (frames/chat-path.txt); the /v1/models probe said $ext and is context, not the basis" | tee -a frames/summary.txt
         err "[$name] the slow provider never answered (the provider endpoint was $ext - printed as context, not as an excuse)"
         return 1 ;;
     esac
@@ -3852,7 +3861,7 @@ colour_line "$ERRORS" "$APP_DEFECTS" "$AUDIT_ERRORS" "$AUDIT_DEFECTS" "$UNATTR_E
 _only_total=$((ERRORS + APP_DEFECTS + AUDIT_ERRORS + AUDIT_DEFECTS + UNATTR_ERRORS))
 _only="none"
 if [ "$RELAY_503" -eq 1 ] && [ "$_only_total" -eq 1 ] && [ "$ERRORS" -eq 1 ]; then _only="relay_503"; fi
-echo "only_failure=$_only total=$_only_total relay_503=$RELAY_503 probe=/v1/models - relay_503 means the only failure this run names is the slow reply and the relay's models endpoint answered 503 at that moment; the probe is /v1/models and this file's own rule says a 5xx there is not proof about the chat path, so this line says what was seen, not what caused it, and any second failure makes it none" | tee -a frames/summary.txt
+echo "only_failure=$_only total=$_only_total relay_503=$RELAY_503 chat_path_lines=${CHAT_PATH_LINES:-0} probe=/v1/models - relay_503 means the only failure this run names is the slow reply AND the app's own log carried a 5xx or the store's error on the chat path (frames/chat-path.txt); the /v1/models probe is context beside it and never the basis, so with an empty chat-path file there is no exception; any second failure makes this line none" | tee -a frames/summary.txt
 # Named, one per line, in the file a reader already opens. A count of the app's errors is a number to
 # argue with; the four lines under it are the argument.
 if [ -s frames/app-errors.txt ]; then
