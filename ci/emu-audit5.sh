@@ -3521,7 +3521,9 @@ fi
 adbq logcat -d > /tmp/logcat.txt 2>/dev/null || true
 FATAL_ANY=$(grep -c 'FATAL EXCEPTION' /tmp/logcat.txt 2>/dev/null || true)
 FATAL=$(grep -A30 'FATAL EXCEPTION' /tmp/logcat.txt 2>/dev/null | grep -c "Process: $PKG" || true)
-FATAL_WHO=$(grep -A30 'FATAL EXCEPTION' /tmp/logcat.txt 2>/dev/null | sed -n 's/^.*Process: \([^,]*\).*/\1/p' | sort -u | tr '\n' ' ')
+# grep exits 1 when it matches nothing, and with pipefail the whole pipeline fails: run 528716824 (#198)
+# printed 'unguarded command failed with rc=1' for this line on a log with no crash in it at all.
+FATAL_WHO=$(grep -A30 'FATAL EXCEPTION' /tmp/logcat.txt 2>/dev/null | sed -n 's/^.*Process: \([^,]*\).*/\1/p' | sort -u | tr '\n' ' ' || true)
 grep -A30 'FATAL EXCEPTION' /tmp/logcat.txt 2>/dev/null | head -400 > frames/logcat-crash.txt || true
 PNGS=$(ls frames/v1-*.png 2>/dev/null | wc -l)
 # Two numbers for two questions. A picture with no dump behind it is a photograph of something, not
