@@ -1504,6 +1504,21 @@ jobs:
           if [ "$FAIL" != 0 ]; then exit 1; fi
           echo "dex audit: no token after /r/ or /b/ in any APK"
 
+      - name: The release APKs must carry the same code, whatever ABI ships
+        if: success()
+        run: |
+          STEP_TAG='The release APKs must carry the same code'
+          set -e
+          # The audit photographs the x86_64 apk, because the emulator is x86_64. The file that is
+          # delivered is the arm64-v8a one. The two zips cannot be compared: lib/ is per ABI and the
+          # signing block and timestamps move on every build, so a byte comparison says "different"
+          # whatever the code did. The code can be compared, and if it differs between the splits then
+          # a screen photographed from one of them says nothing about the app in the other.
+          APKS=$(find relay1 -name '*-release.apk' | sort)
+          echo "release apks:"; echo "$APKS"
+          # shellcheck disable=SC2086
+          python3 ci/abi-identity.py $APKS
+
       - name: Can the CI key write to the private repo
         if: always()
         env:
