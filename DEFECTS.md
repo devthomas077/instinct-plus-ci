@@ -66,9 +66,51 @@ still true; it was true about a different screen.
 - **The name is now an identity only:** `ui-before-3-tap.xml` is the third tap labelled `tap`,
   `ui-before-2-chat-drawer.xml` the second labelled `chat-drawer`. Adding a step elsewhere does not
   rename it.
-- **The position moved to `frames/manifest.tsv`**, one line per dump written in the same breath as the
+- **The position moved to `frames/manifest.txt`**, one line per dump written in the same breath as the
   dump itself: `filename · global_step · tap_index · label · ts`. A manifest built after the fact drifts
   from the files it describes, which is the fault it exists to prevent.
 - **The rule:** if a name has to answer "which one is this" and "where is it", give it one of the two
   and put the other in a file. A name that answers both answers the wrong one the first time the flow
   changes.
+
+## D2. A diagnosis that was wrong: the greeting was missing, not late-night (corrected 31 Dec, from runs 52881571725 and 52889198401)
+
+- **What was recorded on 31 Dec:** the greeting on `ui-before-2`, `ui-chat-drawer` and `ui-drawer` was
+  described as a **late-night greeting on a clock reading 09:30**, from run 52881571725 (#200).
+- **What the frames actually show:** those three dumps from #200 carry **seven text nodes and no
+  greeting at all**. `المستخدم · سجل المحادثات · إنشاء الوسائط · محادثة · جديد · لا توجد محادثات ·
+  المساعد الافتراضي`. There is no night greeting in them and nothing to call late.
+- **What run 52889198401 (#201) shows:** `صباح الخير👋` in all three, which is the same value the
+  published baseline holds (`text-baseline/texts.txt`: `ui-before-2.xml  صباح الخير👋`). So the line
+  is back and the frames match.
+- **Why the wrong reading matters:** "late-night greeting" points at the clock and at a time zone;
+  "no greeting line" points at the screen that draws it. Two different investigations, and the second
+  one is the true one. A diagnosis whose evidence does not support it is worse than no diagnosis.
+- **The clock itself is fine and its boundaries are known.** `Greeting.kt` lines 21-24 read the hour:
+  `5..11` morning, `12..17` afternoon, `18..22` evening, else night. Pinned at 09:30 the next boundary
+  is 12:00, so a run pinned there has two and a half hours of margin before the words can change.
+- **Not a defect in the app, and nothing to tell the person.** Recorded here because the correction
+  belongs where the wrong claim was made.
+
+## D3. The retry frame was photographed on a stopwatch (fixed 31 Dec, commit 59fbc6ef)
+
+- **What was wrong:** `hang_test` took `reply-retry` after `sleep 13`, on the reasoning that the
+  twelve-second first-token limit meant the second attempt would be under way. Run 52889198401 measured
+  the failure line reaching the screen at **27,297 ms** (`timing[hang]: 27297 ms`), so at 13 s the frame
+  caught the waiting line «بيحاول يرد…» while the baseline held the failure line. The frame flipped
+  between two states that are both correct, and the flip read like an app change.
+- **Why the provider was never the problem:** the audit build answers the chat from `AuditRelay`
+  (`ci/patches/p10`), and the turn ending in `MODE4` is a socket that accepts the request and then says
+  nothing for ninety seconds. The app's own bound fires and its own error line is drawn in every run.
+  The failure is an input; only the moment of the photograph was left to chance.
+- **The fix:** the frame is taken inside the existing bounded wait, at the moment the failure text is on
+  the screen. If the text never arrives the step goes red naming the text it waited for, so a missing
+  line cannot pass as a quiet success.
+- **What this does not do:** it does not close **D1**. D1 is about the sentence saying twelve seconds
+  while the person waits twenty-seven to thirty; moving when a frame is taken says nothing about that.
+- **Expected change, written down so it is not chased as a regression:** because the greeting follows the
+  hour, a run that crosses 12:00 (or 18:00, or 23:00) will publish different greeting text and the text
+  gate will call it a difference. That is a real change in what the person sees, and it is the clock, not
+  the app. A run pinned at 09:30 has until 12:00; a run that starts at 11:50 and lasts twenty minutes
+  crosses the boundary inside its own audit, and the frames before and after will disagree with each
+  other. Read the clock lines before calling a greeting difference a defect.
