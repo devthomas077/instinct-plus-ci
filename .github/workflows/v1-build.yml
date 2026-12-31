@@ -91,6 +91,27 @@ jobs:
       # The patches, the four Kotlin replacements and patch-f/patch-g are files in this repo.
       # Nothing in this workflow ever needed them before, because patch-b/c/e/firebase are
       # inlined as base64 below; without this step patches/ does not exist in the runner.
+      # Every run so far fetched its dependencies from the network from scratch. Run 52901275586's
+      # attempt 1 died because the Gradle plugin portal did not answer for
+      # org.gradle.kotlin.kotlin-dsl 6.6.4 - a version that is published and answered 200 when asked
+      # directly - so the network stopped the build, not the code. The durations of the runs that did
+      # pass say the same thing: 16m12s (#199), 16m32s (#200), 18m41s (#202), 22m05s (#205).
+      # gradle/actions/setup-gradle was tried first and did nothing: it looks for gradle files to build
+      # its key, the vendoring had already touched gradle, so it printed "Gradle User Home already
+      # exists: will not restore from cache" and then "Cache will not be saved: not restored in main
+      # action step" - a step that reports success and changes nothing. actions/cache assumes nothing
+      # about the tree, so it can sit here, before the vendoring, with a key from the tag that decides
+      # which dependencies exist at all.
+      - name: Cache the Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ inputs.tag }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Our patches
         uses: actions/checkout@v4
         with:
@@ -1433,8 +1454,13 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo "TEST RESULT: ${N:-0} checks ran, ${FAILED:-0} failed"
 
+      # A failed build used to upload here too, because this step ran on always(). Run 52901275586 is
+      # what that costs: attempt 1 failed and left an `apk-uiaudit` of 539 bytes, attempt 2 built a real
+      # 235,741,604-byte one, and the audit - which downloads by name - read the 539-byte stub and said
+      # "no x86_64 release apk". A failed attempt's leftovers are not a build's output, and nothing
+      # downstream can tell them apart once they share a name. So a failed build uploads nothing here.
       - name: Keep the APK and the log
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.ui_audit == 'true' && 'apk-uiaudit' || 'apk-v1' }}
@@ -1477,6 +1503,21 @@ jobs:
           done
           if [ "$FAIL" != 0 ]; then exit 1; fi
           echo "dex audit: no token after /r/ or /b/ in any APK"
+
+      - name: The release APKs must carry the same code, whatever ABI ships
+        if: success()
+        run: |
+          STEP_TAG='The release APKs must carry the same code'
+          set -e
+          # The audit photographs the x86_64 apk, because the emulator is x86_64. The file that is
+          # delivered is the arm64-v8a one. The two zips cannot be compared: lib/ is per ABI and the
+          # signing block and timestamps move on every build, so a byte comparison says "different"
+          # whatever the code did. The code can be compared, and if it differs between the splits then
+          # a screen photographed from one of them says nothing about the app in the other.
+          APKS=$(find relay1 -name '*-release.apk' | sort)
+          echo "release apks:"; echo "$APKS"
+          # shellcheck disable=SC2086
+          python3 ci/abi-identity.py $APKS
 
       - name: Can the CI key write to the private repo
         if: always()
@@ -1639,9 +1680,20 @@ jobs:
           STEP_TAG='Pick the x86_64 release apk'
           set -e
           find /tmp/apk -name '*.apk' -exec ls -l {} \;
+          # Two different diagnoses wore one sentence here. Run 52901275586 (#203 attempt 2) printed
+          # "no x86_64 release apk in this artifact" for an artifact of 539 bytes that came from the
+          # failed attempt 1 - the guard was right to refuse, and the sentence sent the reader looking
+          # for a missing apk when the artifact itself was the wrong one. A floor says which it is: no
+          # build of this app is under a megabyte, so anything under one is a failed attempt's leftover.
+          BYTES=$(find /tmp/apk -name '*.apk' -printf '%s\n' 2>/dev/null | sort -n | tail -1)
+          case "$BYTES" in ''|*[!0-9]*) BYTES=0 ;; esac
+          if [ "$BYTES" -lt 1048576 ]; then
+            echo "::error::the apk artifact is ${BYTES} bytes, under the 1 MB floor: this artifact came from a failed attempt, not from a build. A failed build used to upload too, and the audit downloads by name, so it reads that leftover instead of this attempt's apk"
+            exit 1
+          fi
           APK=$(find /tmp/apk -name '*x86_64-release.apk' | head -1)
           if [ -z "$APK" ]; then
-            echo "::error::no x86_64 release apk in this artifact; refusing to photograph something else"
+            echo "::error::no x86_64 release apk in this artifact, and the artifact is ${BYTES} bytes so it is not a failed attempt's leftover either; refusing to photograph something else"
             exit 1
           fi
           echo "apk: $(basename "$APK") bytes=$(stat -c%s "$APK") sha256=$(sha256sum "$APK" | cut -d' ' -f1)"

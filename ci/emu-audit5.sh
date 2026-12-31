@@ -19,6 +19,10 @@ colour_line() {               # colour_line <app_errors> <app_defects> <audit_er
   # by counting one slow reply twice and calling it the app's.
   echo "colour: app_errors=$ae app_defects=$ad audit_errors=$ve audit_defects=$vd unattributed=$un blocked_external=$bx total=$((ae + ad + ve + vd + un))"
 }
+# Whether the one thing that failed in this run is the relay's own 503. The merge criterion for this
+# lane allows a red run only when nothing else failed, so the run has to be able to say that in one
+# line instead of leaving a reader to subtract counters. Set where the 503 is seen, read at the end.
+RELAY_503=0
 point_holds() {               # point_holds <rule from tap.py>
   case "${1:-}" in *holds_point*) return 0 ;; esac
   return 1
@@ -377,6 +381,18 @@ LAST_TAP_REFUSED=0
 APPROX_TAPS=0
 ANR_SEEN=0
 APP_UP=0
+# The name of a before-dump is an identity, and the position lives in frames/manifest.tsv instead.
+# A name that carries identity and position at once gets both wrong: ui-before-16.xml was the chat
+# screen until the seed added eight taps at 16-23 and the same name became the add-model sheet, and
+# nineteen of the forty-two differences between the old baseline and the first seeded run came from
+# the name moving. This counter is per label, so adding a step elsewhere does not rename this dump.
+declare -A LABEL_COUNT=()
+# The manifest is named .txt on purpose: the publish guard admits an exact name and a short set of
+# suffixes, and .tsv is not one of them. Widening the suffix set would admit any tsv file, and a rule
+# wider than the thing it excuses is how a guard stops guarding. Tab-separated columns do not need a
+# .tsv extension.
+MANIFEST=frames/manifest.txt
+printf "filename\tglobal_step\ttap_index\tlabel\tts\n" > "$MANIFEST"
 FRAMES_REJECTED=0
 R_ZERO=0
 R_HDR=0
@@ -634,6 +650,37 @@ if [ "$BOOT" != "1" ] || [ "$BOOTANIM" != "stopped" ]; then
   echo "::error::[boot] the device was not ready after ${BOOT_MS}ms: sys.boot_completed=${BOOT:-unset} init.svc.bootanim=${BOOTANIM:-unset} - adb devices says: $(adbq devices | tr '\n' ' ')"
   exit 1
 fi
+# The hour is fixed; the date is not. The chat screen greets the reader by the clock - "صباح الخير" in
+# the morning, "لقد تأخر الوقت، اعتنِ بنفسك" late at night - and that greeting is in the app's own
+# source, so it cannot go on the text allowlist: it is real app text and the app is right to change
+# it. A baseline recorded at 01:50 therefore regresses at 08:00 on a word nothing broke. Pinning the
+# hour makes the greeting deterministic. Keeping TODAY'S date is the other half: a device set into
+# the past fails TLS against the relay, which would turn a fixed greeting into a broken chat path.
+# One reader for the clock, used at every point the answer matters. A clock that is set and then quietly
+# reset is worse than one that was never set: the line says "pinned" and the screen says otherwise, which
+# is what run 52881571725 (#200) printed - clock: pinned to 09:30 today, and the drawer still greeted the
+# reader with the late-night line. So the device's own auto-time switches are turned off first, the value
+# of the switch is printed rather than assumed, and every reading carries the timezone beside the hour:
+# the greeting can move because the hour moved or because the zone did.
+clock_off() { adbq shell settings put global auto_time 0 >/dev/null 2>&1 || true; adbq shell settings put global auto_time_zone 0 >/dev/null 2>&1 || true; }
+clock_check() {               # clock_check <label>
+  local l="$1" h t o a
+  h=$(adbq shell date +%m%d%H%M 2>/dev/null | tr -d '\r')
+  t=$(adbq shell getprop persist.sys.timezone 2>/dev/null | tr -d '\r')
+  o=$(adbq shell date +%z 2>/dev/null | tr -d '\r')
+  a=$(adbq shell settings get global auto_time 2>/dev/null | tr -d '\r')
+  echo "clock[$l]: $h tz=${t:-none} off=${o:-none} auto_time=${a:-unknown}" | tee -a frames/summary.txt
+}
+clock_off
+CLOCK_BEFORE=$(adbq shell date +%m%d%H%M 2>/dev/null | tr -d '\r')
+WANT_CLOCK="$(date -u +%m%d)0930$(date -u +%Y).00"
+adbq shell "su 0 date $WANT_CLOCK" >/dev/null 2>&1 || adbq shell "date $WANT_CLOCK" >/dev/null 2>&1 || true
+CLOCK_AFTER=$(adbq shell date +%m%d%H%M 2>/dev/null | tr -d '\r')
+case "$CLOCK_AFTER" in
+  ????0930) echo "clock: pinned to 09:30 today (was $CLOCK_BEFORE) - the greeting is time-of-day text, so this is what makes it deterministic without moving the date" | tee -a frames/summary.txt ;;
+  *) echo "clock: NOT pinned (wanted $(date -u +%m%d)0930, after=${CLOCK_AFTER:-none}) - the greeting still follows the device clock, so a text baseline can regress on it at the next greeting boundary, and that is this line and not a surprise later" | tee -a frames/summary.txt ;;
+esac
+clock_check after-pin
 echo "abi=$(adbq shell getprop ro.product.cpu.abi | tr -d '\r') sdk=$(adbq shell getprop ro.build.version.sdk | tr -d '\r') model=$(adbq shell getprop ro.product.model | tr -d '\r')" | tee frames/device.txt
 adbq install -r "$APK" 2>&1 | tee frames/install.txt
 
@@ -837,7 +884,11 @@ for i in $(seq 1 30); do
   DPID=$(adbq shell pidof "$PKG" 2>/dev/null | tr -d '\r')
   DBYTES=$(wc -c < frames/ui-startup.xml 2>/dev/null || echo 0)
   case "$DBYTES" in ''|*[!0-9]*) DBYTES=0 ;; esac
-  FOCUSNOW=$(adbq shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus)
+  # grep is the last command here, so a dumpsys output with no mCurrentFocus line made this
+  # assignment exit 1 and the ERR trap print "unguarded command failed" once per loop turn. #198
+  # paid for the same shape on FATAL_WHO; this is the only other site in the file where grep holds
+  # the pipeline's status in a substitution.
+  FOCUSNOW=$(adbq shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
   case "$FOCUSNOW" in
     *"$PKG"*) if [ -n "$DPID" ]; then APP_UP=1; break; fi ;;
   esac
@@ -983,6 +1034,13 @@ shot() {
     # it is what the state exists to show, and the step that takes them already greps for it. Until
     # #147 they were captured unasserted, and six such states made the audit report that nothing
     # checked what those pictures show.
+    # This frame is shot at the moment the failure text is on the screen, not at a fixed thirteen
+    # seconds. The note arrives at 27,297 ms (#201), 30,201 ms (#204) and 30,240 ms (#197), so at 13 s
+    # the screen still carries the waiting line and the frame photographed a state the baseline does
+    # not hold - it flipped between two correct screens. What the frame exists to show now is the
+    # state the baseline holds: the app saying why it gave up. The expected word moves with the shot,
+    # and a frame and its expectation that move apart is the same fault as a bound that is shorter
+    # than what it waits for.
     reply-retry) WANT="$NOTE" ;;
     reply-hang-late) WANT="$NOTE" ;;
     reply-hang) WANT="$NOTE" ;;
@@ -1496,9 +1554,30 @@ need_xy() {                   # need_xy <what> <x> <y>
   return 0
 }
 
+# The dump and the line that names it are written together, not in two steps: a manifest built after
+# the fact drifts from the files it describes, which is the fault it exists to prevent.
+dump_before() {               # dump_before -> frames/ui-<before>.xml and one manifest line
+  fresh_dump "$BEFORE" >/dev/null 2>&1 || true
+  printf '%s\t%s\t%s\t%s\t%s\n' "ui-$BEFORE.xml" "$STEP_N" "$LABEL_N" "$label" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$MANIFEST"
+}
+
 tap_at() {                    # tap_at X Y label
   local x="$1" y="$2" label="${3:-tap}" d info
+  # The dump taken before this tap carries the step as well as its position. A positional name is not
+  # an identity: ui-before-16.xml was the chat screen until the seed added eight taps at 16-23, and
+  # then the same name was the add-model sheet - nineteen of the forty-two differences between the old
+  # baseline and the first seeded run came from the name moving, not from the app. The slug is the
+  # tap's own label, reduced to the characters a file name and the publish guard both accept, and
+  # "tap" when the label has none (an Arabic label becomes empty after the reduction).
   STEP_N=$((STEP_N + 1))
+  local slug
+  slug=$(printf '%s' "$label" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' | sed -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' | cut -c1-24)
+  case "$slug" in ''|-) slug=tap ;; esac
+  # The index counts taps with THIS label, so a step added somewhere else does not move it. The global
+  # step stays in the manifest, where a reader can join it to the tap[N] lines in timing.txt.
+  LABEL_N=$(( ${LABEL_COUNT[$slug]:-0} + 1 ))
+  LABEL_COUNT[$slug]=$LABEL_N
+  BEFORE="before-$LABEL_N-$slug"
   # The claim belongs to THIS tap: taken here and cleared here, so a tap that makes none cannot be
   # proved by the step before it. RULE_NOW is cleared for the same reason - a coordinate tap used to
   # print the rule of whichever patterned tap ran last, which read as an answer about this one.
@@ -1525,13 +1604,13 @@ tap_at() {                    # tap_at X Y label
   # The screen in front must still carry the thing this tap is aimed at, and the tap goes where it
   # is now. Run #88 aimed at the input box and hit "إعدادات المساعد" on a screen that had moved on.
   if [ "${#LAST_PATS[@]}" -gt 0 ]; then
-    fresh_dump "before-$STEP_N" >/dev/null 2>&1 || true
+    dump_before
     # Cleared first: tap.py writes this file on a refusal as well as on a match, and a stale copy from
     # the previous tap would make the refusal below quote the wrong identity.
     rm -f /tmp/xy-info
     # tap.py's own account of what it matched, and of the control it stepped to when the two differ.
     : > /tmp/tap-err
-    if TAP_X="$x" TAP_Y="$y" python3 /tmp/g/tap.py "frames/ui-before-$STEP_N.xml" "${LAST_PATS[@]}" > /tmp/xy-now 2>/tmp/tap-err; then
+    if TAP_X="$x" TAP_Y="$y" python3 /tmp/g/tap.py "frames/ui-$BEFORE.xml" "${LAST_PATS[@]}" > /tmp/xy-now 2>/tmp/tap-err; then
       local nx ny d2
       nx=$(cut -d' ' -f1 /tmp/xy-now); ny=$(cut -d' ' -f2 /tmp/xy-now)
       # What answered, not only where it answered. A refusal that prints two points and no identity
@@ -1588,7 +1667,7 @@ tap_at() {                    # tap_at X Y label
           TAP_REFUSED=$((TAP_REFUSED + 1)); LAST_TAP_REFUSED=1
           return 1 ;;
         *)
-          err "[tap] $label: '${LAST_PATS[*]}' is not on the screen in front any more, so this tap is not taken - the screen says: $(texts "frames/ui-before-$STEP_N.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
+          err "[tap] $label: '${LAST_PATS[*]}' is not on the screen in front any more, so this tap is not taken - the screen says: $(texts "frames/ui-$BEFORE.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
           echo "refused[$STEP_N]: label='$label' at $x $y rule=missing what='${LAST_PATS[*]}' - the pattern is not in the dump in front, so nothing was pressed" | tee -a frames/timing.txt
           TAP_MISSING=$((TAP_MISSING + 1)); LAST_TAP_REFUSED=1
           return 1 ;;
@@ -1602,15 +1681,15 @@ tap_at() {                    # tap_at X Y label
   # the claim is checked against that dump, and the same dump is what says what is under the point.
   # Taken once, here, so the two lines cannot describe two different screens.
   if [ "${#LAST_PATS[@]}" -eq 0 ] && [ -n "$ck" ]; then
-    fresh_dump "before-$STEP_N" >/dev/null 2>&1 || true
+    dump_before
   fi
   # What is under the point, read from the dump taken just now - not from the match that produced the
   # point. A point that was right for one screen is right for another only by coincidence, and run
   # #124 pressed the drawer button twice because the second step inherited the first step's point.
-  UNDER_NOW=$(python3 /tmp/g/bounds.py "frames/ui-before-$STEP_N.xml" --at $x $y 2>/dev/null || true)
+  UNDER_NOW=$(python3 /tmp/g/bounds.py "frames/ui-$BEFORE.xml" --at $x $y 2>/dev/null || true)
   # The drawer button's own point, on a screen whose drawer is closed, is never another target's point.
-  DRAWER_RECT=$(python3 /tmp/g/bounds.py "frames/ui-before-$STEP_N.xml" "قائمة المحادثات" 2>/dev/null || true)
-  if [ -n "$DRAWER_RECT" ] && ! grep -qF "سجل المحادثات" "frames/ui-before-$STEP_N.xml" 2>/dev/null; then
+  DRAWER_RECT=$(python3 /tmp/g/bounds.py "frames/ui-$BEFORE.xml" "قائمة المحادثات" 2>/dev/null || true)
+  if [ -n "$DRAWER_RECT" ] && ! grep -qF "سجل المحادثات" "frames/ui-$BEFORE.xml" 2>/dev/null; then
     DR1=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f1); DR2=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f2)
     DR3=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f3); DR4=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f4)
     # A point is only somebody else's when this tap was aimed at something else. If the pattern this
@@ -1637,20 +1716,20 @@ tap_at() {                    # tap_at X Y label
     local why=""
     if [ "$ck" != "class" ] && [ "$ck" != "plus" ]; then
       why="no claim was made"
-    elif [ ! -f "frames/ui-before-$STEP_N.xml" ]; then
+    elif [ ! -f "frames/ui-$BEFORE.xml" ]; then
       # The claim names a file and the file is not there, so the claim is neither proved nor refuted:
       # it is withdrawn. Counting it as a plain no_point would say the tap was aimed by nothing, which
       # is a different and stronger statement than "the evidence for it was never written".
       CLAIMS_WITHDRAWN=$((CLAIMS_WITHDRAWN + 1))
       RULE_NOW="claim_withdrawn"
-      echo "claim_withdrawn[$STEP_N]: label='$label' - the dump this claim rests on (frames/ui-before-$STEP_N.xml) was never written, so the tap is neither proved nor counted as aimed by nothing" | tee -a frames/timing.txt frames/summary.txt
+      echo "claim_withdrawn[$STEP_N]: label='$label' - the dump this claim rests on (frames/ui-$BEFORE.xml) was never written, so the tap is neither proved nor counted as aimed by nothing" | tee -a frames/timing.txt frames/summary.txt
       why="the evidence dump is missing"
     elif [ "$ck" = "class" ]; then
-      if why=$(claim_class_ok "frames/ui-before-$STEP_N.xml" "$cc" "$cb" "$x" "$y"); then
+      if why=$(claim_class_ok "frames/ui-$BEFORE.xml" "$cc" "$cb" "$x" "$y"); then
         RULE_NOW="claim_class"
       fi
     else
-      if why=$(claim_plus_ok "frames/ui-before-$STEP_N.xml" "$cp"); then
+      if why=$(claim_plus_ok "frames/ui-$BEFORE.xml" "$cp"); then
         RULE_NOW="claim_plus"
       fi
     fi
@@ -1670,8 +1749,8 @@ tap_at() {                    # tap_at X Y label
       # file today, and naming it is what lets that refusal be counted instead of guessed: a verdict
       # whose evidence is unpublished is marked, not silently trusted.
       CLAIMS_PROVED=$((CLAIMS_PROVED + 1))
-      CLAIM_EVIDENCE="$CLAIM_EVIDENCE ui-before-$STEP_N.xml"
-      echo "point[$STEP_N]: label='$label' at $x $y rule=${RULE_NOW} under='${UNDER_NOW:-<no answer>}' evidence_dump=ui-before-$STEP_N.xml" | tee -a frames/timing.txt frames/summary.txt
+      CLAIM_EVIDENCE="$CLAIM_EVIDENCE ui-$BEFORE.xml"
+      echo "point[$STEP_N]: label='$label' at $x $y rule=${RULE_NOW} under='${UNDER_NOW:-<no answer>}' evidence_dump=ui-$BEFORE.xml" | tee -a frames/timing.txt frames/summary.txt
       ;;
     claim_withdrawn)
       echo "point[$STEP_N]: label='$label' at $x $y rule=claim_withdrawn under='${UNDER_NOW:-<no answer>}' - no evidence dump, so this verdict is withdrawn" | tee -a frames/timing.txt frames/summary.txt
@@ -1683,7 +1762,7 @@ tap_at() {                    # tap_at X Y label
   LAST_TAP_LABEL="$label"; LAST_TAP_XY="$x $y"; LAST_TAP_REFUSED=0
   TAP_T0=$(date +%s%3N)
   local before_md5 after_md5
-  before_md5=$(md5sum "frames/ui-before-$STEP_N.xml" 2>/dev/null | cut -d' ' -f1)
+  before_md5=$(md5sum "frames/ui-$BEFORE.xml" 2>/dev/null | cut -d' ' -f1)
   echo "tap[$STEP_N] $label at $x $y | ${info:-no target info}"
   if [ -n "${MATCH_NOW:-}" ]; then echo "match[$STEP_N]: $MATCH_NOW" | tee -a frames/timing.txt; fi
   if [ "${TAP_UNCLASS:-0}" = "1" ]; then
@@ -1900,6 +1979,29 @@ tap_text frames/ui-settings2.xml "داكن" "dark" darkmode || err "[theme] the 
 # whichever tap ran last. landed= is the rule the point was accepted by; changed= is whether the tree
 # moved after the press. Both were already measured; neither was next to the sentence that needed them.
 DARK_TAP_RULE="${RULE_NOW:-none}"; DARK_TAP_CHANGED="${LAST_TAP_CHANGED:-unknown}"
+# The point this press used, kept because a retry has to be the SAME press. Run 52864356608 (#197)
+# pressed this element at 70 92 (tree moved, dark luma 20.4) and, in its retry job, at 70 87 (tree did
+# not move, every frame light at 248.1). Five pixels apart is not a retry: a second point cannot tell
+# a press the app received and ignored from a press that never reached the element, and that is the
+# only question the retry exists to answer.
+DARK_TAP_XY="${LAST_TAP_XY:-}"
+DARK_RETRY_SAME_POINT="no"
+if [ "${DARK_TAP_CHANGED:-}" = "no" ]; then
+  if [ -n "$DARK_TAP_XY" ]; then
+    DARK_RETRY_SAME_POINT="yes"
+    echo "dark_tap: the first press on داكن at $DARK_TAP_XY changed nothing (rule=$DARK_TAP_RULE) - pressing the same point again, because a second point would be a different test" | tee -a frames/timing.txt
+    sleep 2
+    tap_at $DARK_TAP_XY "dark again"
+    echo "dark_tap: the second press at the same point $DARK_TAP_XY read rule=${RULE_NOW:-none} changed=${LAST_TAP_CHANGED:-unknown}" | tee -a frames/timing.txt
+    DARK_TAP_RULE="${RULE_NOW:-none}"; DARK_TAP_CHANGED="${LAST_TAP_CHANGED:-unknown}"
+  else
+    echo "tap_retry_different_point - the first press left no point behind, so a second press would land somewhere else and could not tell a press the app ignored from a press that missed; the dark frames below are unjudged for that reason and not because of anything the app did" | tee -a frames/summary.txt
+    DARK_TAP_CHANGED="unknown"
+  fi
+fi
+if [ "${DARK_TAP_CHANGED:-}" = "no" ] && [ "$DARK_RETRY_SAME_POINT" = "yes" ]; then
+  echo "dark_tap=no_change - two presses at the same point ($DARK_TAP_XY) left the tree where it was (rule=$DARK_TAP_RULE): the press was taken twice at one place and nothing moved, so the dark frames below are a finding about this press, not an unjudged state" | tee -a frames/summary.txt
+fi
 dump_now settings-dark
 expect frames/ui-settings-dark.xml "وضع الألوان" "the dark choice is on the settings page"
 
@@ -1934,7 +2036,13 @@ case "$TL_DELTA" in
   *)
     echo "theme-live: settings page light mean_luma=$TL_LIGHT dark mean_luma=$SL delta=$TL_DELTA tap_rule=$DARK_TAP_RULE tap_changed=$DARK_TAP_CHANGED - the absolute number is reported, the check is the change (at least 100): a page that did not change colour shows a delta near 0, and a dark page that carries light surfaces still moves a long way" | tee -a frames/summary.txt
     if ! python3 -c "import sys; sys.exit(0 if float('$TL_DELTA') >= 100 else 1)"; then
-      err "[theme-live] the settings page moved $TL_DELTA in luma after the dark tap (light=$TL_LIGHT dark=$SL, the threshold is at least 100) - the tap did not change the colour; tap_rule=$DARK_TAP_RULE tap_changed=$DARK_TAP_CHANGED says whether it landed and whether the tree moved, so 'landed=yes changed=no' is the app ignoring a press it received, not a tap that missed"
+      if [ "${DARK_TAP_CHANGED:-}" = "unknown" ]; then
+        echo "theme-live: unjudged - the page moved only $TL_DELTA in luma and there was no point to press a second time, so this run has no evidence that the app received the press: tap_retry_different_point. The sentence that used to be printed here said the app ignored a press it received, and nothing in the run read that" | tee -a frames/summary.txt
+      elif [ "${DARK_TAP_CHANGED:-}" = "no" ]; then
+        err "[theme-live] the settings page moved only $TL_DELTA in luma after two presses at the same point $DARK_TAP_XY (light=$TL_LIGHT dark=$SL, the threshold is at least 100, rule=$DARK_TAP_RULE): the press was taken twice in one place and the tree did not move either time, so this is the app not acting on a press it received - not a tap that missed"
+      else
+        err "[theme-live] the settings page moved $TL_DELTA in luma after the dark tap (light=$TL_LIGHT dark=$SL, the threshold is at least 100) - the tap did not change the colour; tap_rule=$DARK_TAP_RULE tap_changed=$DARK_TAP_CHANGED says whether it landed and whether the tree moved, so 'landed=yes changed=no' is the app ignoring a press it received, not a tap that missed"
+      fi
     fi
     ;;
 esac
@@ -2088,6 +2196,74 @@ else
   # beside it and the reader can see which of the two it was.
   err "[probe] the models tab has no point that could be tapped for 'إضافة نموذج جديد' - the words may be on the screen and the tap refused (see defect[tap:...] in summary.txt), or the button may be absent; the screen carries: $(texts frames/ui-models-tab2.xml 2>/dev/null | tr '\n' '|' | head -c 400)"
 fi
+
+# Seeding. Every frame this run photographs is a screen with nothing on it - 0 of 34 in #189 carry any
+# user data - and a defect that only shows with data (a filled list, a search field, a long bubble, a
+# counter above zero) cannot be seen on an empty screen. The models are added through the app's own
+# add-model screen, the same way a person adds one: a failure here never fails the run, it says so.
+seed_models() {
+  local i id added=0 xy
+  if ! grep -qF "إضافة نموذج" frames/ui-models-add.xml 2>/dev/null; then
+    echo "seed: the add-model screen is not in front, so no model was added - the frames show the empty state" | tee -a frames/summary.txt
+    return 0
+  fi
+  for i in 1 2 3; do
+    id="seed-$i"
+    if ! tap_class frames/ui-models-add.xml "android.widget.EditText" "seed id $i"; then
+      echo "seed: the model-id field could not be tapped for $id - stopping after $added" | tee -a frames/summary.txt
+      break
+    fi
+    sleep 1
+    adbq shell input text "$id" >/dev/null 2>&1 || true
+    sleep 1
+    fresh_dump seed-filled >/dev/null 2>&1 || true
+    if ! resolve_tap frames/ui-seed-filled.xml "إضافة" "seed add $i" > /tmp/xy 2>/dev/null; then
+      echo "seed: no 'إضافة' button on the screen after typing $id - stopping after $added" | tee -a frames/summary.txt
+      break
+    fi
+    # tap_at wants the point as two arguments. Quoted as one, the x became "56 365" and the tap was
+    # refused: run 52817529235 (#196) lost two of three models to it and still printed
+    # "models_added=1 of 3" as if a partial seed were a result. Split by the shell here, the way every
+    # other call site in this file already does it.
+    tap_at $(cat /tmp/xy) "seed-add" || true
+    sleep 2
+    fresh_dump models-seeded >/dev/null 2>&1 || true
+    if grep -qF "$id" frames/ui-models-seeded.xml 2>/dev/null; then added=$((added + 1)); fi
+    # Back to the models tab for the next one. The label the first model was added from is gone once a
+    # row exists, so both spellings are tried and a miss ends the loop with the count it reached.
+    if ! resolve_tap frames/ui-models-seeded.xml "إضافة نموذج جديد" "seed reopen" > /tmp/xy 2>/dev/null; then
+      if ! resolve_tap frames/ui-models-seeded.xml "إضافة نموذج" "seed reopen 2" > /tmp/xy 2>/dev/null; then
+        break
+      fi
+    fi
+    tap_at $(cat /tmp/xy) "seed-reopen" || true
+    sleep 2
+    fresh_dump models-add >/dev/null 2>&1 || true
+  done
+  echo "seed: models_added=$added of 3" | tee -a frames/summary.txt
+  # A partial seed that only shows as a smaller number is a failure wearing a result's clothes. #196
+  # printed "models_added=1 of 3" and said nothing else, so the two models it lost read as a number
+  # rather than as a state. This line names the state.
+  if [ "$added" -lt 3 ]; then
+    echo "seed_incomplete=$((3 - added)) - the seed asked for 3 models and $added were added, so every screen below carries a thinner list than the seed names" | tee -a frames/summary.txt
+  else
+    echo "seed_incomplete=0" | tee -a frames/summary.txt
+  fi
+}
+seed_models || true
+
+# What actually appeared, per screen, not what was asked for. A half-done seed leaves some frames with
+# data and some without, and a report that says "seeded" for all of them is wrong about half of them.
+seeded_screens() {
+  local m f
+  # grep -c counts LINES and a dump is one line: this printed 1 for a screen holding three models in
+  # #197 and 1 for a screen holding one in #196, so it could not tell the two apart - and the 1 in
+  # #196 was right by accident, which is what kept the mistake invisible. The question the line asks
+  # is how many of the three models the seed asked for are on the screen, so each id is asked for.
+  m=0; for i in 1 2 3; do grep -qF "seed-$i" frames/ui-models-seeded.xml 2>/dev/null && m=$((m + 1)); done
+  f=$(grep -oF "مفضلة" frames/ui-favorite.xml 2>/dev/null | wc -l || true)
+  echo "seeded_screens: models=${m:-0} rows favorites=${f:-0} rows conversations=${CONV_ROWS:-0} rows - the count is what the screen shows, not what the seed asked for; the store is reported by saved_after_reply later in the run" | tee -a frames/summary.txt
+}
 adbq shell input keyevent 4
 sleep 3
 
@@ -2112,7 +2288,13 @@ case "$DARK_LUMA" in
   *)
     echo "dark: mean_luma=$DARK_LUMA (0 is black, 255 is white) tap_rule=$DARK_TAP_RULE tap_changed=$DARK_TAP_CHANGED - the frame is judged by its pixels, not by the name it was given" | tee -a frames/summary.txt
     if ! python3 -c "import sys; sys.exit(0 if float('$DARK_LUMA') < 60 else 1)"; then
-      err "[dark] mean_luma=$DARK_LUMA is not a dark screen (the threshold is below 60) - the mode was chosen and the screen did not go dark; the dark tap itself read tap_rule=$DARK_TAP_RULE tap_changed=$DARK_TAP_CHANGED"
+      if [ "${DARK_TAP_CHANGED:-}" = "unknown" ]; then
+        echo "dark: unjudged - mean_luma=$DARK_LUMA is not a dark screen and there was no point to press a second time, so the mode may never have been chosen: tap_retry_different_point is the finding, not a verdict about the app" | tee -a frames/summary.txt
+      elif [ "${DARK_TAP_CHANGED:-}" = "no" ]; then
+        err "[dark] mean_luma=$DARK_LUMA is not a dark screen (the threshold is below 60) - the dark choice was pressed twice at the same point $DARK_TAP_XY (rule=$DARK_TAP_RULE) and the tree did not move either time, so the app received the press and the screen stayed light"
+      else
+        err "[dark] mean_luma=$DARK_LUMA is not a dark screen (the threshold is below 60) - the mode was chosen and the screen did not go dark; the dark tap itself read tap_rule=$DARK_TAP_RULE tap_changed=$DARK_TAP_CHANGED"
+      fi
     fi
     ;;
 esac
@@ -2216,6 +2398,14 @@ for n in root.iter("node"):
     raise SystemExit(0)
 raise SystemExit(1)
 PYSCREEN
+}
+
+drawer_dump_line() {          # drawer_dump_line <file>
+  local f="$1" has="" w
+  for w in "سجل المحادثات" "المفضلة" "الإحصائيات" "البحث في الرسائل" "البحث في الدردشات" "ترتيب المحادثات" "إعدادات المساعد"; do
+    grep -qF "$w" "$f" 2>/dev/null && has="$has,$w"
+  done
+  echo "drawer-dump: file=$(basename "$f") bytes=$(wc -c < "$f" 2>/dev/null || echo 0) md5=$(md5sum "$f" 2>/dev/null | cut -c1-8) has=${has#,}" | tee -a frames/timing.txt
 }
 
 wait_for() {                  # wait_for marker dump-name [seconds]
@@ -2348,14 +2538,6 @@ drawer_gone() {               # drawer_gone name
   done
   err "[$name] the drawer is still in front after the tap: the tree still carries 'إغلاق قائمة التنقل', so what was photographed is the drawer and not the destination"
   return 1
-}
-
-drawer_dump_line() {          # drawer_dump_line <file>
-  local f="$1" has="" w
-  for w in "سجل المحادثات" "المفضلة" "الإحصائيات" "البحث في الرسائل" "البحث في الدردشات" "ترتيب المحادثات" "إعدادات المساعد"; do
-    grep -qF "$w" "$f" 2>/dev/null && has="$has,$w"
-  done
-  echo "drawer-dump: file=$(basename "$f") bytes=$(wc -c < "$f" 2>/dev/null || echo 0) md5=$(md5sum "$f" 2>/dev/null | cut -c1-8) has=${has#,}" | tee -a frames/timing.txt
 }
 
 open_drawer() {
@@ -2561,6 +2743,7 @@ SKILL_NAMES=("arabic-reply" "study-plan" "frontend-ui" "security-audit" "databas
 SKILL_TITLES=("Arabic replies in the reader's own dialect" "A study plan built around the real exam dates" "Spacing, sizes and direction in a screen" "Find keys, secrets and open routes in code" "Queries against Supabase and D1, with the number's source" "Worker routes and errors that say what happened")
 SKILL_DESCS=("Use when the person writes in Arabic, or asks for an answer in Arabic. Not for translating a document." "Use when the person asks what to study, in what order, or how to fit a subject into the weeks left before an exam." "Use when building or reviewing a screen: spacing, type sizes, tap targets, right-to-left layout." "Use when reviewing a repository, a diff or a config for a key that should not be there, a secret in a log, or a route left open." "Use when writing or checking a query, a migration or a schema, and when a number in a report has to name the query it came from." "Use when adding or reviewing an API route: what it accepts, what it returns, and which error it sends when it cannot.")
 home skills >/dev/null 2>&1 || true
+clock_check before-drawer-frames
 open_drawer || err "[skills] the drawer did not open, so the skills page was not reached"
 SKD=frames/ui-before-drawer-open.xml
 [ -s "$SKD" ] || SKD=frames/ui-before-drawer.xml
@@ -2696,6 +2879,24 @@ textoverflow_report() {       # textoverflow_report <when>
   # every layout with no condition on the result, so a site missing here is a site that did not draw,
   # and it is named instead of being folded into a zero. clipped and armed are two counts of two
   # different things: what was drawn, and what did not fit.
+  # What each site actually wrote, and when. "The marker did not appear" is a verdict that cannot be
+  # argued with, because it reads the same whether the screen never drew, the read missed it, or the
+  # buffer had already wrapped. Run #188 printed armed=12 of 15 with reads=[72 0] last_read=0
+  # buffer_rotated=yes: the second reading came back empty, so the union is one window of 72 lines and
+  # anything written after it is not evidence of absence - it is absence of evidence. This line gives
+  # every site a count and the first and last time it was seen, so the window is in the file beside the
+  # number instead of being reconstructed later.
+  adbq logcat -d -v time 2>/dev/null > /tmp/to-raw.txt || true
+  for s in $ALL_SITES; do
+    c=$(grep -c "TextOverflowArmed: $s\$" /tmp/to-raw.txt 2>/dev/null || true)
+    f=$(grep "TextOverflowArmed: $s\$" /tmp/to-raw.txt 2>/dev/null | head -1 | awk '{print $1" "$2}' || true)
+    l=$(grep "TextOverflowArmed: $s\$" /tmp/to-raw.txt 2>/dev/null | tail -1 | awk '{print $1" "$2}' || true)
+    # A reading taken after the log ring wrapped is not evidence of absence, and the two blocks look
+    # identical. The line says which one it is, in the line itself.
+    rnote=""
+    if [ "${TO_ROTATED:-no}" = "yes" ] && [ "${c:-0}" = "0" ]; then rnote=" (rotated - not evidence)"; fi
+    echo "armed_raw[$s]: count=${c:-0} first=${f:-none} last=${l:-none}${rnote}" >> frames/timing.txt
+  done
   armed=$(sort -u /tmp/to-armed.raw | grep . || true)
   narmed=$(printf '%s' "$armed" | grep -c . || true)
   sitelist=$(printf '%s' "$armed" | tr '\n' '|' | sed 's/|$//'); [ -n "$sitelist" ] || sitelist="none"
@@ -2706,8 +2907,22 @@ textoverflow_report() {       # textoverflow_report <when>
     if [ -n "$scr" ] && [ -f "$scr" ]; then visited=$((visited + 1)); else not_visited="$not_visited $s"; fi
   done
   not_visited="${not_visited# }"; [ -n "$not_visited" ] || not_visited="none"
-  echo "textoverflow[$1]: armed=$narmed of $visited visited sites=$sitelist not_visited=${not_visited# } clipped=$n names=${names:-none} reads=[${TO_READS# }] last_read=$this_read buffer_rotated=$TO_ROTATED probe=${prop:-unset} - the denominator is the sites whose screen this run reached, and armed/clipped are its union over its readings" | tee -a frames/summary.txt
-  echo "textoverflow[$1]: armed=$narmed of $visited visited sites=$sitelist not_visited=${not_visited# } clipped=$n names=${names:-none} reads=[${TO_READS# }] last_read=$this_read buffer_rotated=$TO_ROTATED probe=${prop:-unset}" >> frames/timing.txt
+  # Three numbers with three names. The line used to read "armed=12 of 15", which a reader takes as
+  # three failures and which actually mixes two measurements: how many screens this run reached, and
+  # how many probe lines were printed. armed_missing is the set difference - visited and never printed -
+  # written by name, so a site that was never visited can never be added into the same number as a site
+  # that was visited and said nothing. Nothing new is measured here; only what was already measured is
+  # printed under its own name.
+  missing=""
+  for s in $ALL_SITES; do
+    scr=$(site_screen "$s")
+    if [ -n "$scr" ] && [ -f "$scr" ]; then
+      printf '%s\n' "$armed" | grep -qx -- "$s" || missing="$missing,$s"
+    fi
+  done
+  missing="${missing#,}"; [ -n "$missing" ] || missing="none"
+  echo "textoverflow[$1]: screens_visited=$visited probes_armed=$narmed armed_missing=$missing not_visited=${not_visited# } sites=$sitelist clipped=$n names=${names:-none} reads=[${TO_READS# }] last_read=$this_read buffer_rotated=$TO_ROTATED probe=${prop:-unset} - screens_visited is the sites whose screen this run reached, probes_armed is the sites that printed the armed line, and armed_missing is the difference by name; clipped and armed are unions over this run's readings" | tee -a frames/summary.txt
+  echo "textoverflow[$1]: screens_visited=$visited probes_armed=$narmed armed_missing=$missing not_visited=${not_visited# } sites=$sitelist clipped=$n names=${names:-none} reads=[${TO_READS# }] last_read=$this_read buffer_rotated=$TO_ROTATED probe=${prop:-unset}" >> frames/timing.txt
   if [ "${visited:-0}" -gt 0 ] && [ "${narmed:-0}" = "0" ]; then
     err_unattributed "[textoverflow] the probe armed nowhere at $1: 0 of 16 sites printed TextOverflowArmed, so clipped=$n says nothing about any label - this run measured silence, not overflow"
   fi
@@ -3057,11 +3272,74 @@ PYIN
   shot "$name"
 }
 
+# The finish note has two parts and a substring check answers neither. Run 52911976519 published
+# «الرد اتقطع [error]» and the check `shows 'الرد اتقطع'` passed it green: the value in the bracket is
+# the finish reason the app received, it is drawn by the audit build on purpose (see the step "A reply
+# with no network, for the audit build only"), and a check that matches the sentence without the
+# bracket cannot tell a note that changed value from one that is right, or a screen that lost its note
+# from one that never had it. So the note is checked twice: every occurrence must equal the expected
+# string EXACTLY, and whether it is there at all is a per-screen fact, not a global one - in
+# 52911976519 it is present on reply-error, reply-tool, reply-wait and reply-slow and absent on reply,
+# reply-hang, reply-retry and reply-hang-late, in the same run.
+NOTE_LINE="الرد اتقطع"
+NOTE_WITH="الرد اتقطع [error]"
+note_present() {              # note_present dump none|<exact string> label
+  local dump="$1" want="$2" label="$3" n bad i v
+  if [ ! -f "$dump" ]; then err "[$label] no dump to check the finish note in"; return 1; fi
+  n=$(grep -o "text=\"$NOTE_LINE[^\"]*\"" "$dump" 2>/dev/null | wc -l || true)
+  case "$n" in ''|*[!0-9]*) n=0 ;; esac
+  if [ "$want" = "none" ]; then
+    if [ "$n" -ne 0 ]; then
+      err "[$label] the finish note must not be on this screen and it is, $n time(s): $(grep -o "text=\"$NOTE_LINE[^\"]*\"" "$dump" 2>/dev/null | tr '\n' ' ')"
+      return 1
+    fi
+    echo "note_present[$label]: count=0 expected=none - the screen carries no finish note" | tee -a frames/summary.txt
+    return 0
+  fi
+  if [ "$n" -eq 0 ]; then
+    err "[$label] the finish note is missing: expected exactly «$want» and the screen carries none"
+    return 1
+  fi
+  bad=0
+  for v in $(grep -o "text=\"$NOTE_LINE[^\"]*\"" "$dump" 2>/dev/null | sed 's/^text="//; s/"$//' | tr ' ' '\001'); do
+    v=$(printf '%s' "$v" | tr '\001' ' ')
+    [ "$v" = "$want" ] || { bad=$((bad + 1)); echo "note_value[$label]: found «$v» where «$want» was expected" | tee -a frames/summary.txt; }
+  done
+  if [ "$bad" -ne 0 ]; then
+    err "[$label] $bad of $n finish note(s) on this screen are not the expected value «$want» - a substring check would have passed every one of them"
+    return 1
+  fi
+  echo "note_present[$label]: count=$n expected=«$want» every one exact - the sentence and the value in it are both checked" | tee -a frames/summary.txt
+}
+
+# A note line is a statement about a finish: the app draws it only when the finish was NOT complete,
+# so a line under a turn that ended on tool_calls says the app contradicted its own rule - it is not a
+# layout oddity. That is checked by position inside the dump, which is what the rendering itself shows:
+# a note that appears after a turn's own text belongs to that turn. Presence alone cannot say this,
+# because the dump holds every bubble still on the screen and the earlier turns' notes stay in it.
+note_after() {                # note_after dump turn-text expected-count label
+  local dump="$1" turn="$2" want="$3" label="$4" at n
+  if [ ! -f "$dump" ]; then err "[$label] no dump to check the finish note in"; return 1; fi
+  # Byte offset, not a line number: a uiautomator dump is one long line, so every `grep -n` in it
+  # answers 1 and a check built on line order compares nothing. Run 52911976519's own dump is a single
+  # line, which is why this reads offsets.
+  at=$(grep -bo "text=\"$turn\"" "$dump" 2>/dev/null | tail -1 | cut -d: -f1)
+  if [ -z "$at" ]; then err "[$label] the turn «$turn» is not in the dump, so which note belongs to it cannot be read"; return 1; fi
+  n=$(tail -c +"$at" "$dump" | grep -o "text=\"$NOTE_LINE[^\"]*\"" | wc -l || true)
+  case "$n" in ''|*[!0-9]*) n=0 ;; esac
+  echo "note_after[$label]: turn=«$turn» at line $at, note lines after it=$n expected=$want" | tee -a frames/summary.txt
+  if [ "$n" -ne "$want" ]; then
+    err "[$label] the turn «$turn» is followed by $n finish note line(s) and $want were expected - a line after a complete ending is the app contradicting its own rule, and a missing one is the app not saying why it stopped"
+    return 1
+  fi
+}
+
 say MODE1 reply dark || err "[reply] the first message was not sent"
-if grep -q 'الرد اتقطع' frames/ui-reply.xml; then err "[reply] a complete ending showed the cut-off line"; fi
+note_after frames/ui-reply.xml MODE1 0 "reply (a complete ending writes no line)"
 expect frames/ui-reply.xml "أهلًا" "reply bubble is on the screen"
 say MODE2 reply-error reply || err "[reply-error] the second message was not sent"
-expect frames/ui-reply-error.xml "الرد اتقطع" "reply-error shows the cut-off line"
+note_present frames/ui-reply-error.xml "$NOTE_WITH" "reply-error shows the cut-off line and its value"
+note_after frames/ui-reply-error.xml MODE2 1 "reply-error (an incomplete ending writes exactly one line)"
 say MODE3 reply-tool reply-error || err "[reply-tool] the third message was not sent"
 # A tool call is a complete ending, so no line may appear under it. That is the claim; what this
 # run reports is the value itself, printed inside the line by the audit build, because a claim
@@ -3126,10 +3404,24 @@ note_line() {                 # note_line dump label
 note_line frames/ui-reply.xml reply
 note_line frames/ui-reply-error.xml reply-error
 note_line frames/ui-reply-tool.xml reply-tool
-if grep -q 'الرد اتقطع' frames/ui-reply-tool.xml; then
-  TN=$(grep -o 'finish_note\[reply-tool\]:.*' frames/summary.txt 2>/dev/null | tail -1)
-  echo "::warning::[reply-tool] the cut-off line shows on a tool call: ${TN:-finish_note[reply-tool] was not printed} - last=tool_calls means the app contradicts its own rule, last=stop means the relay did not send tool_calls"
+# reply-tool's own turn ended on tool_calls, which is a complete ending, so it writes nothing. The
+# one line still on the screen belongs to the earlier MODE2 bubble: that is what the order says, and it
+# is checked rather than assumed - a second line, or one after MODE3, is the tool reply saying its
+# finish was incomplete when the wire said it was not.
+note_after frames/ui-reply-tool.xml MODE3 0 "reply-tool (tool_calls is a complete ending)"
+TOOL_NOTE_AT=$(grep -bo "text=\"$NOTE_LINE[^\"]*\"" frames/ui-reply-tool.xml 2>/dev/null | head -1 | cut -d: -f1)
+TOOL_TURN_AT=$(grep -bo "text=\"MODE3\"" frames/ui-reply-tool.xml 2>/dev/null | tail -1 | cut -d: -f1)
+if [ -n "$TOOL_NOTE_AT" ] && [ -n "$TOOL_TURN_AT" ] && [ "$TOOL_NOTE_AT" -lt "$TOOL_TURN_AT" ]; then
+  echo "note_order[reply-tool]: the note at line $TOOL_NOTE_AT comes before MODE3 at line $TOOL_TURN_AT, so it belongs to the earlier turn - the tool reply added none" | tee -a frames/summary.txt
+elif [ -n "$TOOL_NOTE_AT" ]; then
+  err "[reply-tool] a finish note at line $TOOL_NOTE_AT does not come before MODE3 at line ${TOOL_TURN_AT:-none}, so it cannot be attributed to the earlier turn"
 fi
+# Retired, not softened: this warning said "the cut-off line shows on a tool call" and answered from
+# the dump-wide count above, which cannot tell this turn's note from the previous turn's - #207 printed
+# it on a tool reply that added no line of its own, next to note_after saying 0. Two statements asking
+# one question and answering differently is worse than one. The rule is decided by note_after (lines
+# after MODE3 only) and note_order (the line on screen belongs to the earlier bubble), and
+# reply-notes-check.py decides it again from document order.
 expect frames/ui-reply-tool.xml "أهلًا" "reply-tool bubble is on the screen"
 
 # 10) the case Thomas actually hit: a provider that accepts the request and then sends no byte.
@@ -3185,6 +3477,18 @@ slow_test() {                 # slow_test previous-state
         # path answers" were true in the same hour. Excusing the app on that would hide a real defect
         # behind a number that was never about this request - so the probe's answer is printed and the
         # failure stays the app's.
+        # The one case the merge criterion excuses, named where it happens rather than inferred at the
+        # end from a string. Anything else that fails keeps this line from being the whole story.
+        # What the CHAT path answered, taken from the app's own log at the moment it failed - not
+        # from the probe above. A 503 on /v1/models is not proof about the path the app uses: this
+        # file says so a few paragraphs up, from run #172, where the slow reply passed while the
+        # models endpoint was returning 503. The probe stays on the line as context; the exception
+        # rests on this file, and if it is empty there is no exception.
+        adbq logcat -d 2>/dev/null | grep -iE 'store_unreadable|http exception.*50[0-9]|status.?code.?50[0-9]|code=50[0-9]' | tail -40 > frames/chat-path.txt 2>/dev/null || true
+        CHAT_PATH_LINES=$(wc -l < frames/chat-path.txt 2>/dev/null || echo 0)
+        case "${CHAT_PATH_LINES:-0}" in ''|*[!0-9]*) CHAT_PATH_LINES=0 ;; esac
+        if [ "${CHAT_PATH_LINES:-0}" -gt 0 ]; then RELAY_503=1; fi
+        echo "chat_path: $CHAT_PATH_LINES line(s) from the app log name a 5xx or the store's own error (frames/chat-path.txt); the /v1/models probe said $ext and is context, not the basis" | tee -a frames/summary.txt
         err "[$name] the slow provider never answered (the provider endpoint was $ext - printed as context, not as an excuse)"
         return 1 ;;
     esac
@@ -3244,14 +3548,28 @@ hang_test() {                 # hang_test previous-state
   fi
   t0=$(adbq shell date +%s%3N | tr -d '\r')
   tap_at $(cat /tmp/xy) "${label:-tap}"
-  # The first-token limit is 12 seconds, so at this moment the first attempt has just been given
-  # up on and the second one is starting: this frame is what the screen says while that happens.
-  sleep 13
-  shot reply-retry
+  # The retry frame is not taken on a stopwatch any more. It used to be `sleep 13; shot reply-retry`,
+  # reasoning from the twelve-second first-token limit that the second attempt would be under way by
+  # then. Run #201 measured what that actually catches: `timing[hang]` in that run is 27297 ms, so at
+  # 13 s the screen still said «بيحاول يرد…» and the frame photographed the waiting line, while the
+  # baseline - cut from an earlier run - carried the failure line. A baseline cut on a stopwatch flaps
+  # by itself, and the flap reads like the app changed when nothing did.
+  # The failure itself is an input, not a hope. This build answers the chat from AuditRelay (p10 of
+  # ci/patches): the turn that ends in MODE4 is a socket that accepts the request and then says nothing
+  # for ninety seconds, so the app's own bound fires and the app's own error line reaches the screen in
+  # every run - the flapping was never in the provider. What was not deterministic was WHEN the frame
+  # was taken. So it is taken at the state: the moment the failure text is on the screen, from the same
+  # bounded wait that proves the text arrived. If the text never arrives, that wait fails the step and
+  # names the text it waited for - it does not pass quietly and it does not hang.
   # Any new text is not the answer: the waiting line is new at zero seconds. The measurement is the
   # moment the note itself appears, and the waiting line must be gone at that same moment.
   t1=""
-  deadline=$((t0 + 20000))
+  # The bound comes from a measured duration, not from a number picked off the clock. The app draws
+  # this line at 27,297 ms (#201) and 30,240 ms (#197): the first attempt is given up at ~12 s and the
+  # note is printed only after the second attempt has also failed. Sixty seconds is that measurement
+  # with the room a slower emulator needs, and the number lives in one place so the message can quote it.
+  WAIT_BOUND_MS=60000
+  deadline=$((t0 + WAIT_BOUND_MS))
   while :; do
     sleep 1
     # /sdcard/p.xml kept its last contents the same way u.xml did: remove it first, so a
@@ -3269,9 +3587,40 @@ hang_test() {                 # hang_test previous-state
     if [ "$now" -ge "$deadline" ]; then break; fi
   done
   if [ -z "$t1" ]; then
-    err "[$name] the note did not appear on the screen within 20 s"
-    echo "timing[hang]: the note did not appear within 20 s" | tee -a frames/timing.txt frames/summary.txt
+    # A bound that ran out and a line the app never drew are two different diagnoses, and the first
+    # one is fixed by a longer bound while the second is an app defect. Run 52895564476 (#202) printed
+    # one sentence for both, and it read as the second. This one names the bound, how much of it went
+    # by, and what the screen last carried, so a slower emulator shows up in the line instead of in
+    # another run.
+    ran_out_ms=$(adbq shell date +%s%3N | tr -d '\r')
+    ran_out_ms=$((ran_out_ms - t0))
+    last_texts=$(texts frames/ui-probe-hang.xml 2>/dev/null | tr '\n' '|' | head -c 300)
+    err "[$name] the wait for the failure text ran out after ${ran_out_ms} ms of ${WAIT_BOUND_MS} ms and «$NOTE» was not on the screen; the last screen carried: [$last_texts] - this line says the bound ran out, not that the app never drew the line"
+    echo "timing[hang]: the wait ran out after ${ran_out_ms} ms of ${WAIT_BOUND_MS} ms without the note; the last screen carried [$last_texts]" | tee -a frames/timing.txt frames/summary.txt
   else
+    # The failure text is on the screen. This is the state the reply-retry frame exists for, and the
+    # state the baseline holds: taken here, at the state, not at a fixed second.
+    # The screen is still settling at that instant - the waiting line clears and the note lands in the
+    # same breath - so the picture and the dump that follows it described two moments and run
+    # 52911976519 counted it as `frame_dump_mismatch` (a 42,539-byte screen against a 45,491-byte
+    # dump). Waiting for two identical dumps in a row makes the frame and its dump the same moment,
+    # which is what the frame is for; a label that says "not a fault" would have left the two moments
+    # in place and taught the reader to skip the line.
+    settle_t0=$(adbq shell date +%s%3N | tr -d '\r')
+    settle_prev=""
+    while :; do
+      fresh_dump probe-settle >/dev/null 2>&1 || true
+      settle_now=$(md5sum frames/ui-probe-settle.xml 2>/dev/null | cut -d' ' -f1)
+      if [ -n "$settle_prev" ] && [ "$settle_now" = "$settle_prev" ]; then break; fi
+      settle_prev="$settle_now"
+      settle_at=$(adbq shell date +%s%3N | tr -d '\r')
+      if [ $((settle_at - settle_t0)) -ge 8000 ]; then
+        echo "settle[reply-retry]: the screen was still changing after 8000 ms, so the frame below may be one moment and its dump another" | tee -a frames/summary.txt
+        break
+      fi
+      sleep 1
+    done
+    shot reply-retry
     echo "timing[hang]: $((t1 - t0)) ms" | tee -a frames/timing.txt frames/summary.txt
   fi
   # A line that lives nineteen seconds is not a line that stays. Two minutes later it must still be
@@ -3289,6 +3638,131 @@ hang_test() {                 # hang_test previous-state
   note_line "frames/ui-$name.xml" "$name"
 }
 hang_test reply-tool || true
+# The screens that must carry no finish note, named rather than left to a global rule: the socket that
+# says nothing never finished a turn, so there is no reason to print one, and a note that appeared
+# there would be the app inventing an ending.
+# No presence check on these three. The dump holds what was displayed, so a bubble that has scrolled
+# out is missing from it: in 52911976519 the earlier error bubble's note is absent from reply-hang and
+# reply-retry while it is present on reply-tool, in the same run and the same conversation. A check
+# there would be measuring the scroll position and reporting it as the app. The value scan above still
+# covers every note these dumps do carry.
+# Every occurrence in every dump, whatever the screen: the value in the bracket is the finish reason
+# and it is the one thing a substring check cannot see. This is the scan that would have caught the
+# change in 52911976519 without knowing which screen it happened on.
+note_value_scan() {
+  local f n bad files
+  files=0; n=0; bad=0
+  for f in frames/ui-*.xml; do
+    [ -f "$f" ] || continue
+    files=$((files + 1))
+    while IFS= read -r v; do
+      [ -n "$v" ] || continue
+      n=$((n + 1))
+      if [ "$v" != "$NOTE_WITH" ]; then
+        bad=$((bad + 1))
+        echo "note_value_scan: ${f##*/} carries «$v», which is not «$NOTE_WITH»" | tee -a frames/summary.txt
+      fi
+    done < <(grep -o "text=\"$NOTE_LINE[^\"]*\"" "$f" 2>/dev/null | sed 's/^text="//; s/"$//')
+  done
+  echo "note_value_scan: files=$files occurrences=$n bad=$bad expected=«$NOTE_WITH» - every finish note in every dump, whatever screen it is on" | tee -a frames/summary.txt
+  if [ "$files" -eq 0 ]; then err "[note_value_scan] no dump was scanned, so this check proved nothing"; return 1; fi
+  if [ "$bad" -ne 0 ]; then err "[note_value_scan] $bad of $n finish note(s) do not carry the expected value - the sentence was right and the reason in it was not"; return 1; fi
+}
+note_value_scan || true
+# The check above is only worth what it does on a wrong answer, so it is run on answers that are wrong
+# on purpose - the same rule the publish guard's own fixtures follow. Two of these must pass and three
+# must fail; a check that fails on nothing is a check that passes on everything, and that is the exact
+# shape of the fault this replaced.
+note_check_self_test() {
+  local d cases=0 wrong=0 rc
+  d=$(mktemp -d 2>/dev/null || echo /tmp/note-selftest)
+  mkdir -p "$d/frames"
+  printf '<hierarchy><node text="%s"/></hierarchy>\n' "$NOTE_WITH" > "$d/right.xml"
+  printf '<hierarchy><node text="%s"/></hierarchy>\n' "$NOTE_LINE" > "$d/bare.xml"
+  printf '<hierarchy><node text="اهلًا"/></hierarchy>\n' > "$d/none.xml"
+  _note_case() {              # _note_case dump expected want_errors name
+    ( cd "$d" && ERRORS=0 && note_present "$1" "$2" "self-test" >/dev/null 2>&1; [ "$ERRORS" -eq "$3" ] && exit 0 || exit 1 )
+  }
+  _note_case "$d/right.xml" "$NOTE_WITH" 0 && rc=ok || { rc=wrong; wrong=$((wrong + 1)); }
+  cases=$((cases + 1)); echo "note_self_test: the right value passes -> $rc"
+  _note_case "$d/right.xml" "الرد اتقطع [no network]" 1 && rc=ok || { rc=wrong; wrong=$((wrong + 1)); }
+  cases=$((cases + 1)); echo "note_self_test: a changed value fails -> $rc"
+  _note_case "$d/bare.xml" "$NOTE_WITH" 1 && rc=ok || { rc=wrong; wrong=$((wrong + 1)); }
+  cases=$((cases + 1)); echo "note_self_test: a note with no value fails -> $rc"
+  _note_case "$d/none.xml" none 0 && rc=ok || { rc=wrong; wrong=$((wrong + 1)); }
+  cases=$((cases + 1)); echo "note_self_test: no note where none is expected passes -> $rc"
+  _note_case "$d/none.xml" "$NOTE_WITH" 1 && rc=ok || { rc=wrong; wrong=$((wrong + 1)); }
+  cases=$((cases + 1)); echo "note_self_test: a missing note where one is expected fails -> $rc"
+  rm -rf "$d"
+  echo "note_self_test: cases=$cases wrong=$wrong (two must pass, three must fail)" | tee -a frames/summary.txt
+  if [ "$cases" -ne 5 ]; then err "[note_self_test] $cases cases ran, not 5 - a case that did not run is not a pass"; return 1; fi
+  if [ "$wrong" -ne 0 ]; then err "[note_self_test] $wrong of $cases cases did not answer as they must - the finish-note check is not doing what its sentence says"; return 1; fi
+}
+note_check_self_test || true
+
+# The drawer and the statistics screen were both read before the first reply, so neither can say
+# whether the app saved what it answered: run #194's drawer dump is 9m43s older than its first reply
+# (timing.txt line 50 against line 516) and was never opened again. The two zeros are prior to the
+# thing they would judge. This reads both after the last reply, in the same journey and without a
+# restart - a restart is the gap it is trying to measure, so home() is exactly the wrong tool here.
+stats_pair() {                # stats_pair <dump> <label> -> the number printed just above that label
+  grep -o 'text="[^"]*"' "$1" 2>/dev/null | sed 's/^text="//; s/"$//' \
+    | awk -v L="$2" 'p != "" && $0 == L { v = p } { p = $0 } END { print v }'
+}
+save_check() {
+  local n conv msg verdict
+  if ! open_drawer >/dev/null 2>&1; then
+    echo "saved_after_reply: the drawer did not open after the replies, so this run cannot say whether they were saved" | tee -a frames/summary.txt
+    return 1
+  fi
+  fresh_dump after-replies-drawer >/dev/null 2>&1 || true
+  n=$(grep -cF "عنوان تجريبي" frames/ui-after-replies-drawer.xml 2>/dev/null || true)
+  reach stats "الإحصائيات" "الخريطة الحرارية للدردشة" frames/ui-after-replies-drawer.xml || true
+  conv=$(stats_pair frames/ui-stats.xml "إجمالي المحادثات")
+  msg=$(stats_pair frames/ui-stats.xml "إجمالي الرسائل")
+  echo "saved_after_reply: first read - drawer_title_lines=${n:-0} conversations=${conv:-none} messages=${msg:-none} (before the replies: 0/0)" | tee -a frames/summary.txt
+  # Two seconds later, read again. One reading separates two states and there are three: saved now,
+  # saved a moment later (the write is async and the audit's own force-stop is what cuts it - the app
+  # is fine, the user does not kill it inside two seconds), and not saved at all. A single reading
+  # calls the middle case a defect in the app, which is the same family as an instrument failing on
+  # its own input.
+  sleep 2
+  # The app is already on the statistics screen from the first read, so no tap is taken here: a
+  # reach() would find its own marker on the screen and refuse, and a refusal counts as a defect.
+  # The second reading is the same screen, read again.
+  fresh_dump after-replies-late >/dev/null 2>&1 || true
+  conv2=$(stats_pair frames/ui-after-replies-late.xml "إجمالي المحادثات")
+  msg2=$(stats_pair frames/ui-after-replies-late.xml "إجمالي الرسائل")
+  verdict=not_saved
+  if { [ -n "$conv" ] && [ "$conv" -gt 0 ] 2>/dev/null; } || { [ -n "$n" ] && [ "$n" -gt 0 ]; }; then
+    verdict=saved
+  elif { [ -n "$conv2" ] && [ "$conv2" -gt 0 ] 2>/dev/null; }; then
+    verdict=saved_late
+  fi
+  echo "saved_after_reply: second read (+2s) - conversations=${conv2:-none} messages=${msg2:-none} verdict=$verdict - saved means the write landed at once, saved_late means it landed after the first read and the force-stop is what cuts it, not_saved means both reads agree" | tee -a frames/summary.txt
+  echo "saved_after_reply[$1]: first conversations=${conv:-none} messages=${msg:-none} second conversations=${conv2:-none} messages=${msg2:-none} verdict=$verdict" >> frames/timing.txt
+}
+save_check after-replies || true
+seeded_screens || true
+
+# The patched source line, published beside the timing file. The build job prints it and puts it in
+# the artifact the audit already downloads; a log answers only the person who can open the log, and
+# the run log is 403 to a reader without a token.
+probe_source() {
+  local f
+  f=$(find /tmp/apk -name patch-probe.txt 2>/dev/null | head -1)
+  if [ -n "$f" ] && [ -s "$f" ]; then
+    cp "$f" frames/patch-probe.txt
+    # "published" was a claim this script cannot make: it copies the file into the frames directory, and
+    # what happens after that is the publish guard's decision. Run 52871678224 (#198) printed "published"
+    # and frames/patch-probe.txt on the frames branch answered 404, because the guard refuses any file
+    # that is not a screen on its allow-list. The line now says which of the two it is doing.
+    echo "patch-probe: kept frames/patch-probe.txt ($(wc -l < frames/patch-probe.txt) lines) from the build artifact - this is the run's copy; whether it reaches the frames branch is the publish guard's decision, and a file that is not a screen on the allow-list is refused there, so read it in the run artifact unless the guard report names it kept" | tee -a frames/summary.txt
+  else
+    echo "patch-probe: the build artifact carried no patch-probe.txt, so this run cannot show the patched lines" | tee -a frames/summary.txt
+  fi
+}
+probe_source
 
 # The one field that decides whether a reply is drawn as it arrives or after it is finished, read
 # from the app's own preferences file. This is the audit build on the emulator, not the phone.
@@ -3311,7 +3785,18 @@ else
   err "reply-notes-check.py missing"
 fi
 
-FATAL=$(adbq logcat -d | grep -c 'FATAL EXCEPTION' || true)
+# Two numbers for two questions, and only one of them can fail a run. The device log carries every
+# process's crash, and line 858 of this script already says so - but this counter, the one that fails
+# the run, did not filter: #197 went red on FATAL EXCEPTION=1 with no way to say whose crash it was.
+# The whole logcat is not kept either: the app prints its provider address in its own HTTP lines and
+# that address is a secret. What is kept is the crash block, which is the evidence this number needs.
+adbq logcat -d > /tmp/logcat.txt 2>/dev/null || true
+FATAL_ANY=$(grep -c 'FATAL EXCEPTION' /tmp/logcat.txt 2>/dev/null || true)
+FATAL=$(grep -A30 'FATAL EXCEPTION' /tmp/logcat.txt 2>/dev/null | grep -c "Process: $PKG" || true)
+# grep exits 1 when it matches nothing, and with pipefail the whole pipeline fails: run 528716824 (#198)
+# printed 'unguarded command failed with rc=1' for this line on a log with no crash in it at all.
+FATAL_WHO=$(grep -A30 'FATAL EXCEPTION' /tmp/logcat.txt 2>/dev/null | sed -n 's/^.*Process: \([^,]*\).*/\1/p' | sort -u | tr '\n' ' ' || true)
+grep -A30 'FATAL EXCEPTION' /tmp/logcat.txt 2>/dev/null | head -400 > frames/logcat-crash.txt || true
 PNGS=$(ls frames/v1-*.png 2>/dev/null | wc -l)
 # Two numbers for two questions. A picture with no dump behind it is a photograph of something, not
 # proof of a screen: captured=15 with seven of them unverified is the most misleading number this
@@ -3381,7 +3866,7 @@ CAP_VERIFIED=$((CAP_VERIFIED - UNCLASSIFIED_TAPS))
 [ "$CAP_VERIFIED" -lt 0 ] && CAP_VERIFIED=0
 DDUMP=$(md5sum frames/ui-*.xml 2>/dev/null | cut -d' ' -f1 | sort -u | wc -l)
 DUPS=$(md5sum frames/v1-*.png 2>/dev/null | sort | awk '{if ($1==h) printf "%s = %s\n", pf, $2; h=$1; pf=$2}')
-echo "FATAL EXCEPTION=$FATAL" | tee -a frames/summary.txt
+echo "FATAL EXCEPTION=$FATAL fatal_any=${FATAL_ANY:-0} fatal_who=[${FATAL_WHO:-none}] - the first is $PKG's own crashes and it is the one that fails a run; fatal_any counts every process on the device; the crash block is kept in frames/logcat-crash.txt" | tee -a frames/summary.txt
 echo "duplicate_png: $(if [ -n "$DUPS" ]; then echo "$DUPS" | tr '\n' ' '; else echo none; fi)" | tee -a frames/summary.txt
 MISSING=""
 for f in $FRAMES_EXPECTED; do
@@ -3523,7 +4008,7 @@ echo "unchecked_frames=$(printf '%s' "$UNCHECKED_NAMES" | wc -w) names=[${UNCHEC
 echo "legend: frames_total=$PNGS (png files kept) · frames_taken_this_attempt=$SHOT (photographed now) · frames_kept_from_marker=$KEPT (already on disk when their marker appeared) · distinct_png=$DPNG (different pictures)" | tee -a frames/summary.txt
 echo "frames_total=$PNGS distinct_png=$DPNG distinct_dumps=$DDUMP errors=$ERRORS" | tee -a frames/summary.txt
 ls -l frames
-if [ "$FATAL" -ne 0 ]; then err "$FATAL FATAL EXCEPTION lines in the log"; fi
+if [ "$FATAL" -ne 0 ]; then err "$FATAL FATAL EXCEPTION lines from $PKG in the log (fatal_any=${FATAL_ANY:-0}, who=[${FATAL_WHO:-none}]) - the crash block is in frames/logcat-crash.txt"; fi
 if [ -n "$MISSING" ]; then
   for f in ${MISSING//,/ }; do err_audit "the frame '$f' was not captured: the flow did not reach it, and the flow is this script"; done
 fi
@@ -3611,6 +4096,7 @@ esac
 # the app logged up to that moment and nothing after it - run #172 printed clipped=0 there and the
 # report read as a statement about the whole run. A second report at the end costs one logcat read and
 # makes the number say what it measures: the whole run, not the first half of it.
+clock_check end-of-run
 textoverflow_report end-of-run
 # The one line that says what this run found, built by colour_line at the top of this file so the
 # self-test can put known numbers through it.
@@ -3621,6 +4107,14 @@ textoverflow_report end-of-run
 echo "claims: proved=$CLAIMS_PROVED withdrawn=$CLAIMS_WITHDRAWN evidence_dumps=${CLAIM_EVIDENCE# }" | tee -a frames/summary.txt
 echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING point_reuse=$POINT_REUSE not_attempted=$NOT_ATTEMPTED approx=$APPROX_TAPS no_point=$NO_POINT_TAPS" | tee -a frames/summary.txt
 colour_line "$ERRORS" "$APP_DEFECTS" "$AUDIT_ERRORS" "$AUDIT_DEFECTS" "$UNATTR_ERRORS" "$BLOCKED_EXTERNAL" | tee -a frames/summary.txt
+# One line a reader can act on. `only_failure=relay_503` means the run is red for the relay's own
+# 503 and for nothing else - the state the merge criterion allows until 2027-01-07, recorded in
+# STATE.md with that date. Any second failure makes it `none`: an exception that covers an unnamed
+# second thing is not an exception, it is a place to hide.
+_only_total=$((ERRORS + APP_DEFECTS + AUDIT_ERRORS + AUDIT_DEFECTS + UNATTR_ERRORS))
+_only="none"
+if [ "$RELAY_503" -eq 1 ] && [ "$_only_total" -eq 1 ] && [ "$ERRORS" -eq 1 ]; then _only="relay_503"; fi
+echo "only_failure=$_only total=$_only_total relay_503=$RELAY_503 chat_path_lines=${CHAT_PATH_LINES:-0} probe=/v1/models - relay_503 means the only failure this run names is the slow reply AND the app's own log carried a 5xx or the store's error on the chat path (frames/chat-path.txt); the /v1/models probe is context beside it and never the basis, so with an empty chat-path file there is no exception; any second failure makes this line none" | tee -a frames/summary.txt
 # Named, one per line, in the file a reader already opens. A count of the app's errors is a number to
 # argue with; the four lines under it are the argument.
 if [ -s frames/app-errors.txt ]; then
