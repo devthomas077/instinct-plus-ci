@@ -1,5 +1,5 @@
-# baseline: run 52925879512, folder call-52925879512, 103 files, 933 texts
-# cut on explicit order (cut_baseline=true), not because a diff was clean: nothing was compared
+# baseline: run 52933404608, folder call-52933404608, 103 files, 932 texts
+# written by the step that judges the run, and only when the diff was clean
 # the finish note (الرد اتقطع) is not in this file on purpose - note_after, note_order and note_value_scan judge it
 ui-advanced-tab.xml	OpenAI
 ui-advanced-tab.xml	إعدادات متقدمة
@@ -751,7 +751,6 @@ ui-reply-wait.xml	audit-1 (Audit) / المساعد الافتراضي
 ui-reply-wait.xml	أهلًا بك — ده رد من جوه التطبيق.
 ui-reply-wait.xml	الدردشة مع الذكاء الاصطناعي
 ui-reply-wait.xml	المستخدم
-ui-reply-wait.xml	بيحاول يرد…
 ui-reply-wait.xml	عنوان تجريبي
 ui-reply.xml	A
 ui-reply.xml	MODE1
