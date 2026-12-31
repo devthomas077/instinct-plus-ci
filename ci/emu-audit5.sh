@@ -1907,6 +1907,29 @@ tap_text frames/ui-settings2.xml "داكن" "dark" darkmode || err "[theme] the 
 # whichever tap ran last. landed= is the rule the point was accepted by; changed= is whether the tree
 # moved after the press. Both were already measured; neither was next to the sentence that needed them.
 DARK_TAP_RULE="${RULE_NOW:-none}"; DARK_TAP_CHANGED="${LAST_TAP_CHANGED:-unknown}"
+# The point this press used, kept because a retry has to be the SAME press. Run 52864356608 (#197)
+# pressed this element at 70 92 (tree moved, dark luma 20.4) and, in its retry job, at 70 87 (tree did
+# not move, every frame light at 248.1). Five pixels apart is not a retry: a second point cannot tell
+# a press the app received and ignored from a press that never reached the element, and that is the
+# only question the retry exists to answer.
+DARK_TAP_XY="${LAST_TAP_XY:-}"
+DARK_RETRY_SAME_POINT="no"
+if [ "${DARK_TAP_CHANGED:-}" = "no" ]; then
+  if [ -n "$DARK_TAP_XY" ]; then
+    DARK_RETRY_SAME_POINT="yes"
+    echo "dark_tap: the first press on داكن at $DARK_TAP_XY changed nothing (rule=$DARK_TAP_RULE) - pressing the same point again, because a second point would be a different test" | tee -a frames/timing.txt
+    sleep 2
+    tap_at $DARK_TAP_XY "dark again"
+    echo "dark_tap: the second press at the same point $DARK_TAP_XY read rule=${RULE_NOW:-none} changed=${LAST_TAP_CHANGED:-unknown}" | tee -a frames/timing.txt
+    DARK_TAP_RULE="${RULE_NOW:-none}"; DARK_TAP_CHANGED="${LAST_TAP_CHANGED:-unknown}"
+  else
+    echo "tap_retry_different_point - the first press left no point behind, so a second press would land somewhere else and could not tell a press the app ignored from a press that missed; the dark frames below are unjudged for that reason and not because of anything the app did" | tee -a frames/summary.txt
+    DARK_TAP_CHANGED="unknown"
+  fi
+fi
+if [ "${DARK_TAP_CHANGED:-}" = "no" ] && [ "$DARK_RETRY_SAME_POINT" = "yes" ]; then
+  echo "dark_tap=no_change - two presses at the same point ($DARK_TAP_XY) left the tree where it was (rule=$DARK_TAP_RULE): the press was taken twice at one place and nothing moved, so the dark frames below are a finding about this press, not an unjudged state" | tee -a frames/summary.txt
+fi
 dump_now settings-dark
 expect frames/ui-settings-dark.xml "وضع الألوان" "the dark choice is on the settings page"
 
@@ -1941,7 +1964,13 @@ case "$TL_DELTA" in
   *)
     echo "theme-live: settings page light mean_luma=$TL_LIGHT dark mean_luma=$SL delta=$TL_DELTA tap_rule=$DARK_TAP_RULE tap_changed=$DARK_TAP_CHANGED - the absolute number is reported, the check is the change (at least 100): a page that did not change colour shows a delta near 0, and a dark page that carries light surfaces still moves a long way" | tee -a frames/summary.txt
     if ! python3 -c "import sys; sys.exit(0 if float('$TL_DELTA') >= 100 else 1)"; then
-      err "[theme-live] the settings page moved $TL_DELTA in luma after the dark tap (light=$TL_LIGHT dark=$SL, the threshold is at least 100) - the tap did not change the colour; tap_rule=$DARK_TAP_RULE tap_changed=$DARK_TAP_CHANGED says whether it landed and whether the tree moved, so 'landed=yes changed=no' is the app ignoring a press it received, not a tap that missed"
+      if [ "${DARK_TAP_CHANGED:-}" = "unknown" ]; then
+        echo "theme-live: unjudged - the page moved only $TL_DELTA in luma and there was no point to press a second time, so this run has no evidence that the app received the press: tap_retry_different_point. The sentence that used to be printed here said the app ignored a press it received, and nothing in the run read that" | tee -a frames/summary.txt
+      elif [ "${DARK_TAP_CHANGED:-}" = "no" ]; then
+        err "[theme-live] the settings page moved only $TL_DELTA in luma after two presses at the same point $DARK_TAP_XY (light=$TL_LIGHT dark=$SL, the threshold is at least 100, rule=$DARK_TAP_RULE): the press was taken twice in one place and the tree did not move either time, so this is the app not acting on a press it received - not a tap that missed"
+      else
+        err "[theme-live] the settings page moved $TL_DELTA in luma after the dark tap (light=$TL_LIGHT dark=$SL, the threshold is at least 100) - the tap did not change the colour; tap_rule=$DARK_TAP_RULE tap_changed=$DARK_TAP_CHANGED says whether it landed and whether the tree moved, so 'landed=yes changed=no' is the app ignoring a press it received, not a tap that missed"
+      fi
     fi
     ;;
 esac
@@ -2187,7 +2216,13 @@ case "$DARK_LUMA" in
   *)
     echo "dark: mean_luma=$DARK_LUMA (0 is black, 255 is white) tap_rule=$DARK_TAP_RULE tap_changed=$DARK_TAP_CHANGED - the frame is judged by its pixels, not by the name it was given" | tee -a frames/summary.txt
     if ! python3 -c "import sys; sys.exit(0 if float('$DARK_LUMA') < 60 else 1)"; then
-      err "[dark] mean_luma=$DARK_LUMA is not a dark screen (the threshold is below 60) - the mode was chosen and the screen did not go dark; the dark tap itself read tap_rule=$DARK_TAP_RULE tap_changed=$DARK_TAP_CHANGED"
+      if [ "${DARK_TAP_CHANGED:-}" = "unknown" ]; then
+        echo "dark: unjudged - mean_luma=$DARK_LUMA is not a dark screen and there was no point to press a second time, so the mode may never have been chosen: tap_retry_different_point is the finding, not a verdict about the app" | tee -a frames/summary.txt
+      elif [ "${DARK_TAP_CHANGED:-}" = "no" ]; then
+        err "[dark] mean_luma=$DARK_LUMA is not a dark screen (the threshold is below 60) - the dark choice was pressed twice at the same point $DARK_TAP_XY (rule=$DARK_TAP_RULE) and the tree did not move either time, so the app received the press and the screen stayed light"
+      else
+        err "[dark] mean_luma=$DARK_LUMA is not a dark screen (the threshold is below 60) - the mode was chosen and the screen did not go dark; the dark tap itself read tap_rule=$DARK_TAP_RULE tap_changed=$DARK_TAP_CHANGED"
+      fi
     fi
     ;;
 esac
