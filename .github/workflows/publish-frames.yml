@@ -257,6 +257,11 @@ jobs:
               "v1-favorite", "v1-stats", "v1-chat-search",
               # The measured time from the send tap to the first character, as text.
               "timing",
+              # The list of before-dumps this run wrote: one line per dump, and the line says which dump
+              # and where it sat in the flow. It is admitted by its exact name, not by a pattern: a
+              # "*.tsv" rule would admit any tsv a future run writes, and the allow-list exists because
+              # a file on this branch is a file anyone can open.
+              "manifest",
           }
           ALLOWED_SUFFIX = {".png", ".xml", ".txt"}
 
@@ -519,6 +524,30 @@ jobs:
               gh.write(f"publish: dumps in={len(dump_in)} published={len(dump_in) - len(dump_blocked)} "
                        f"blocked={len(dump_blocked)} blocked_working={len(dump_working)} "
                        f"blocked_evidence={len(dump_evidence)} - the last number is evidence nobody can reach\n")
+          # The manifest lists every before-dump the run wrote, and this is the only place that knows
+          # which of them a reader can open. Left as written, it would list 266 files beside a folder
+          # holding 141 - the same fault as a summary line that said "published" about a file the guard
+          # refused, only in a file instead of a line. The column is written here, from the guard's own
+          # decision, and never by the step that generated the list.
+          manifest = root / "manifest.txt"
+          if manifest.exists():
+              blocked_reasons = {rel: why for rel, why in blocked}
+              rows = manifest.read_text(encoding="utf-8", errors="replace").splitlines()
+              fixed = []
+              for i, row in enumerate(rows):
+                  if i == 0:
+                      fixed.append(row + "\tpublished")
+                      continue
+                  name = row.split("\t")[0]
+                  if name in blocked_reasons:
+                      fixed.append(row + "\tblocked: " + blocked_reasons[name].replace("\t", " "))
+                  elif (root / name).exists():
+                      fixed.append(row + "\tpublished")
+                  else:
+                      fixed.append(row + "\tabsent: not in the artifact")
+              manifest.write_text("\n".join(fixed) + "\n", encoding="utf-8")
+              kept_rows = sum(1 for r in fixed[1:] if r.endswith("\tpublished"))
+              print(f"guard: manifest rows={len(fixed) - 1} published={kept_rows} blocked={len(fixed) - 1 - kept_rows} - every row says which it is")
           left = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
           print("guard: publishing -> " + ", ".join(left))
           PY
