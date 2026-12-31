@@ -381,6 +381,14 @@ LAST_TAP_REFUSED=0
 APPROX_TAPS=0
 ANR_SEEN=0
 APP_UP=0
+# The name of a before-dump is an identity, and the position lives in frames/manifest.tsv instead.
+# A name that carries identity and position at once gets both wrong: ui-before-16.xml was the chat
+# screen until the seed added eight taps at 16-23 and the same name became the add-model sheet, and
+# nineteen of the forty-two differences between the old baseline and the first seeded run came from
+# the name moving. This counter is per label, so adding a step elsewhere does not rename this dump.
+declare -A LABEL_COUNT=()
+MANIFEST=frames/manifest.tsv
+printf "filename\tglobal_step\ttap_index\tlabel\tts\n" > "$MANIFEST"
 FRAMES_REJECTED=0
 R_ZERO=0
 R_HDR=0
@@ -1542,6 +1550,13 @@ need_xy() {                   # need_xy <what> <x> <y>
   return 0
 }
 
+# The dump and the line that names it are written together, not in two steps: a manifest built after
+# the fact drifts from the files it describes, which is the fault it exists to prevent.
+dump_before() {               # dump_before -> frames/ui-<before>.xml and one manifest line
+  fresh_dump "$BEFORE" >/dev/null 2>&1 || true
+  printf '%s\t%s\t%s\t%s\t%s\n' "ui-$BEFORE.xml" "$STEP_N" "$LABEL_N" "$label" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$MANIFEST"
+}
+
 tap_at() {                    # tap_at X Y label
   local x="$1" y="$2" label="${3:-tap}" d info
   # The dump taken before this tap carries the step as well as its position. A positional name is not
@@ -1554,7 +1569,11 @@ tap_at() {                    # tap_at X Y label
   local slug
   slug=$(printf '%s' "$label" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' | sed -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' | cut -c1-24)
   case "$slug" in ''|-) slug=tap ;; esac
-  BEFORE="before-$STEP_N-$slug"
+  # The index counts taps with THIS label, so a step added somewhere else does not move it. The global
+  # step stays in the manifest, where a reader can join it to the tap[N] lines in timing.txt.
+  LABEL_N=$(( ${LABEL_COUNT[$slug]:-0} + 1 ))
+  LABEL_COUNT[$slug]=$LABEL_N
+  BEFORE="before-$LABEL_N-$slug"
   # The claim belongs to THIS tap: taken here and cleared here, so a tap that makes none cannot be
   # proved by the step before it. RULE_NOW is cleared for the same reason - a coordinate tap used to
   # print the rule of whichever patterned tap ran last, which read as an answer about this one.
@@ -1581,7 +1600,7 @@ tap_at() {                    # tap_at X Y label
   # The screen in front must still carry the thing this tap is aimed at, and the tap goes where it
   # is now. Run #88 aimed at the input box and hit "إعدادات المساعد" on a screen that had moved on.
   if [ "${#LAST_PATS[@]}" -gt 0 ]; then
-    fresh_dump "$BEFORE" >/dev/null 2>&1 || true
+    dump_before
     # Cleared first: tap.py writes this file on a refusal as well as on a match, and a stale copy from
     # the previous tap would make the refusal below quote the wrong identity.
     rm -f /tmp/xy-info
@@ -1658,7 +1677,7 @@ tap_at() {                    # tap_at X Y label
   # the claim is checked against that dump, and the same dump is what says what is under the point.
   # Taken once, here, so the two lines cannot describe two different screens.
   if [ "${#LAST_PATS[@]}" -eq 0 ] && [ -n "$ck" ]; then
-    fresh_dump "$BEFORE" >/dev/null 2>&1 || true
+    dump_before
   fi
   # What is under the point, read from the dump taken just now - not from the match that produced the
   # point. A point that was right for one screen is right for another only by coincidence, and run
