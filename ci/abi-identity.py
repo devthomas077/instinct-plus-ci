@@ -65,18 +65,28 @@ def main(argv):
                 problems.append(f"{name} differs: {first.rsplit('/', 1)[-1]}={base[name][:16]} "
                                 f"{path.rsplit('/', 1)[-1]}={ids[name][:16]}")
 
+    # The verdict line used to read `apks=6 code-ids=5`, and those two numbers count different things:
+    # apks is how many files were compared, code-ids was len() of ONE apk's file map - five files, not
+    # five identities. Six files yielding "five" reads like five distinct code sets, which is not what
+    # was measured. The line now says what each number is: how many files, how many DISTINCT code sets
+    # among them, and how many code files one apk carries.
+    sets = {tuple(sorted(ids.items())) for ids in per_apk.values()}
     total = sum(len(v) for v in per_apk.values())
     if problems:
         for p in problems:
             print(f"::error::abi-identity: {p}")
-        print(f"abi-identity: apks={len(apks)} code-ids={total} differing={len(problems)} - the release "
+        print(f"abi-identity: apks={len(apks)} distinct-code-sets={len(sets)} "
+              f"code-files-per-apk={len(base)} code-ids={total} differing={len(problems)} - the release "
               "apks do not carry the same code, so a screen photographed from one of them says nothing "
               "about the app in another")
         return 1
 
-    print(f"abi-identity: apks={len(apks)} code-ids={len(base)} differing=0 - every release apk carries "
-          "the same classes*.dex, resources.arsc and AndroidManifest.xml, so the audit's screens are "
-          "evidence about the same code whatever ABI it installs")
+    print(f"abi-identity: apks={len(apks)} distinct-code-sets={len(sets)} code-files-per-apk={len(base)} "
+          f"code-ids={total} differing=0 - every release apk carries the same classes*.dex, resources.arsc "
+          "and AndroidManifest.xml, so the audit's screens are evidence about the same code whatever ABI "
+          "it installs. apks counts files compared (the gradle output and the renamed copy are both "
+          "matched), distinct-code-sets counts how many different code sets those files hold (1 means "
+          "all of them are the same build), code-ids counts code-id lines printed")
     return 0
 
 
