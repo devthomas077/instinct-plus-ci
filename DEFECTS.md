@@ -166,3 +166,24 @@ leaves nothing, because the next reader cannot tell.
 **Where this one is fixed:** the upload step now runs only on `success()`, so a failed build leaves no
 artifact; and the step that picks the APK has a 1 MB floor that says **"this artifact came from a failed
 attempt"** rather than "no apk", because those are two different repairs.
+
+## D104. When the capture point moves, its expectation moves with it (recorded 31 Dec, from run 52906696602)
+
+The `reply-retry` frame was moved from "thirteen seconds after the send" to "the moment the failure
+text is on the screen" (D3). The frame moved. The word the frame was checked against did not: line 1044
+still read `reply-retry) WANT="${WAITING:-بيحاول يرد…}"`, so run 52906696602 photographed the failure
+line and then failed with `state=reply-retry expect_failed - its own dump does not carry
+'بيحاول يرد…'`. `colour: app_errors=1 total=1`, `unchecked_frames=1 names=[reply-retry]`.
+
+**Fourth time in one night that a thing and the thing reading it drifted apart:** the artifact and the
+step that downloads it by name (D103.1), the summary line and the publication result (D103.2), the 401
+and the report that called it a shape error (D103.3), and now the frame and its expected word.
+
+**The rule:** when a capture point changes, every expectation bound to it changes with it - and the
+safest form is that the expectation takes its value **from the same constant the frame takes its state
+from**, not from a second copy of it. `WANT="$NOTE"` is right for that reason, not because it changed a
+string: the frame is shot when `$NOTE` is on the screen, so `$NOTE` is what the frame is checked for,
+and there is no second place for the two to disagree.
+
+**What this cost:** one run. What it would have cost unwritten: the same failure again on the next run,
+with the frame looking correct in the picture and the check looking wrong in the log.
