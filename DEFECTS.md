@@ -277,3 +277,33 @@ default.
 
 Fixed in `9744f503`: the gate strips the note from both sides of the comparison and prints how many
 tokens it dropped, so the note is invisible to the reference and visible in the log.
+
+## D107. The measurement reports absence when the evidence was lost, never looked for, or the wrong question was asked (class, recorded 31 Dec)
+
+Five instances in one day, none of which looks like the others:
+
+1. **A 77% "answer route failure"** that was Sentry uploads and a double-fetch, because the reject branch
+   hardcoded the route label. The number was real; the sentence beside it named a cause nobody had
+   measured.
+2. **`armed_missing` reporting a lost line as a missing marker.** Run 52933404608 reached the extensions
+   screen at 09:09:47, read logcat at 09:10:57, and read again at the end when the ring had wrapped and
+   one line was left (`reads=[85 1] buffer_rotated=yes`). `ExtensionsTitle` was listed as a marker that
+   never printed. The code at `AssistantExtensionsPage.kt:57` is an `onTextLayout` on the very `Text`
+   that drew the title (node `[187,88][304,138]`, text «الإضافات»), with no branch around it, so the
+   marker ran and the reading lost it.
+3. **A daily archive that verifies bytes while missing four of the ten tables the app reads.** The
+   checksum was honest and the coverage was never asked about.
+4. **Frames that photograph the empty app six minutes before the seed** and are then read as "the app".
+   The picture is real; the state in it is not the state anyone meant.
+5. **A GitHub API that says `merged: false` after main already carries the merge commit.** The PR page
+   and the API both said open while `branches/main` said `68b5d653 Merge pull request #24`.
+
+**The rule:** before a measurement is allowed to say "absent", it has to be able to say how it looked. A
+zero that comes from a lost buffer, an unread table, a state that was never reached, a stale API, or a
+label chosen before the cause was known is not a zero - it is a question nobody asked. Concretely: read
+the evidence at the moment it is produced rather than at two checkpoints later, name the denominator
+beside every count, and when a check can only fail one way, prove it can also pass.
+
+Fixed for instance 2 in `ci/emu-audit5.sh`: `reach()` now reads the probe at the moment the screen
+appears and appends to the union the report counts, so a line that prints is recorded before the ring
+can evict it, and `frames/timing.txt` carries `armed_at[<screen>]` for every visited screen.
