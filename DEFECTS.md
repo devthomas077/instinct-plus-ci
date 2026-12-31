@@ -254,3 +254,26 @@ did not recur on its own - which means the condition was unstable timing rather 
 and it also means the fix has not been proved by a run. **"Fixed, not yet exercised" is the honest
 label until a run either shows the wait settling the screen or shows the 8000 ms cap being reached.**
 A fix that never runs is a hypothesis with a commit attached.
+
+## D106. Two instruments answering one question, and the louder one wins (family, recorded 31 Dec, from the baseline cut)
+
+The text reference and the finish-note checks were both judging the note, and neither said which one
+owned it. The reference carried `الرد اتقطع` in 7 files before the seed and in 12 after, while
+`note_after`, `note_order` and `note_value_scan` asserted the same note per screen. When they
+disagreed, the reference won by being the thing the gate reported, and the gate reported it as a text
+regression - so the fix we want (changing or removing the note) would have arrived looking like a
+regression on the fix.
+
+The same shape appeared three times in one day: the old `finish_note[...]` warning against `note_after`
+(two lines, one log, opposite answers), the reference against the note checks, and a green run against
+a publish that never happened (`#206`: nothing was missing that was ever expected, so nothing said
+anything).
+
+**The rule:** one question, one owner. If two instruments can answer the same question, say in the
+file which one owns it and make the other silent about it - a reference answers "did the text change",
+the note checks answer "was the note the expected one on the expected screen". Two answers to one
+question is not redundancy; it is a decision nobody made, and the loudest instrument decides it by
+default.
+
+Fixed in `9744f503`: the gate strips the note from both sides of the comparison and prints how many
+tokens it dropped, so the note is invisible to the reference and visible in the log.
