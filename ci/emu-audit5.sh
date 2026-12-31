@@ -983,7 +983,14 @@ shot() {
     # it is what the state exists to show, and the step that takes them already greps for it. Until
     # #147 they were captured unasserted, and six such states made the audit report that nothing
     # checked what those pictures show.
-    reply-retry) WANT="$NOTE" ;;
+    # This frame is shot 13 s after the send and the note is not due yet: run 52864356608 (#197)
+    # measured the note arriving 30.2 s after the same tap (timing[hang]=30240 ms), and the comment
+    # above its sleep says the second attempt is starting at that moment. Expecting the note here
+    # asked the app for a state it only reaches at 30 s, so the frame failed for being early and the
+    # run went red on a screen that was right. What this frame exists to show is the retry itself:
+    # the waiting line. The note is proved where it is due - the hang step greps for it for 20 s and
+    # the two frames after it carry it as their expected word.
+    reply-retry) WANT="${WAITING:-بيحاول يرد…}" ;;
     reply-hang-late) WANT="$NOTE" ;;
     reply-hang) WANT="$NOTE" ;;
     # The model sheet, opened by the chat chip: its own search field is the word the sheet carries and
@@ -2148,8 +2155,12 @@ seed_models || true
 # data and some without, and a report that says "seeded" for all of them is wrong about half of them.
 seeded_screens() {
   local m f
-  m=$(grep -cF "seed-" frames/ui-models-seeded.xml 2>/dev/null || true)
-  f=$(grep -cF "مفضلة" frames/ui-favorite.xml 2>/dev/null || true)
+  # grep -c counts LINES and a dump is one line: this printed 1 for a screen holding three models in
+  # #197 and 1 for a screen holding one in #196, so it could not tell the two apart - and the 1 in
+  # #196 was right by accident, which is what kept the mistake invisible. The question the line asks
+  # is how many of the three models the seed asked for are on the screen, so each id is asked for.
+  m=0; for i in 1 2 3; do grep -qF "seed-$i" frames/ui-models-seeded.xml 2>/dev/null && m=$((m + 1)); done
+  f=$(grep -oF "مفضلة" frames/ui-favorite.xml 2>/dev/null | wc -l || true)
   echo "seeded_screens: models=${m:-0} rows favorites=${f:-0} rows conversations=${CONV_ROWS:-0} rows - the count is what the screen shows, not what the seed asked for; the store is reported by saved_after_reply later in the run" | tee -a frames/summary.txt
 }
 adbq shell input keyevent 4
@@ -3467,7 +3478,16 @@ else
   err "reply-notes-check.py missing"
 fi
 
-FATAL=$(adbq logcat -d | grep -c 'FATAL EXCEPTION' || true)
+# Two numbers for two questions, and only one of them can fail a run. The device log carries every
+# process's crash, and line 858 of this script already says so - but this counter, the one that fails
+# the run, did not filter: #197 went red on FATAL EXCEPTION=1 with no way to say whose crash it was.
+# The whole logcat is not kept either: the app prints its provider address in its own HTTP lines and
+# that address is a secret. What is kept is the crash block, which is the evidence this number needs.
+adbq logcat -d > /tmp/logcat.txt 2>/dev/null || true
+FATAL_ANY=$(grep -c 'FATAL EXCEPTION' /tmp/logcat.txt 2>/dev/null || true)
+FATAL=$(grep -A30 'FATAL EXCEPTION' /tmp/logcat.txt 2>/dev/null | grep -c "Process: $PKG" || true)
+FATAL_WHO=$(grep -A30 'FATAL EXCEPTION' /tmp/logcat.txt 2>/dev/null | sed -n 's/^.*Process: \([^,]*\).*/\1/p' | sort -u | tr '\n' ' ')
+grep -A30 'FATAL EXCEPTION' /tmp/logcat.txt 2>/dev/null | head -400 > frames/logcat-crash.txt || true
 PNGS=$(ls frames/v1-*.png 2>/dev/null | wc -l)
 # Two numbers for two questions. A picture with no dump behind it is a photograph of something, not
 # proof of a screen: captured=15 with seven of them unverified is the most misleading number this
@@ -3537,7 +3557,7 @@ CAP_VERIFIED=$((CAP_VERIFIED - UNCLASSIFIED_TAPS))
 [ "$CAP_VERIFIED" -lt 0 ] && CAP_VERIFIED=0
 DDUMP=$(md5sum frames/ui-*.xml 2>/dev/null | cut -d' ' -f1 | sort -u | wc -l)
 DUPS=$(md5sum frames/v1-*.png 2>/dev/null | sort | awk '{if ($1==h) printf "%s = %s\n", pf, $2; h=$1; pf=$2}')
-echo "FATAL EXCEPTION=$FATAL" | tee -a frames/summary.txt
+echo "FATAL EXCEPTION=$FATAL fatal_any=${FATAL_ANY:-0} fatal_who=[${FATAL_WHO:-none}] - the first is $PKG's own crashes and it is the one that fails a run; fatal_any counts every process on the device; the crash block is kept in frames/logcat-crash.txt" | tee -a frames/summary.txt
 echo "duplicate_png: $(if [ -n "$DUPS" ]; then echo "$DUPS" | tr '\n' ' '; else echo none; fi)" | tee -a frames/summary.txt
 MISSING=""
 for f in $FRAMES_EXPECTED; do
@@ -3679,7 +3699,7 @@ echo "unchecked_frames=$(printf '%s' "$UNCHECKED_NAMES" | wc -w) names=[${UNCHEC
 echo "legend: frames_total=$PNGS (png files kept) · frames_taken_this_attempt=$SHOT (photographed now) · frames_kept_from_marker=$KEPT (already on disk when their marker appeared) · distinct_png=$DPNG (different pictures)" | tee -a frames/summary.txt
 echo "frames_total=$PNGS distinct_png=$DPNG distinct_dumps=$DDUMP errors=$ERRORS" | tee -a frames/summary.txt
 ls -l frames
-if [ "$FATAL" -ne 0 ]; then err "$FATAL FATAL EXCEPTION lines in the log"; fi
+if [ "$FATAL" -ne 0 ]; then err "$FATAL FATAL EXCEPTION lines from $PKG in the log (fatal_any=${FATAL_ANY:-0}, who=[${FATAL_WHO:-none}]) - the crash block is in frames/logcat-crash.txt"; fi
 if [ -n "$MISSING" ]; then
   for f in ${MISSING//,/ }; do err_audit "the frame '$f' was not captured: the flow did not reach it, and the flow is this script"; done
 fi
