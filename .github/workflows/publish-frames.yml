@@ -310,7 +310,14 @@ jobs:
               # - a list of names covers six and leaves the seventh shut tomorrow. It is deliberately
               # only the before-dumps: the after-dumps and everything else keep the old rule, because a
               # rule must be narrower than the thing it excuses or it becomes a place to hide.
-              is_claim_evidence = re.fullmatch(r"ui-before-\d+", stem) is not None
+              # The name carries the step as well as its position. Positional names are not identities:
+              # ui-before-16.xml was the chat screen until the seed added eight taps at 16-23, and then
+              # the same name was the add-model sheet. Nineteen of the forty-two differences between the
+              # old baseline and the first seeded run came from the name moving, not from the app. The
+              # audit now writes ui-before-16-model-add.xml, so the rule that admits a tap's claim
+              # evidence admits the slug too - a rule that admits only the number refuses every claim
+              # the day the name gets better.
+              is_claim_evidence = re.fullmatch(r"ui-before-\d+(-[a-z0-9]+(?:-[a-z0-9]+)*)?", stem) is not None
               # A probe's own dump is the frame a verdict read its answer from: answer[reply-slow] reads
               # ui-probe-slow.xml. It is admitted by two conditions together, and both are needed - the
               # name is a probe dump, and the run itself cites it as the evidence behind a verdict. A
