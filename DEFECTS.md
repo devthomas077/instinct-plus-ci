@@ -297,6 +297,12 @@ Five instances in one day, none of which looks like the others:
    The picture is real; the state in it is not the state anyone meant.
 5. **A GitHub API that says `merged: false` after main already carries the merge commit.** The PR page
    and the API both said open while `branches/main` said `68b5d653 Merge pull request #24`.
+6. **A red run whose work was green.** Run 52938607530 reads `failure` at run level while `audit` and
+   `gate` are both `success`: the only red job was `audit-arm64`, which could never pass because Google
+   ships no Android emulator package for linux-arm64. The same fault with the sign flipped - a verdict
+   saying something other than what happened - and the reason a permanently red job is worse than no
+   job. Fixed by removing it, not by `continue-on-error`, which would have made a job that cannot pass
+   into a green run and told the same lie more quietly.
 
 **The rule:** before a measurement is allowed to say "absent", it has to be able to say how it looked. A
 zero that comes from a lost buffer, an unread table, a state that was never reached, a stale API, or a
