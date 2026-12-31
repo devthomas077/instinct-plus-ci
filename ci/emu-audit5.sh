@@ -638,6 +638,20 @@ if [ "$BOOT" != "1" ] || [ "$BOOTANIM" != "stopped" ]; then
   echo "::error::[boot] the device was not ready after ${BOOT_MS}ms: sys.boot_completed=${BOOT:-unset} init.svc.bootanim=${BOOTANIM:-unset} - adb devices says: $(adbq devices | tr '\n' ' ')"
   exit 1
 fi
+# The hour is fixed; the date is not. The chat screen greets the reader by the clock - "صباح الخير" in
+# the morning, "لقد تأخر الوقت، اعتنِ بنفسك" late at night - and that greeting is in the app's own
+# source, so it cannot go on the text allowlist: it is real app text and the app is right to change
+# it. A baseline recorded at 01:50 therefore regresses at 08:00 on a word nothing broke. Pinning the
+# hour makes the greeting deterministic. Keeping TODAY'S date is the other half: a device set into
+# the past fails TLS against the relay, which would turn a fixed greeting into a broken chat path.
+CLOCK_BEFORE=$(adbq shell date +%m%d%H%M 2>/dev/null | tr -d '\r')
+WANT_CLOCK="$(date -u +%m%d)0930$(date -u +%Y).00"
+adbq shell "su 0 date $WANT_CLOCK" >/dev/null 2>&1 || adbq shell "date $WANT_CLOCK" >/dev/null 2>&1 || true
+CLOCK_AFTER=$(adbq shell date +%m%d%H%M 2>/dev/null | tr -d '\r')
+case "$CLOCK_AFTER" in
+  ????0930) echo "clock: pinned to 09:30 today (was $CLOCK_BEFORE) - the greeting is time-of-day text, so this is what makes it deterministic without moving the date" | tee -a frames/summary.txt ;;
+  *) echo "clock: NOT pinned (wanted $(date -u +%m%d)0930, after=${CLOCK_AFTER:-none}) - the greeting still follows the device clock, so a text baseline can regress on it at the next greeting boundary, and that is this line and not a surprise later" | tee -a frames/summary.txt ;;
+esac
 echo "abi=$(adbq shell getprop ro.product.cpu.abi | tr -d '\r') sdk=$(adbq shell getprop ro.build.version.sdk | tr -d '\r') model=$(adbq shell getprop ro.product.model | tr -d '\r')" | tee frames/device.txt
 adbq install -r "$APK" 2>&1 | tee frames/install.txt
 
