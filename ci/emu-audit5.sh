@@ -3471,10 +3471,19 @@ hang_test() {                 # hang_test previous-state
   fi
   t0=$(adbq shell date +%s%3N | tr -d '\r')
   tap_at $(cat /tmp/xy) "${label:-tap}"
-  # The first-token limit is 12 seconds, so at this moment the first attempt has just been given
-  # up on and the second one is starting: this frame is what the screen says while that happens.
-  sleep 13
-  shot reply-retry
+  # The retry frame is not taken on a stopwatch any more. It used to be `sleep 13; shot reply-retry`,
+  # reasoning from the twelve-second first-token limit that the second attempt would be under way by
+  # then. Run #201 measured what that actually catches: `timing[hang]` in that run is 27297 ms, so at
+  # 13 s the screen still said «بيحاول يرد…» and the frame photographed the waiting line, while the
+  # baseline - cut from an earlier run - carried the failure line. A baseline cut on a stopwatch flaps
+  # by itself, and the flap reads like the app changed when nothing did.
+  # The failure itself is an input, not a hope. This build answers the chat from AuditRelay (p10 of
+  # ci/patches): the turn that ends in MODE4 is a socket that accepts the request and then says nothing
+  # for ninety seconds, so the app's own bound fires and the app's own error line reaches the screen in
+  # every run - the flapping was never in the provider. What was not deterministic was WHEN the frame
+  # was taken. So it is taken at the state: the moment the failure text is on the screen, from the same
+  # bounded wait that proves the text arrived. If the text never arrives, that wait fails the step and
+  # names the text it waited for - it does not pass quietly and it does not hang.
   # Any new text is not the answer: the waiting line is new at zero seconds. The measurement is the
   # moment the note itself appears, and the waiting line must be gone at that same moment.
   t1=""
@@ -3496,9 +3505,12 @@ hang_test() {                 # hang_test previous-state
     if [ "$now" -ge "$deadline" ]; then break; fi
   done
   if [ -z "$t1" ]; then
-    err "[$name] the note did not appear on the screen within 20 s"
+    err "[$name] the failure text «$NOTE» never reached the screen, so the reply-retry frame has no state to photograph - the provider on this build is a socket that says nothing by design, so a missing line here is the app's own error line, not the provider's"
     echo "timing[hang]: the note did not appear within 20 s" | tee -a frames/timing.txt frames/summary.txt
   else
+    # The failure text is on the screen. This is the state the reply-retry frame exists for, and the
+    # state the baseline holds: taken here, at the state, not at a fixed second.
+    shot reply-retry
     echo "timing[hang]: $((t1 - t0)) ms" | tee -a frames/timing.txt frames/summary.txt
   fi
   # A line that lives nineteen seconds is not a line that stays. Two minutes later it must still be
