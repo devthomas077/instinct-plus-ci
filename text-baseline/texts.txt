@@ -1,4 +1,4 @@
-# baseline: run 52933404608, folder call-52933404608, 103 files, 932 texts
+# baseline: run 52961154164, folder call-52961154164, 103 files, 931 texts
 # written by the step that judges the run, and only when the diff was clean
 # the finish note (الرد اتقطع) is not in this file on purpose - note_after, note_order and note_value_scan judge it
 ui-advanced-tab.xml	OpenAI
@@ -567,7 +567,6 @@ ui-models-bottom.xml	Moonshot
 ui-models-bottom.xml	OpenRouter
 ui-models-bottom.xml	SiliconFlow
 ui-models-bottom.xml	Vercel AI Gateway
-ui-models-bottom.xml	Volcano Engine
 ui-models-bottom.xml	البحث عن المزوّدين
 ui-models-bottom.xml	المزوّدون
 ui-models-bottom.xml	مفعّل
