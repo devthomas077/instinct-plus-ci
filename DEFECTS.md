@@ -227,3 +227,21 @@ instrumentation - a stale reference, not a regression in the app.
 **The rule this leaves:** instrumentation that a person would never see still lands in the text
 baseline, and a baseline written before it will report it as new. Before calling a bracketed value a
 leak, find the step that writes it and read its guard.
+
+## D105. A check built on line order, in a file that is one line (found 31 Dec, from the #205 dumps)
+
+Writing the finish-note attribution, the first version asked `grep -n 'text="MODE3"'` where in the dump
+the turn was, and counted the notes after that line. Run against the real dumps from 52911976519 it
+answered backwards: "no note after MODE3" failed and "one note after MODE3" passed, on a file where the
+note sits before MODE3 and MODE3 has no note under it at all.
+
+The reason is the file: a `uiautomator` dump is one long line. Every `grep -n` in it answers `1`, so
+`tail -n +1` is the whole file and the count is the count of the entire dump. The check compared
+nothing and passed or failed on the total.
+
+Fixed by reading **byte offsets** (`grep -bo`, `tail -c +N`), and proved on the real dumps: the correct
+expectations pass, the inverted ones fail, and a turn that is not in the dump fails instead of passing.
+
+**The rule:** a check whose answer depends on the structure of its input has to be proved on that input,
+not on a fixture that has the structure you assumed. The same fault as the substring gate one level
+down: both compared something that was not the thing named in the sentence.
