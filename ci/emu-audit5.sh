@@ -19,6 +19,10 @@ colour_line() {               # colour_line <app_errors> <app_defects> <audit_er
   # by counting one slow reply twice and calling it the app's.
   echo "colour: app_errors=$ae app_defects=$ad audit_errors=$ve audit_defects=$vd unattributed=$un blocked_external=$bx total=$((ae + ad + ve + vd + un))"
 }
+# Whether the one thing that failed in this run is the relay's own 503. The merge criterion for this
+# lane allows a red run only when nothing else failed, so the run has to be able to say that in one
+# line instead of leaving a reader to subtract counters. Set where the 503 is seen, read at the end.
+RELAY_503=0
 point_holds() {               # point_holds <rule from tap.py>
   case "${1:-}" in *holds_point*) return 0 ;; esac
   return 1
@@ -837,7 +841,11 @@ for i in $(seq 1 30); do
   DPID=$(adbq shell pidof "$PKG" 2>/dev/null | tr -d '\r')
   DBYTES=$(wc -c < frames/ui-startup.xml 2>/dev/null || echo 0)
   case "$DBYTES" in ''|*[!0-9]*) DBYTES=0 ;; esac
-  FOCUSNOW=$(adbq shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus)
+  # grep is the last command here, so a dumpsys output with no mCurrentFocus line made this
+  # assignment exit 1 and the ERR trap print "unguarded command failed" once per loop turn. #198
+  # paid for the same shape on FATAL_WHO; this is the only other site in the file where grep holds
+  # the pipeline's status in a substitution.
+  FOCUSNOW=$(adbq shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
   case "$FOCUSNOW" in
     *"$PKG"*) if [ -n "$DPID" ]; then APP_UP=1; break; fi ;;
   esac
@@ -3327,6 +3335,9 @@ slow_test() {                 # slow_test previous-state
         # path answers" were true in the same hour. Excusing the app on that would hide a real defect
         # behind a number that was never about this request - so the probe's answer is printed and the
         # failure stays the app's.
+        # The one case the merge criterion excuses, named where it happens rather than inferred at the
+        # end from a string. Anything else that fails keeps this line from being the whole story.
+        case "$ext" in failing\(5*) RELAY_503=1 ;; esac
         err "[$name] the slow provider never answered (the provider endpoint was $ext - printed as context, not as an excuse)"
         return 1 ;;
     esac
@@ -3834,6 +3845,14 @@ textoverflow_report end-of-run
 echo "claims: proved=$CLAIMS_PROVED withdrawn=$CLAIMS_WITHDRAWN evidence_dumps=${CLAIM_EVIDENCE# }" | tee -a frames/summary.txt
 echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING point_reuse=$POINT_REUSE not_attempted=$NOT_ATTEMPTED approx=$APPROX_TAPS no_point=$NO_POINT_TAPS" | tee -a frames/summary.txt
 colour_line "$ERRORS" "$APP_DEFECTS" "$AUDIT_ERRORS" "$AUDIT_DEFECTS" "$UNATTR_ERRORS" "$BLOCKED_EXTERNAL" | tee -a frames/summary.txt
+# One line a reader can act on. `only_failure=relay_503` means the run is red for the relay's own
+# 503 and for nothing else - the state the merge criterion allows until 2027-01-07, recorded in
+# STATE.md with that date. Any second failure makes it `none`: an exception that covers an unnamed
+# second thing is not an exception, it is a place to hide.
+_only_total=$((ERRORS + APP_DEFECTS + AUDIT_ERRORS + AUDIT_DEFECTS + UNATTR_ERRORS))
+_only="none"
+if [ "$RELAY_503" -eq 1 ] && [ "$_only_total" -eq 1 ] && [ "$ERRORS" -eq 1 ]; then _only="relay_503"; fi
+echo "only_failure=$_only total=$_only_total relay_503=$RELAY_503 probe=/v1/models - relay_503 means the only failure this run names is the slow reply and the relay's models endpoint answered 503 at that moment; the probe is /v1/models and this file's own rule says a 5xx there is not proof about the chat path, so this line says what was seen, not what caused it, and any second failure makes it none" | tee -a frames/summary.txt
 # Named, one per line, in the file a reader already opens. A count of the app's errors is a number to
 # argue with; the four lines under it are the argument.
 if [ -s frames/app-errors.txt ]; then
