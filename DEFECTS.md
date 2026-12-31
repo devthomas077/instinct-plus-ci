@@ -141,3 +141,28 @@ for both sends the reader to the wrong place.
 **Why the third one was fixed with the logic that broke the first:** in all three the fix was a bigger
 number. A bigger number is not a fix unless the sentence beside it says which of the two things
 happened. That is what D3's message does now.
+
+## D103. An output from a failed attempt is read as a successful one (family, recorded 31 Dec)
+
+Third instance of one shape in a night. Each time a thing that *failed* left something behind that
+looked like the thing that *succeeded*, and the next step read it without asking which it was:
+
+1. **A 539-byte artifact from a failed build.** Run 52901275586 (#203) re-ran its failed jobs. Attempt 1
+   failed and still uploaded `apk-uiaudit` — 539 bytes — because the upload step ran on `always()`.
+   Attempt 2 built a real 235,741,604-byte artifact with the same name. The audit downloads by name, so
+   it read the 539-byte leftover and failed with "no x86_64 release apk in this artifact". The guard was
+   right; the sentence named the wrong cause. **The audit never reached the emulator, so attempt 2
+   tested nothing.**
+2. **`patch-probe` said published while the file was 404.** The summary line was written from the
+   generation result rather than the publication result, so a file that never went out was reported as
+   out.
+3. **`libraryFetch` turned a 401 into a shape error.** A refused request was reported as a malformed
+   answer, so the reader went looking for a parsing fault in a place that had never been reached.
+
+**The rule:** an output carries the state of the attempt that produced it, or it is read as a success.
+A failure that leaves something behind under the same name as a success is worse than a failure that
+leaves nothing, because the next reader cannot tell.
+
+**Where this one is fixed:** the upload step now runs only on `success()`, so a failed build leaves no
+artifact; and the step that picks the APK has a 1 MB floor that says **"this artifact came from a failed
+attempt"** rather than "no apk", because those are two different repairs.
