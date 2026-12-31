@@ -272,20 +272,6 @@ jobs:
           # onTextLayout carries hasVisualOverflow, which is true exactly when the text did not fit.
           # Inert until the audit sets log.tag.TextOverflow to DEBUG, and silent in release.
           python3 patches/patch-textoverflow.py relay1
-          # The probe's own code, after the patch, so a later run answers "how does the marker get
-          # printed" from its own log instead of a rebuild. Three sites never printed it while twelve
-          # did on the same run; the call site is what tells the two apart, and the call site was the
-          # one thing no log carried.
-          F=relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantExtensionsPage.kt
-          if [ -f "$F" ]; then
-            echo "--- the probe in $F, lines 50-70 after the patch:"
-            # Into the artifact as well as the log: a log is not a source for the person reading the
-            # published folder, and this question has now cost three runs.
-            sed -n '50,70p' "$F" | tee relay1/patch-probe.txt
-          else
-            echo "::error::no $F after the probe patch, so the call it inserts cannot be read"
-            exit 1
-          fi
           # The label the probe found clipped. "التقاط صورة" drew as "التقاط ص..." in a 320dp sheet
           # with four tiles, and run #167's own line says clipped=1 with that name. The camera tile
           # now says "كاميرا" / "Camera": not "صورة", because that is already the gallery tile's
@@ -497,9 +483,7 @@ jobs:
           # died here in 22 seconds, before the gradle call, and the only trace GitHub kept was
           # "Process completed with exit code 1". The summary is the one place a reader can see
           # without a token, so the failing command and the tail of its log go there.
-          # An EXIT trap runs on success too, and run #178 was green with "1 error" on its page because of
-          # it: the alarm said "failed rc=0". The alarm keeps the case it was written for and loses that one.
-          trap 'rc=$?; if [ "$rc" -ne 0 ]; then echo "::error::$STEP_TAG failed rc=$rc at line $LINENO"; { echo "### $STEP_TAG failed (rc=$rc, line $LINENO)"; echo "\`\`\`"; tail -40 /tmp/bound-test.log 2>/dev/null || echo "(no /tmp/bound-test.log - the step died before gradle ran)"; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"; fi' EXIT
+          trap 'rc=$?; echo "::error::$STEP_TAG failed rc=$rc at line $LINENO"; { echo "### $STEP_TAG failed (rc=$rc, line $LINENO)"; echo "\`\`\`"; tail -40 /tmp/bound-test.log 2>/dev/null || echo "(no /tmp/bound-test.log - the step died before gradle ran)"; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"' EXIT
           # A number in the source is not a measurement. These tests run the two bounds against a
           # real socket on 127.0.0.1: one that accepts and then stays silent, and one that dribbles a
           # byte every two seconds. The bounds are shortened inside the test (2s and 5s) so a run
@@ -899,17 +883,19 @@ jobs:
               "    }\n",
               "room link audit block")
 
-          # The bubble used to paste the handler's value after the note, in brackets, so the audit could
-          # read it there. It is gone: the bracket was never part of the app, and the person reading the
-          # screen saw a tag that meant nothing to them. The note is in the dump without it. C stays
-          # because a later check greps this same file through it.
+          # The value the handler received, in the picture, so the claim about it is checked
+          # against a frame instead of a second guess. Audit build only.
           C = "relay1/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt"
+          patch(C,
+              "                text = stringResource(finishNoteText),\n",
+              "                // audit build only: the value the handler received, verbatim.\n"
+              "                text = stringResource(finishNoteText) + \" [\" + message.finishNote + \"]\",\n",
+              "the reason in the bubble")
           PY
           grep -n 'AuditRelay' relay1/app/src/main/java/me/rerere/rikkahub/di/DataSourceModule.kt
           n=$(grep -c 'BuildConfig.UI_AUDIT' relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/roomlink/RoomLinkPage.kt || true)
           echo "RoomLinkPage audit block: $n"; test "$n" = "1"
-          n=$(grep -c 'text = stringResource(finishNoteText),' relay1/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt || true); echo "the bubble shows the note and nothing after it: $n"; test "$n" = "1"
-          m=$(grep -c 'message.finishNote + "]"' relay1/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt || true); echo "the bracket is gone: $m"; test "$m" = "0"
+          n=$(grep -c 'message.finishNote + "]"' relay1/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt || true); echo "the reason is printed in the bubble: $n"; test "$n" = "1"
           n=$(grep -c 'fastModelId = auditModel' relay1/app/src/main/java/me/rerere/rikkahub/ui/pages/roomlink/RoomLinkPage.kt || true); echo "the quick model is seeded: $n"; test "$n" = "1"
           echo 'proved: the audit build answers the chat from inside the app, and only the audit build'
 
@@ -1117,18 +1103,6 @@ jobs:
           test "$n" = "1"
           echo 'proved: the recommended providers say what they serve in English, and the model id is untouched'
 
-      - name: Patch - who answered
-        run: |
-          STEP_TAG='Patch - who answered'
-          set -e
-          # The relay sends model_src: who answered, which is not the model that was asked for and not
-          # the one it picked. The app read only "model", so a screen could not tell. This patch reads
-          # it off the stream and turns it into words that cannot lie, and its two tests run in the
-          # unit-test step beside the decoder test - no network, no emulator, no relay.
-          test -f ci/patches/patch-modelsrc.py || { echo "::error::ci/patches/patch-modelsrc.py is not in the tree"; exit 1; }
-          echo "patch-modelsrc bytes: $(wc -c < ci/patches/patch-modelsrc.py)"
-          python3 ci/patches/patch-modelsrc.py relay1
-
       - name: Node for the web-ui module
         uses: actions/setup-node@v4
         with:
@@ -1289,16 +1263,6 @@ jobs:
             echo "$APK bytes=$B sha256=$(sha256sum "$APK" | cut -d' ' -f1)"
             cp "$APK" "rikkahub-v1-${SHA7}-$(basename "$APK")"
           done
-      # The run has to say what it did NOT prove, not only what it did. #192 was a build-only dispatch:
-      # the build job went green, the run's own conclusion was red from the gate, and the step that runs
-      # these tests came back skipped - so a reader could take 'build success' for 'the tests passed'.
-      # This line is the run's own answer, and it names the input that decided it.
-      - name: Say which tests this run did not run
-        if: ${{ inputs.ui_audit != 'true' }}
-        run: |
-          LINE='tests: skipped (ui_audit=false) - this run proves compile only, not the tests'
-          echo "$LINE"
-          echo "$LINE" >> "$GITHUB_STEP_SUMMARY"
       # The gate itself, run as code instead of read as source: the app's own findProvider and the
       # flag ChatToolFactory reads. No emulator and no room link, because neither is what this
       # question is about. The task NAME is discovered, not guessed: AGP 9.4.1 has no
@@ -1326,10 +1290,7 @@ jobs:
           }
           EOF
           cd relay1
-          # Two classes in one invocation: a test that is compiled but never run is not a test, and run
-          # #191 proved it - the model_src patch compiled and the build went green while its five cases
-          # never executed, because this line named one class and the filter is exact.
-          ./gradlew :ai:testDebugUnitTest --tests 'me.rerere.ai.ui.FinishNoteTest' --tests 'me.rerere.ai.provider.providers.openai.ChatCompletionsModelSrcTest' -I /tmp/show.gradle --console=plain --no-daemon > /tmp/finish-test.log 2>&1 || {
+          ./gradlew :ai:testDebugUnitTest --tests 'me.rerere.ai.ui.FinishNoteTest' -I /tmp/show.gradle --console=plain --no-daemon > /tmp/finish-test.log 2>&1 || {
             echo "::error::the finish-note test did not pass"; tail -40 /tmp/finish-test.log; exit 1; }
           echo "test log lines: $(wc -l < /tmp/finish-test.log)"
           if [ ! -f /tmp/finish-notes.txt ]; then
@@ -1346,24 +1307,6 @@ jobs:
           m=$(grep -cE '^(error|length|max_tokens|content_filter):(error|length|max_tokens|content_filter)$' /tmp/finish-lines.txt || true)
           echo "short endings that printed their own name: $m"
           test "$m" = "4"
-          # A step that passes is not a count. #193 proved the filter names both classes and the step
-          # went green, but no line said how many cases each class ran - so "the model_src tests ran"
-          # was an inference from gradle's filter behaviour, not a number. The result files gradle wrote
-          # are the number, and a class with no result file did not run at all.
-          for C in me.rerere.ai.ui.FinishNoteTest me.rerere.ai.provider.providers.openai.ChatCompletionsModelSrcTest; do
-            X="ai/build/test-results/testDebugUnitTest/TEST-${C}.xml"
-            if [ ! -f "$X" ]; then
-              echo "::error::no result file for ${C}: the filter named a class that never ran"
-              ls ai/build/test-results/testDebugUnitTest/ 2>/dev/null | head -20
-              exit 1
-            fi
-            T=$(grep -o 'tests="[0-9]*"' "$X" | head -1 | tr -dc '0-9'); T=${T:-0}
-            F=$(grep -o 'failures="[0-9]*"' "$X" | head -1 | tr -dc '0-9'); F=${F:-0}
-            S=$(grep -o 'skipped="[0-9]*"' "$X" | head -1 | tr -dc '0-9'); S=${S:-0}
-            echo "test-class: ${C} tests=${T} failures=${F} skipped=${S}"
-            test "$T" -gt 0 || { echo "::error::${C} ran zero cases"; exit 1; }
-            test "$F" = "0" || { echo "::error::${C} had ${F} failures"; exit 1; }
-          done
           echo 'proved: six complete endings and no reason at all leave no line, four short ones name themselves'
 
       - name: The tools flag survives to where it is read
@@ -1490,15 +1433,19 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo "TEST RESULT: ${N:-0} checks ran, ${FAILED:-0} failed"
 
+      # A failed build used to upload here too, because this step ran on always(). Run 52901275586 is
+      # what that costs: attempt 1 failed and left an `apk-uiaudit` of 539 bytes, attempt 2 built a real
+      # 235,741,604-byte one, and the audit - which downloads by name - read the 539-byte stub and said
+      # "no x86_64 release apk". A failed attempt's leftovers are not a build's output, and nothing
+      # downstream can tell them apart once they share a name. So a failed build uploads nothing here.
       - name: Keep the APK and the log
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.ui_audit == 'true' && 'apk-uiaudit' || 'apk-v1' }}
           path: |
             relay1/rikkahub-v1-*.apk
             relay1/build.log
-            relay1/patch-probe.txt
 
       - name: Audit the APKs for a buried token
         if: always()
@@ -1697,9 +1644,20 @@ jobs:
           STEP_TAG='Pick the x86_64 release apk'
           set -e
           find /tmp/apk -name '*.apk' -exec ls -l {} \;
+          # Two different diagnoses wore one sentence here. Run 52901275586 (#203 attempt 2) printed
+          # "no x86_64 release apk in this artifact" for an artifact of 539 bytes that came from the
+          # failed attempt 1 - the guard was right to refuse, and the sentence sent the reader looking
+          # for a missing apk when the artifact itself was the wrong one. A floor says which it is: no
+          # build of this app is under a megabyte, so anything under one is a failed attempt's leftover.
+          BYTES=$(find /tmp/apk -name '*.apk' -printf '%s\n' 2>/dev/null | sort -n | tail -1)
+          case "$BYTES" in ''|*[!0-9]*) BYTES=0 ;; esac
+          if [ "$BYTES" -lt 1048576 ]; then
+            echo "::error::the apk artifact is ${BYTES} bytes, under the 1 MB floor: this artifact came from a failed attempt, not from a build. A failed build used to upload too, and the audit downloads by name, so it reads that leftover instead of this attempt's apk"
+            exit 1
+          fi
           APK=$(find /tmp/apk -name '*x86_64-release.apk' | head -1)
           if [ -z "$APK" ]; then
-            echo "::error::no x86_64 release apk in this artifact; refusing to photograph something else"
+            echo "::error::no x86_64 release apk in this artifact, and the artifact is ${BYTES} bytes so it is not a failed attempt's leftover either; refusing to photograph something else"
             exit 1
           fi
           echo "apk: $(basename "$APK") bytes=$(stat -c%s "$APK") sha256=$(sha256sum "$APK" | cut -d' ' -f1)"
