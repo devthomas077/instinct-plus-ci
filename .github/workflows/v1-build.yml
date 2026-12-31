@@ -1142,6 +1142,16 @@ jobs:
           "$SDKMANAGER" "platforms;android-37.2" "build-tools;37.0.0"
           "$SDKMANAGER" --list_installed | grep -E "platforms;android-37" || true
 
+      # Every run so far fetched its dependencies from the network from scratch: there is no cache step
+      # in this workflow at all. Run 52901275586's attempt 1 died because the Gradle plugin portal did
+      # not answer for org.gradle.kotlin.kotlin-dsl 6.6.4 - a version that is published and answered 200
+      # when asked directly - so the network stopped the build, not the code. The durations of the runs
+      # that did pass say the same thing: 16m12s (#199), 16m32s (#200), 18m41s (#202), 24m00s (#203
+      # attempt 2) for the same work. A build that reaches the network every time goes red for reasons
+      # that have nothing to do with this repository, and its duration measures the network.
+      - name: Cache the Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Build (debug for the emulator, release for delivery)
         env:
           APP_ID: ${{ inputs.application_id }}
