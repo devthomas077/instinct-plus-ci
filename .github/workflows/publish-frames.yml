@@ -25,6 +25,15 @@ on:
         description: 'publish a run that did not pass, into a red-<run_id> folder only (true/false)'
         required: false
         default: 'false'
+      cut_baseline:
+        # The reference used to be written whenever the file was absent, so a run whose reference
+        # had gone missing could never fail - and the header it left behind said it was written
+        # "only when the diff was clean", a sentence about a comparison that had not happened.
+        # Cutting is an explicit act now: without this input a missing reference is an error, and
+        # with it the file says it was cut on order rather than that nothing changed.
+        description: 'cut a new text baseline from this run, with nothing to compare against (true/false)'
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
@@ -598,7 +607,9 @@ jobs:
             cp ../gate-src/ci/text-allowlist.txt text-baseline/allowlist.txt
           fi
           set +e
-          python3 ../gate-src/ci/text-gate.py "${{ inputs.folder }}" . "${{ inputs.run_id }}" > /tmp/text-gate.txt 2>&1
+          GATE_ARGS=("${{ inputs.folder }}" . "${{ inputs.run_id }}")
+          if [ "${{ inputs.cut_baseline }}" = "true" ]; then GATE_ARGS+=(cut); fi
+          python3 ../gate-src/ci/text-gate.py "${GATE_ARGS[@]}" > /tmp/text-gate.txt 2>&1
           TEXT_RC=$?
           set -e
           cat /tmp/text-gate.txt
