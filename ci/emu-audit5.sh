@@ -3416,10 +3416,12 @@ if [ -n "$TOOL_NOTE_AT" ] && [ -n "$TOOL_TURN_AT" ] && [ "$TOOL_NOTE_AT" -lt "$T
 elif [ -n "$TOOL_NOTE_AT" ]; then
   err "[reply-tool] a finish note at line $TOOL_NOTE_AT does not come before MODE3 at line ${TOOL_TURN_AT:-none}, so it cannot be attributed to the earlier turn"
 fi
-if grep -q "$NOTE_LINE" frames/ui-reply-tool.xml; then
-  TN=$(grep -o 'finish_note\[reply-tool\]:.*' frames/summary.txt 2>/dev/null | tail -1)
-  echo "::warning::[reply-tool] the cut-off line shows on a tool call: ${TN:-finish_note[reply-tool] was not printed} - last=tool_calls means the app contradicts its own rule, last=stop means the relay did not send tool_calls"
-fi
+# Retired, not softened: this warning said "the cut-off line shows on a tool call" and answered from
+# the dump-wide count above, which cannot tell this turn's note from the previous turn's - #207 printed
+# it on a tool reply that added no line of its own, next to note_after saying 0. Two statements asking
+# one question and answering differently is worse than one. The rule is decided by note_after (lines
+# after MODE3 only) and note_order (the line on screen belongs to the earlier bubble), and
+# reply-notes-check.py decides it again from document order.
 expect frames/ui-reply-tool.xml "أهلًا" "reply-tool bubble is on the screen"
 
 # 10) the case Thomas actually hit: a provider that accepts the request and then sends no byte.
