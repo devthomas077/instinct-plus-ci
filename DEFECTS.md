@@ -187,3 +187,18 @@ and there is no second place for the two to disagree.
 
 **What this cost:** one run. What it would have cost unwritten: the same failure again on the next run,
 with the frame looking correct in the picture and the check looking wrong in the log.
+
+### The same shape, one level up: an apk named after the wrong commit (31 Dec, not fixed)
+
+Run 52911976519 (#205) was dispatched to measure the audit at `c9d2cc0b`, and the branch head at that
+moment was `088abc5c` - the same code plus one commit that only adds text to this file. The apk is named
+after the head, so the file a person installs says `088abc5c` while everything measured inside it is
+`c9d2cc0b`. Nothing was wrong with that run; the name is what is wrong.
+
+That is the fault this section already describes, one level up: **the name has to identify the code
+inside it, not the last commit that touched the branch.** A documentation commit and a Kotlin change
+both move the head, and only one of them can change what the apk does.
+
+**Not fixed on 31 Dec, on purpose.** The fix is a decision about how a build is dispatched (a pinned
+sha rather than a branch), and it belongs in a change of its own rather than at the end of a night of
+audit repairs. Written here so the next person does not have to rediscover it from an apk name.
