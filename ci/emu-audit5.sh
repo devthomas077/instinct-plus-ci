@@ -3272,11 +3272,51 @@ PYIN
   shot "$name"
 }
 
+# The finish note has two parts and a substring check answers neither. Run 52911976519 published
+# «الرد اتقطع [error]» and the check `shows 'الرد اتقطع'` passed it green: the value in the bracket is
+# the finish reason the app received, it is drawn by the audit build on purpose (see the step "A reply
+# with no network, for the audit build only"), and a check that matches the sentence without the
+# bracket cannot tell a note that changed value from one that is right, or a screen that lost its note
+# from one that never had it. So the note is checked twice: every occurrence must equal the expected
+# string EXACTLY, and whether it is there at all is a per-screen fact, not a global one - in
+# 52911976519 it is present on reply-error, reply-tool, reply-wait and reply-slow and absent on reply,
+# reply-hang, reply-retry and reply-hang-late, in the same run.
+NOTE_LINE="الرد اتقطع"
+NOTE_WITH="الرد اتقطع [error]"
+note_present() {              # note_present dump none|<exact string> label
+  local dump="$1" want="$2" label="$3" n bad i v
+  if [ ! -f "$dump" ]; then err "[$label] no dump to check the finish note in"; return 1; fi
+  n=$(grep -o "text=\"$NOTE_LINE[^\"]*\"" "$dump" 2>/dev/null | wc -l || true)
+  case "$n" in ''|*[!0-9]*) n=0 ;; esac
+  if [ "$want" = "none" ]; then
+    if [ "$n" -ne 0 ]; then
+      err "[$label] the finish note must not be on this screen and it is, $n time(s): $(grep -o "text=\"$NOTE_LINE[^\"]*\"" "$dump" 2>/dev/null | tr '\n' ' ')"
+      return 1
+    fi
+    echo "note_present[$label]: count=0 expected=none - the screen carries no finish note" | tee -a frames/summary.txt
+    return 0
+  fi
+  if [ "$n" -eq 0 ]; then
+    err "[$label] the finish note is missing: expected exactly «$want» and the screen carries none"
+    return 1
+  fi
+  bad=0
+  for v in $(grep -o "text=\"$NOTE_LINE[^\"]*\"" "$dump" 2>/dev/null | sed 's/^text="//; s/"$//' | tr ' ' '\001'); do
+    v=$(printf '%s' "$v" | tr '\001' ' ')
+    [ "$v" = "$want" ] || { bad=$((bad + 1)); echo "note_value[$label]: found «$v» where «$want» was expected" | tee -a frames/summary.txt; }
+  done
+  if [ "$bad" -ne 0 ]; then
+    err "[$label] $bad of $n finish note(s) on this screen are not the expected value «$want» - a substring check would have passed every one of them"
+    return 1
+  fi
+  echo "note_present[$label]: count=$n expected=«$want» every one exact - the sentence and the value in it are both checked" | tee -a frames/summary.txt
+}
+
 say MODE1 reply dark || err "[reply] the first message was not sent"
-if grep -q 'الرد اتقطع' frames/ui-reply.xml; then err "[reply] a complete ending showed the cut-off line"; fi
+note_present frames/ui-reply.xml none "reply (a complete ending)"
 expect frames/ui-reply.xml "أهلًا" "reply bubble is on the screen"
 say MODE2 reply-error reply || err "[reply-error] the second message was not sent"
-expect frames/ui-reply-error.xml "الرد اتقطع" "reply-error shows the cut-off line"
+note_present frames/ui-reply-error.xml "$NOTE_WITH" "reply-error shows the cut-off line and its value"
 say MODE3 reply-tool reply-error || err "[reply-tool] the third message was not sent"
 # A tool call is a complete ending, so no line may appear under it. That is the claim; what this
 # run reports is the value itself, printed inside the line by the audit build, because a claim
@@ -3341,7 +3381,8 @@ note_line() {                 # note_line dump label
 note_line frames/ui-reply.xml reply
 note_line frames/ui-reply-error.xml reply-error
 note_line frames/ui-reply-tool.xml reply-tool
-if grep -q 'الرد اتقطع' frames/ui-reply-tool.xml; then
+note_present frames/ui-reply-tool.xml "$NOTE_WITH" "reply-tool"
+if grep -q "$NOTE_LINE" frames/ui-reply-tool.xml; then
   TN=$(grep -o 'finish_note\[reply-tool\]:.*' frames/summary.txt 2>/dev/null | tail -1)
   echo "::warning::[reply-tool] the cut-off line shows on a tool call: ${TN:-finish_note[reply-tool] was not printed} - last=tool_calls means the app contradicts its own rule, last=stop means the relay did not send tool_calls"
 fi
@@ -3523,6 +3564,26 @@ hang_test() {                 # hang_test previous-state
   else
     # The failure text is on the screen. This is the state the reply-retry frame exists for, and the
     # state the baseline holds: taken here, at the state, not at a fixed second.
+    # The screen is still settling at that instant - the waiting line clears and the note lands in the
+    # same breath - so the picture and the dump that follows it described two moments and run
+    # 52911976519 counted it as `frame_dump_mismatch` (a 42,539-byte screen against a 45,491-byte
+    # dump). Waiting for two identical dumps in a row makes the frame and its dump the same moment,
+    # which is what the frame is for; a label that says "not a fault" would have left the two moments
+    # in place and taught the reader to skip the line.
+    settle_t0=$(adbq shell date +%s%3N | tr -d '\r')
+    settle_prev=""
+    while :; do
+      fresh_dump probe-settle >/dev/null 2>&1 || true
+      settle_now=$(md5sum frames/ui-probe-settle.xml 2>/dev/null | cut -d' ' -f1)
+      if [ -n "$settle_prev" ] && [ "$settle_now" = "$settle_prev" ]; then break; fi
+      settle_prev="$settle_now"
+      settle_at=$(adbq shell date +%s%3N | tr -d '\r')
+      if [ $((settle_at - settle_t0)) -ge 8000 ]; then
+        echo "settle[reply-retry]: the screen was still changing after 8000 ms, so the frame below may be one moment and its dump another" | tee -a frames/summary.txt
+        break
+      fi
+      sleep 1
+    done
     shot reply-retry
     echo "timing[hang]: $((t1 - t0)) ms" | tee -a frames/timing.txt frames/summary.txt
   fi
@@ -3541,6 +3602,65 @@ hang_test() {                 # hang_test previous-state
   note_line "frames/ui-$name.xml" "$name"
 }
 hang_test reply-tool || true
+# The screens that must carry no finish note, named rather than left to a global rule: the socket that
+# says nothing never finished a turn, so there is no reason to print one, and a note that appeared
+# there would be the app inventing an ending.
+note_present frames/ui-reply-hang.xml none "reply-hang (a socket that said nothing)"
+note_present frames/ui-reply-hang-late.xml none "reply-hang-late"
+note_present frames/ui-reply-retry.xml none "reply-retry (its own failure line, not this one)"
+# Every occurrence in every dump, whatever the screen: the value in the bracket is the finish reason
+# and it is the one thing a substring check cannot see. This is the scan that would have caught the
+# change in 52911976519 without knowing which screen it happened on.
+note_value_scan() {
+  local f n bad files
+  files=0; n=0; bad=0
+  for f in frames/ui-*.xml; do
+    [ -f "$f" ] || continue
+    files=$((files + 1))
+    while IFS= read -r v; do
+      [ -n "$v" ] || continue
+      n=$((n + 1))
+      if [ "$v" != "$NOTE_WITH" ]; then
+        bad=$((bad + 1))
+        echo "note_value_scan: ${f##*/} carries «$v», which is not «$NOTE_WITH»" | tee -a frames/summary.txt
+      fi
+    done < <(grep -o "text=\"$NOTE_LINE[^\"]*\"" "$f" 2>/dev/null | sed 's/^text="//; s/"$//')
+  done
+  echo "note_value_scan: files=$files occurrences=$n bad=$bad expected=«$NOTE_WITH» - every finish note in every dump, whatever screen it is on" | tee -a frames/summary.txt
+  if [ "$files" -eq 0 ]; then err "[note_value_scan] no dump was scanned, so this check proved nothing"; return 1; fi
+  if [ "$bad" -ne 0 ]; then err "[note_value_scan] $bad of $n finish note(s) do not carry the expected value - the sentence was right and the reason in it was not"; return 1; fi
+}
+note_value_scan || true
+# The check above is only worth what it does on a wrong answer, so it is run on answers that are wrong
+# on purpose - the same rule the publish guard's own fixtures follow. Two of these must pass and three
+# must fail; a check that fails on nothing is a check that passes on everything, and that is the exact
+# shape of the fault this replaced.
+note_check_self_test() {
+  local d cases=0 wrong=0 rc
+  d=$(mktemp -d 2>/dev/null || echo /tmp/note-selftest)
+  mkdir -p "$d/frames"
+  printf '<hierarchy><node text="%s"/></hierarchy>\n' "$NOTE_WITH" > "$d/right.xml"
+  printf '<hierarchy><node text="%s"/></hierarchy>\n' "$NOTE_LINE" > "$d/bare.xml"
+  printf '<hierarchy><node text="اهلًا"/></hierarchy>\n' > "$d/none.xml"
+  _note_case() {              # _note_case dump expected want_errors name
+    ( cd "$d" && ERRORS=0 && note_present "$1" "$2" "self-test" >/dev/null 2>&1; [ "$ERRORS" -eq "$3" ] && exit 0 || exit 1 )
+  }
+  _note_case "$d/right.xml" "$NOTE_WITH" 0 && rc=ok || { rc=wrong; wrong=$((wrong + 1)); }
+  cases=$((cases + 1)); echo "note_self_test: the right value passes -> $rc"
+  _note_case "$d/right.xml" "الرد اتقطع [no network]" 1 && rc=ok || { rc=wrong; wrong=$((wrong + 1)); }
+  cases=$((cases + 1)); echo "note_self_test: a changed value fails -> $rc"
+  _note_case "$d/bare.xml" "$NOTE_WITH" 1 && rc=ok || { rc=wrong; wrong=$((wrong + 1)); }
+  cases=$((cases + 1)); echo "note_self_test: a note with no value fails -> $rc"
+  _note_case "$d/none.xml" none 0 && rc=ok || { rc=wrong; wrong=$((wrong + 1)); }
+  cases=$((cases + 1)); echo "note_self_test: no note where none is expected passes -> $rc"
+  _note_case "$d/none.xml" "$NOTE_WITH" 1 && rc=ok || { rc=wrong; wrong=$((wrong + 1)); }
+  cases=$((cases + 1)); echo "note_self_test: a missing note where one is expected fails -> $rc"
+  rm -rf "$d"
+  echo "note_self_test: cases=$cases wrong=$wrong (two must pass, three must fail)" | tee -a frames/summary.txt
+  if [ "$cases" -ne 5 ]; then err "[note_self_test] $cases cases ran, not 5 - a case that did not run is not a pass"; return 1; fi
+  if [ "$wrong" -ne 0 ]; then err "[note_self_test] $wrong of $cases cases did not answer as they must - the finish-note check is not doing what its sentence says"; return 1; fi
+}
+note_check_self_test || true
 
 # The drawer and the statistics screen were both read before the first reply, so neither can say
 # whether the app saved what it answered: run #194's drawer dump is 9m43s older than its first reply
