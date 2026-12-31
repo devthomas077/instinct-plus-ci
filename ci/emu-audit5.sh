@@ -1544,7 +1544,17 @@ need_xy() {                   # need_xy <what> <x> <y>
 
 tap_at() {                    # tap_at X Y label
   local x="$1" y="$2" label="${3:-tap}" d info
+  # The dump taken before this tap carries the step as well as its position. A positional name is not
+  # an identity: ui-before-16.xml was the chat screen until the seed added eight taps at 16-23, and
+  # then the same name was the add-model sheet - nineteen of the forty-two differences between the old
+  # baseline and the first seeded run came from the name moving, not from the app. The slug is the
+  # tap's own label, reduced to the characters a file name and the publish guard both accept, and
+  # "tap" when the label has none (an Arabic label becomes empty after the reduction).
   STEP_N=$((STEP_N + 1))
+  local slug
+  slug=$(printf '%s' "$label" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' | sed -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' | cut -c1-24)
+  case "$slug" in ''|-) slug=tap ;; esac
+  BEFORE="before-$STEP_N-$slug"
   # The claim belongs to THIS tap: taken here and cleared here, so a tap that makes none cannot be
   # proved by the step before it. RULE_NOW is cleared for the same reason - a coordinate tap used to
   # print the rule of whichever patterned tap ran last, which read as an answer about this one.
@@ -1571,13 +1581,13 @@ tap_at() {                    # tap_at X Y label
   # The screen in front must still carry the thing this tap is aimed at, and the tap goes where it
   # is now. Run #88 aimed at the input box and hit "إعدادات المساعد" on a screen that had moved on.
   if [ "${#LAST_PATS[@]}" -gt 0 ]; then
-    fresh_dump "before-$STEP_N" >/dev/null 2>&1 || true
+    fresh_dump "$BEFORE" >/dev/null 2>&1 || true
     # Cleared first: tap.py writes this file on a refusal as well as on a match, and a stale copy from
     # the previous tap would make the refusal below quote the wrong identity.
     rm -f /tmp/xy-info
     # tap.py's own account of what it matched, and of the control it stepped to when the two differ.
     : > /tmp/tap-err
-    if TAP_X="$x" TAP_Y="$y" python3 /tmp/g/tap.py "frames/ui-before-$STEP_N.xml" "${LAST_PATS[@]}" > /tmp/xy-now 2>/tmp/tap-err; then
+    if TAP_X="$x" TAP_Y="$y" python3 /tmp/g/tap.py "frames/ui-$BEFORE.xml" "${LAST_PATS[@]}" > /tmp/xy-now 2>/tmp/tap-err; then
       local nx ny d2
       nx=$(cut -d' ' -f1 /tmp/xy-now); ny=$(cut -d' ' -f2 /tmp/xy-now)
       # What answered, not only where it answered. A refusal that prints two points and no identity
@@ -1634,7 +1644,7 @@ tap_at() {                    # tap_at X Y label
           TAP_REFUSED=$((TAP_REFUSED + 1)); LAST_TAP_REFUSED=1
           return 1 ;;
         *)
-          err "[tap] $label: '${LAST_PATS[*]}' is not on the screen in front any more, so this tap is not taken - the screen says: $(texts "frames/ui-before-$STEP_N.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
+          err "[tap] $label: '${LAST_PATS[*]}' is not on the screen in front any more, so this tap is not taken - the screen says: $(texts "frames/ui-$BEFORE.xml" 2>/dev/null | tr '\n' '|' | head -c 300)"
           echo "refused[$STEP_N]: label='$label' at $x $y rule=missing what='${LAST_PATS[*]}' - the pattern is not in the dump in front, so nothing was pressed" | tee -a frames/timing.txt
           TAP_MISSING=$((TAP_MISSING + 1)); LAST_TAP_REFUSED=1
           return 1 ;;
@@ -1648,15 +1658,15 @@ tap_at() {                    # tap_at X Y label
   # the claim is checked against that dump, and the same dump is what says what is under the point.
   # Taken once, here, so the two lines cannot describe two different screens.
   if [ "${#LAST_PATS[@]}" -eq 0 ] && [ -n "$ck" ]; then
-    fresh_dump "before-$STEP_N" >/dev/null 2>&1 || true
+    fresh_dump "$BEFORE" >/dev/null 2>&1 || true
   fi
   # What is under the point, read from the dump taken just now - not from the match that produced the
   # point. A point that was right for one screen is right for another only by coincidence, and run
   # #124 pressed the drawer button twice because the second step inherited the first step's point.
-  UNDER_NOW=$(python3 /tmp/g/bounds.py "frames/ui-before-$STEP_N.xml" --at $x $y 2>/dev/null || true)
+  UNDER_NOW=$(python3 /tmp/g/bounds.py "frames/ui-$BEFORE.xml" --at $x $y 2>/dev/null || true)
   # The drawer button's own point, on a screen whose drawer is closed, is never another target's point.
-  DRAWER_RECT=$(python3 /tmp/g/bounds.py "frames/ui-before-$STEP_N.xml" "قائمة المحادثات" 2>/dev/null || true)
-  if [ -n "$DRAWER_RECT" ] && ! grep -qF "سجل المحادثات" "frames/ui-before-$STEP_N.xml" 2>/dev/null; then
+  DRAWER_RECT=$(python3 /tmp/g/bounds.py "frames/ui-$BEFORE.xml" "قائمة المحادثات" 2>/dev/null || true)
+  if [ -n "$DRAWER_RECT" ] && ! grep -qF "سجل المحادثات" "frames/ui-$BEFORE.xml" 2>/dev/null; then
     DR1=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f1); DR2=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f2)
     DR3=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f3); DR4=$(printf '%s' "$DRAWER_RECT" | cut -d' ' -f4)
     # A point is only somebody else's when this tap was aimed at something else. If the pattern this
@@ -1683,20 +1693,20 @@ tap_at() {                    # tap_at X Y label
     local why=""
     if [ "$ck" != "class" ] && [ "$ck" != "plus" ]; then
       why="no claim was made"
-    elif [ ! -f "frames/ui-before-$STEP_N.xml" ]; then
+    elif [ ! -f "frames/ui-$BEFORE.xml" ]; then
       # The claim names a file and the file is not there, so the claim is neither proved nor refuted:
       # it is withdrawn. Counting it as a plain no_point would say the tap was aimed by nothing, which
       # is a different and stronger statement than "the evidence for it was never written".
       CLAIMS_WITHDRAWN=$((CLAIMS_WITHDRAWN + 1))
       RULE_NOW="claim_withdrawn"
-      echo "claim_withdrawn[$STEP_N]: label='$label' - the dump this claim rests on (frames/ui-before-$STEP_N.xml) was never written, so the tap is neither proved nor counted as aimed by nothing" | tee -a frames/timing.txt frames/summary.txt
+      echo "claim_withdrawn[$STEP_N]: label='$label' - the dump this claim rests on (frames/ui-$BEFORE.xml) was never written, so the tap is neither proved nor counted as aimed by nothing" | tee -a frames/timing.txt frames/summary.txt
       why="the evidence dump is missing"
     elif [ "$ck" = "class" ]; then
-      if why=$(claim_class_ok "frames/ui-before-$STEP_N.xml" "$cc" "$cb" "$x" "$y"); then
+      if why=$(claim_class_ok "frames/ui-$BEFORE.xml" "$cc" "$cb" "$x" "$y"); then
         RULE_NOW="claim_class"
       fi
     else
-      if why=$(claim_plus_ok "frames/ui-before-$STEP_N.xml" "$cp"); then
+      if why=$(claim_plus_ok "frames/ui-$BEFORE.xml" "$cp"); then
         RULE_NOW="claim_plus"
       fi
     fi
@@ -1716,8 +1726,8 @@ tap_at() {                    # tap_at X Y label
       # file today, and naming it is what lets that refusal be counted instead of guessed: a verdict
       # whose evidence is unpublished is marked, not silently trusted.
       CLAIMS_PROVED=$((CLAIMS_PROVED + 1))
-      CLAIM_EVIDENCE="$CLAIM_EVIDENCE ui-before-$STEP_N.xml"
-      echo "point[$STEP_N]: label='$label' at $x $y rule=${RULE_NOW} under='${UNDER_NOW:-<no answer>}' evidence_dump=ui-before-$STEP_N.xml" | tee -a frames/timing.txt frames/summary.txt
+      CLAIM_EVIDENCE="$CLAIM_EVIDENCE ui-$BEFORE.xml"
+      echo "point[$STEP_N]: label='$label' at $x $y rule=${RULE_NOW} under='${UNDER_NOW:-<no answer>}' evidence_dump=ui-$BEFORE.xml" | tee -a frames/timing.txt frames/summary.txt
       ;;
     claim_withdrawn)
       echo "point[$STEP_N]: label='$label' at $x $y rule=claim_withdrawn under='${UNDER_NOW:-<no answer>}' - no evidence dump, so this verdict is withdrawn" | tee -a frames/timing.txt frames/summary.txt
@@ -1729,7 +1739,7 @@ tap_at() {                    # tap_at X Y label
   LAST_TAP_LABEL="$label"; LAST_TAP_XY="$x $y"; LAST_TAP_REFUSED=0
   TAP_T0=$(date +%s%3N)
   local before_md5 after_md5
-  before_md5=$(md5sum "frames/ui-before-$STEP_N.xml" 2>/dev/null | cut -d' ' -f1)
+  before_md5=$(md5sum "frames/ui-$BEFORE.xml" 2>/dev/null | cut -d' ' -f1)
   echo "tap[$STEP_N] $label at $x $y | ${info:-no target info}"
   if [ -n "${MATCH_NOW:-}" ]; then echo "match[$STEP_N]: $MATCH_NOW" | tee -a frames/timing.txt; fi
   if [ "${TAP_UNCLASS:-0}" = "1" ]; then
