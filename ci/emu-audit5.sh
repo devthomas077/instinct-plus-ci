@@ -2433,6 +2433,16 @@ wait_for() {                  # wait_for marker dump-name [seconds]
       fi
       local ms; ms=$(elapsed_ms)
       echo "reach[$name]: '$marker' appeared after ${ms}ms over $i dump(s) - tap[$STEP_N] '$LAST_TAP_LABEL'"
+      # Read the probe at the moment the screen appears, not only at the two checkpoints. Run
+      # 52933404608 reached the extensions screen at 09:09:47, its first reading came at 09:10:57 and
+      # its second found ONE line - and the report said the marker was missing. The log is a ring: a
+      # line that printed can be evicted before anyone reads it, and "armed_missing" then states an
+      # absence that did not happen. One read per visited screen is cheap; a lost line is not
+      # recoverable. The union in /tmp/to-armed.raw is what the report counts, so this only adds.
+      local armed_now
+      armed_now=$(adbq logcat -d 2>/dev/null | grep -o 'TextOverflowArmed: [A-Za-z]*' | sed 's/^TextOverflowArmed: //' || true)
+      if [ -n "$armed_now" ]; then printf '%s\n' "$armed_now" >> /tmp/to-armed.raw; fi
+      echo "armed_at[$name]: ${armed_now//$'\n'/ }" >> frames/timing.txt
       echo "timing[$name]: ${ms}ms from tap[$STEP_N] '$LAST_TAP_LABEL' to '$marker'" | tee -a frames/timing.txt
       return 0
     fi
