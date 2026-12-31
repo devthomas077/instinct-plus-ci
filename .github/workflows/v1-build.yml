@@ -91,6 +91,27 @@ jobs:
       # The patches, the four Kotlin replacements and patch-f/patch-g are files in this repo.
       # Nothing in this workflow ever needed them before, because patch-b/c/e/firebase are
       # inlined as base64 below; without this step patches/ does not exist in the runner.
+      # Every run so far fetched its dependencies from the network from scratch. Run 52901275586's
+      # attempt 1 died because the Gradle plugin portal did not answer for
+      # org.gradle.kotlin.kotlin-dsl 6.6.4 - a version that is published and answered 200 when asked
+      # directly - so the network stopped the build, not the code. The durations of the runs that did
+      # pass say the same thing: 16m12s (#199), 16m32s (#200), 18m41s (#202), 22m05s (#205).
+      # gradle/actions/setup-gradle was tried first and did nothing: it looks for gradle files to build
+      # its key, the vendoring had already touched gradle, so it printed "Gradle User Home already
+      # exists: will not restore from cache" and then "Cache will not be saved: not restored in main
+      # action step" - a step that reports success and changes nothing. actions/cache assumes nothing
+      # about the tree, so it can sit here, before the vendoring, with a key from the tag that decides
+      # which dependencies exist at all.
+      - name: Cache the Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ inputs.tag }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Our patches
         uses: actions/checkout@v4
         with:
@@ -1141,16 +1162,6 @@ jobs:
           # there must fail here, where the message names it, instead of later inside the build.
           "$SDKMANAGER" "platforms;android-37.2" "build-tools;37.0.0"
           "$SDKMANAGER" --list_installed | grep -E "platforms;android-37" || true
-
-      # Every run so far fetched its dependencies from the network from scratch: there is no cache step
-      # in this workflow at all. Run 52901275586's attempt 1 died because the Gradle plugin portal did
-      # not answer for org.gradle.kotlin.kotlin-dsl 6.6.4 - a version that is published and answered 200
-      # when asked directly - so the network stopped the build, not the code. The durations of the runs
-      # that did pass say the same thing: 16m12s (#199), 16m32s (#200), 18m41s (#202), 24m00s (#203
-      # attempt 2) for the same work. A build that reaches the network every time goes red for reasons
-      # that have nothing to do with this repository, and its duration measures the network.
-      - name: Cache the Gradle dependencies
-        uses: gradle/actions/setup-gradle@v4
 
       - name: Build (debug for the emulator, release for delivery)
         env:
