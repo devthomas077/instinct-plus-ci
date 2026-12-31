@@ -3537,7 +3537,11 @@ probe_source() {
   f=$(find /tmp/apk -name patch-probe.txt 2>/dev/null | head -1)
   if [ -n "$f" ] && [ -s "$f" ]; then
     cp "$f" frames/patch-probe.txt
-    echo "patch-probe: published frames/patch-probe.txt ($(wc -l < frames/patch-probe.txt) lines) from the build artifact" | tee -a frames/summary.txt
+    # "published" was a claim this script cannot make: it copies the file into the frames directory, and
+    # what happens after that is the publish guard's decision. Run 52871678224 (#198) printed "published"
+    # and frames/patch-probe.txt on the frames branch answered 404, because the guard refuses any file
+    # that is not a screen on its allow-list. The line now says which of the two it is doing.
+    echo "patch-probe: kept frames/patch-probe.txt ($(wc -l < frames/patch-probe.txt) lines) from the build artifact - this is the run's copy; whether it reaches the frames branch is the publish guard's decision, and a file that is not a screen on the allow-list is refused there, so read it in the run artifact unless the guard report names it kept" | tee -a frames/summary.txt
   else
     echo "patch-probe: the build artifact carried no patch-probe.txt, so this run cannot show the patched lines" | tee -a frames/summary.txt
   fi
