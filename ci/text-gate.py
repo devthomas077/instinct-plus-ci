@@ -128,15 +128,30 @@ def main():
     print(f"text-gate: baseline files={len(base)} texts={base_total}")
 
     regressions = []
-    for name in sorted(current):
+    removals = []
+    # A file that disappeared from the run is compared too, not skipped: the loop used to walk the
+    # current run's files only, so a screen that stopped producing a dump, or a line that stopped being
+    # drawn, left the reference without a word. It was a shrink the gate reported as "regressions=0" -
+    # 933 texts became 932 on 31 Dec and nothing said which line had gone.
+    for name in sorted(set(base) | set(current)):
         old = base.get(name, set())
-        added = sorted(t for t in current[name] - old - allow if t.strip())
+        now = current.get(name, set())
+        added = sorted(t for t in now - old - allow if t.strip())
         if added:
-            removed = sorted(old - current[name])
+            removed = sorted(old - now)
             regressions.append((name, removed, added))
+        gone = sorted(t for t in old - now if t.strip())
+        if gone:
+            removals.append((name, gone))
 
     for name, removed, added in regressions:
         print(f"text_regression={name}: {','.join(removed) if removed else '(none)'} -> {','.join(added)}")
+    # Named, counted, and NOT a failure: a screen element can legitimately go away, and a gate that
+    # fails on every removal would be turned off within a week. What it may not do is happen quietly.
+    for name, gone in removals:
+        print(f"text_removed={name}: {','.join(gone)}")
+    print(f"text_removed: {sum(len(g) for _, g in removals)} text(s) gone from {len(removals)} file(s) - "
+          "a removal is not a failure, but it is never silent")
 
     if regressions:
         # "The baseline is not written" was true and unreadable: it said what did not happen, not what
