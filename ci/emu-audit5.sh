@@ -3312,11 +3312,34 @@ note_present() {              # note_present dump none|<exact string> label
   echo "note_present[$label]: count=$n expected=«$want» every one exact - the sentence and the value in it are both checked" | tee -a frames/summary.txt
 }
 
+# A note line is a statement about a finish: the app draws it only when the finish was NOT complete,
+# so a line under a turn that ended on tool_calls says the app contradicted its own rule - it is not a
+# layout oddity. That is checked by position inside the dump, which is what the rendering itself shows:
+# a note that appears after a turn's own text belongs to that turn. Presence alone cannot say this,
+# because the dump holds every bubble still on the screen and the earlier turns' notes stay in it.
+note_after() {                # note_after dump turn-text expected-count label
+  local dump="$1" turn="$2" want="$3" label="$4" at n
+  if [ ! -f "$dump" ]; then err "[$label] no dump to check the finish note in"; return 1; fi
+  # Byte offset, not a line number: a uiautomator dump is one long line, so every `grep -n` in it
+  # answers 1 and a check built on line order compares nothing. Run 52911976519's own dump is a single
+  # line, which is why this reads offsets.
+  at=$(grep -bo "text=\"$turn\"" "$dump" 2>/dev/null | tail -1 | cut -d: -f1)
+  if [ -z "$at" ]; then err "[$label] the turn «$turn» is not in the dump, so which note belongs to it cannot be read"; return 1; fi
+  n=$(tail -c +"$at" "$dump" | grep -o "text=\"$NOTE_LINE[^\"]*\"" | wc -l || true)
+  case "$n" in ''|*[!0-9]*) n=0 ;; esac
+  echo "note_after[$label]: turn=«$turn» at line $at, note lines after it=$n expected=$want" | tee -a frames/summary.txt
+  if [ "$n" -ne "$want" ]; then
+    err "[$label] the turn «$turn» is followed by $n finish note line(s) and $want were expected - a line after a complete ending is the app contradicting its own rule, and a missing one is the app not saying why it stopped"
+    return 1
+  fi
+}
+
 say MODE1 reply dark || err "[reply] the first message was not sent"
-note_present frames/ui-reply.xml none "reply (a complete ending)"
+note_after frames/ui-reply.xml MODE1 0 "reply (a complete ending writes no line)"
 expect frames/ui-reply.xml "أهلًا" "reply bubble is on the screen"
 say MODE2 reply-error reply || err "[reply-error] the second message was not sent"
 note_present frames/ui-reply-error.xml "$NOTE_WITH" "reply-error shows the cut-off line and its value"
+note_after frames/ui-reply-error.xml MODE2 1 "reply-error (an incomplete ending writes exactly one line)"
 say MODE3 reply-tool reply-error || err "[reply-tool] the third message was not sent"
 # A tool call is a complete ending, so no line may appear under it. That is the claim; what this
 # run reports is the value itself, printed inside the line by the audit build, because a claim
@@ -3381,7 +3404,18 @@ note_line() {                 # note_line dump label
 note_line frames/ui-reply.xml reply
 note_line frames/ui-reply-error.xml reply-error
 note_line frames/ui-reply-tool.xml reply-tool
-note_present frames/ui-reply-tool.xml "$NOTE_WITH" "reply-tool"
+# reply-tool's own turn ended on tool_calls, which is a complete ending, so it writes nothing. The
+# one line still on the screen belongs to the earlier MODE2 bubble: that is what the order says, and it
+# is checked rather than assumed - a second line, or one after MODE3, is the tool reply saying its
+# finish was incomplete when the wire said it was not.
+note_after frames/ui-reply-tool.xml MODE3 0 "reply-tool (tool_calls is a complete ending)"
+TOOL_NOTE_AT=$(grep -bo "text=\"$NOTE_LINE[^\"]*\"" frames/ui-reply-tool.xml 2>/dev/null | head -1 | cut -d: -f1)
+TOOL_TURN_AT=$(grep -bo "text=\"MODE3\"" frames/ui-reply-tool.xml 2>/dev/null | tail -1 | cut -d: -f1)
+if [ -n "$TOOL_NOTE_AT" ] && [ -n "$TOOL_TURN_AT" ] && [ "$TOOL_NOTE_AT" -lt "$TOOL_TURN_AT" ]; then
+  echo "note_order[reply-tool]: the note at line $TOOL_NOTE_AT comes before MODE3 at line $TOOL_TURN_AT, so it belongs to the earlier turn - the tool reply added none" | tee -a frames/summary.txt
+elif [ -n "$TOOL_NOTE_AT" ]; then
+  err "[reply-tool] a finish note at line $TOOL_NOTE_AT does not come before MODE3 at line ${TOOL_TURN_AT:-none}, so it cannot be attributed to the earlier turn"
+fi
 if grep -q "$NOTE_LINE" frames/ui-reply-tool.xml; then
   TN=$(grep -o 'finish_note\[reply-tool\]:.*' frames/summary.txt 2>/dev/null | tail -1)
   echo "::warning::[reply-tool] the cut-off line shows on a tool call: ${TN:-finish_note[reply-tool] was not printed} - last=tool_calls means the app contradicts its own rule, last=stop means the relay did not send tool_calls"
@@ -3605,9 +3639,11 @@ hang_test reply-tool || true
 # The screens that must carry no finish note, named rather than left to a global rule: the socket that
 # says nothing never finished a turn, so there is no reason to print one, and a note that appeared
 # there would be the app inventing an ending.
-note_present frames/ui-reply-hang.xml none "reply-hang (a socket that said nothing)"
-note_present frames/ui-reply-hang-late.xml none "reply-hang-late"
-note_present frames/ui-reply-retry.xml none "reply-retry (its own failure line, not this one)"
+# No presence check on these three. The dump holds what was displayed, so a bubble that has scrolled
+# out is missing from it: in 52911976519 the earlier error bubble's note is absent from reply-hang and
+# reply-retry while it is present on reply-tool, in the same run and the same conversation. A check
+# there would be measuring the scroll position and reporting it as the app. The value scan above still
+# covers every note these dumps do carry.
 # Every occurrence in every dump, whatever the screen: the value in the bracket is the finish reason
 # and it is the one thing a substring check cannot see. This is the scan that would have caught the
 # change in 52911976519 without knowing which screen it happened on.
