@@ -644,6 +644,22 @@ fi
 # it. A baseline recorded at 01:50 therefore regresses at 08:00 on a word nothing broke. Pinning the
 # hour makes the greeting deterministic. Keeping TODAY'S date is the other half: a device set into
 # the past fails TLS against the relay, which would turn a fixed greeting into a broken chat path.
+# One reader for the clock, used at every point the answer matters. A clock that is set and then quietly
+# reset is worse than one that was never set: the line says "pinned" and the screen says otherwise, which
+# is what run 52881571725 (#200) printed - clock: pinned to 09:30 today, and the drawer still greeted the
+# reader with the late-night line. So the device's own auto-time switches are turned off first, the value
+# of the switch is printed rather than assumed, and every reading carries the timezone beside the hour:
+# the greeting can move because the hour moved or because the zone did.
+clock_off() { adbq shell settings put global auto_time 0 >/dev/null 2>&1 || true; adbq shell settings put global auto_time_zone 0 >/dev/null 2>&1 || true; }
+clock_check() {               # clock_check <label>
+  local l="$1" h t o a
+  h=$(adbq shell date +%m%d%H%M 2>/dev/null | tr -d '\r')
+  t=$(adbq shell getprop persist.sys.timezone 2>/dev/null | tr -d '\r')
+  o=$(adbq shell date +%z 2>/dev/null | tr -d '\r')
+  a=$(adbq shell settings get global auto_time 2>/dev/null | tr -d '\r')
+  echo "clock[$l]: $h tz=${t:-none} off=${o:-none} auto_time=${a:-unknown}" | tee -a frames/summary.txt
+}
+clock_off
 CLOCK_BEFORE=$(adbq shell date +%m%d%H%M 2>/dev/null | tr -d '\r')
 WANT_CLOCK="$(date -u +%m%d)0930$(date -u +%Y).00"
 adbq shell "su 0 date $WANT_CLOCK" >/dev/null 2>&1 || adbq shell "date $WANT_CLOCK" >/dev/null 2>&1 || true
@@ -652,6 +668,7 @@ case "$CLOCK_AFTER" in
   ????0930) echo "clock: pinned to 09:30 today (was $CLOCK_BEFORE) - the greeting is time-of-day text, so this is what makes it deterministic without moving the date" | tee -a frames/summary.txt ;;
   *) echo "clock: NOT pinned (wanted $(date -u +%m%d)0930, after=${CLOCK_AFTER:-none}) - the greeting still follows the device clock, so a text baseline can regress on it at the next greeting boundary, and that is this line and not a surprise later" | tee -a frames/summary.txt ;;
 esac
+clock_check after-pin
 echo "abi=$(adbq shell getprop ro.product.cpu.abi | tr -d '\r') sdk=$(adbq shell getprop ro.build.version.sdk | tr -d '\r') model=$(adbq shell getprop ro.product.model | tr -d '\r')" | tee frames/device.txt
 adbq install -r "$APK" 2>&1 | tee frames/install.txt
 
@@ -2693,6 +2710,7 @@ SKILL_NAMES=("arabic-reply" "study-plan" "frontend-ui" "security-audit" "databas
 SKILL_TITLES=("Arabic replies in the reader's own dialect" "A study plan built around the real exam dates" "Spacing, sizes and direction in a screen" "Find keys, secrets and open routes in code" "Queries against Supabase and D1, with the number's source" "Worker routes and errors that say what happened")
 SKILL_DESCS=("Use when the person writes in Arabic, or asks for an answer in Arabic. Not for translating a document." "Use when the person asks what to study, in what order, or how to fit a subject into the weeks left before an exam." "Use when building or reviewing a screen: spacing, type sizes, tap targets, right-to-left layout." "Use when reviewing a repository, a diff or a config for a key that should not be there, a secret in a log, or a route left open." "Use when writing or checking a query, a migration or a schema, and when a number in a report has to name the query it came from." "Use when adding or reviewing an API route: what it accepts, what it returns, and which error it sends when it cannot.")
 home skills >/dev/null 2>&1 || true
+clock_check before-drawer-frames
 open_drawer || err "[skills] the drawer did not open, so the skills page was not reached"
 SKD=frames/ui-before-drawer-open.xml
 [ -s "$SKD" ] || SKD=frames/ui-before-drawer.xml
@@ -3858,6 +3876,7 @@ esac
 # the app logged up to that moment and nothing after it - run #172 printed clipped=0 there and the
 # report read as a statement about the whole run. A second report at the end costs one logcat read and
 # makes the number say what it measures: the whole run, not the first half of it.
+clock_check end-of-run
 textoverflow_report end-of-run
 # The one line that says what this run found, built by colour_line at the top of this file so the
 # self-test can put known numbers through it.
