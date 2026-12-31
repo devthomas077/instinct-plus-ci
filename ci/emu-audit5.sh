@@ -4118,6 +4118,168 @@ fi
 if [ "$NO_POINT_TAPS" -ne 0 ]; then
   err_audit "VERDICT: $NO_POINT_TAPS tap(s) pressed a node that does not contain the point they were aimed at - the control was picked by proximity or by tree order, not by where the picture shows it: names=[$NO_POINT_NAMES] - the fix is at that call site: aim the tap at the control the screen shows"
 fi
+# ── the room-link page and NotReady ──────────────────────────────────────────────────────────────
+# "i+ مش بيفتح اصلا" was never measured: every run seeds a provider first, so the app arrives
+# configured and the room-link page is never on any frame. This walks the path a person walks on a
+# fresh install - no provider, the link page, the address, اتصال - and photographs what the app does
+# when the relay answers 503. It runs last because it clears the app's data on purpose: everything
+# above needs the seeded state, and everything below reads counters and files, not the screen.
+#
+# The relay's 503 is the condition, not a fault of this run: the store is closed until 2027-01-07
+# (STATE.md). A run where the relay is not 503 says so and does not pretend it measured the path.
+roomlink_wait() {             # roomlink_wait <word> <dump-name> <seconds> -> 0 when the word lands
+  local word="$1" name="$2" secs="${3:-30}" t=0
+  while [ "$t" -lt "$secs" ]; do
+    fresh_dump "$name" >/dev/null 2>&1 || true
+    if [ -s "frames/ui-$name.xml" ] && grep -qF -- "$word" "frames/ui-$name.xml"; then
+      echo "roomlink: '$word' on ui-$name.xml after ${t}s"
+      return 0
+    fi
+    sleep 2
+    t=$((t + 2))
+  done
+  echo "roomlink: '$word' did not appear on ui-$name.xml within ${secs}s"
+  return 1
+}
+roomlink_words() {           # roomlink_words <dump> <word>... -> the words that are there, and how many
+  local dump="$1" n=0 hit="" w
+  shift
+  [ -s "$dump" ] || { echo "0"; return; }
+  for w in "$@"; do
+    if grep -qF -- "$w" "$dump"; then n=$((n + 1)); hit="$hit [$w]"; fi
+  done
+  echo "$n of $#:$hit"
+}
+roomlink_check() {
+  local host state base fields n why ok=1
+  host=$(relay_host)
+  state=$(external_state)
+  base="https://${host}/v1"
+  echo "roomlink: relay_state=$state host=${host:-none} base=${base}" | tee -a frames/summary.txt
+  case "$state" in
+    failing*) echo "roomlink: the relay answers 5xx, which is the condition this path exists for" | tee -a frames/summary.txt ;;
+    *) echo "roomlink: the relay is $state, not 5xx - so the 503 branch is NOT what this run measured; what is below is the app's answer to whatever the relay did say" | tee -a frames/summary.txt ;;
+  esac
+  if [ -z "$host" ]; then
+    err "[roomlink] the apk carries no relay host, so there is no address to type and the room-link path cannot be walked"
+    return 1
+  fi
+
+  # 1) a clean install: no provider, nothing seeded, the first screen a person sees.
+  adbq shell pm clear "$PKG" >/dev/null 2>&1 || true
+  sleep 3
+  adbq shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1 || true
+  sleep 8
+  fresh_dump roomlink-1 >/dev/null 2>&1 || true
+  fields=$(grep -o 'class="android.widget.EditText"' frames/ui-roomlink-1.xml 2>/dev/null | wc -l | tr -d ' ')
+  case "$fields" in ''|*[!0-9]*) fields=0 ;; esac
+  echo "roomlink: first_screen editfields=$fields - a fresh app with no provider must ask for the link here; zero fields means the audit never reached the page it is about" | tee -a frames/summary.txt
+  if [ "$fields" -eq 0 ]; then
+    err "[roomlink] the first screen after a clean install carries no text field, so the audit did not reach the room-link page - nothing below this line was measured"
+    return 1
+  fi
+
+  # 2) the address, typed the way a person types it, and the connect button pressed.
+  tap_class frames/ui-roomlink-1.xml android.widget.EditText roomlink-field || return 1
+  adbq shell input text "$base" >/dev/null 2>&1 || true
+  sleep 2
+  fresh_dump roomlink-2 >/dev/null 2>&1 || true
+  tap_class frames/ui-roomlink-2.xml android.widget.Button roomlink-connect || return 1
+
+  # 3) NotReady: the sentence a person reads, the relay's own word, and a button to press again.
+  #    The three are counted separately because a screen that says something reassuring but carries
+  #    no reason, or a reason with nothing to press, is a different defect from the one fixed here.
+  if ! roomlink_wait "إعادة المحاولة" notready-1 40; then
+    err "[roomlink] after اتصال the screen never showed a retry button, so the app did not arrive at NotReady; see frames/ui-notready-1.xml"
+    return 1
+  fi
+  n=$(roomlink_words frames/ui-notready-1.xml \
+      "الريلاي شغال، بس مخزن الرسايل مش مقروء دلوقتي. جرّب تاني بعد شوية." \
+      "store_unreadable" "إعادة المحاولة")
+  echo "roomlink: notready found=$n (sentence + the relay's own word + a retry button)" | tee -a frames/summary.txt
+  case "$n" in
+    "3 of 3:"*) : ;;
+    *) ok=0; err "[roomlink] NotReady is missing part of what it has to say: found=$n, and the frame is frames/ui-notready-1.xml" ;;
+  esac
+  # The reason on the screen has to be the relay's own word, not a sentence the app invented: a
+  # reader who cannot see 'store_unreadable' cannot tell a closed store from a wrong link.
+  if ! grep -qF "store_unreadable" frames/ui-notready-1.xml 2>/dev/null; then
+    why=$(grep -oE 'HTTP [0-9]{3}|مش قادر أوصل للريلاي' frames/ui-notready-1.xml 2>/dev/null | head -1)
+    echo "roomlink: the raw reason on the screen is not store_unreadable but '${why:-nothing readable}', which is what the relay actually said" | tee -a frames/summary.txt
+  fi
+
+  # 4) the retry: pressed once, and photographed again. While the store is closed the answer is the
+  #    same, so the check is that the app stays on NotReady with a reason instead of opening a chat
+  #    with no provider behind it - a second 5xx is still a store that is down, not a green light.
+  tap_class frames/ui-notready-1.xml android.widget.Button roomlink-retry || true
+  if roomlink_wait "إعادة المحاولة" notready-2 40; then
+    n=$(roomlink_words frames/ui-notready-2.xml "store_unreadable" "إعادة المحاولة" "الريلاي شغال")
+    echo "roomlink: retry found=$n (the relay's word + a retry button + the sentence) - the app asked the same address again and stayed on NotReady" | tee -a frames/summary.txt
+  else
+    ok=0
+    err "[roomlink] after pressing إعادة المحاولة the app left NotReady with no readable reason on the screen; frames/ui-notready-2.xml is the state it left for"
+  fi
+
+  # 5) the link was saved, proved by a restart and not by the screen that says it was. A restart that
+  #    lands back on the link page means the address was never written, and the person is asked for it
+  #    again - which is the same defect in another shape, so it is a failure here, not a detail.
+  adbq shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  sleep 2
+  adbq shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1 || true
+  sleep 10
+  fresh_dump notready-relaunch >/dev/null 2>&1 || true
+  fields=$(grep -o 'class="android.widget.EditText"' frames/ui-notready-relaunch.xml 2>/dev/null | wc -l | tr -d ' ')
+  case "$fields" in ''|*[!0-9]*) fields=0 ;; esac
+  if [ "$fields" -gt 0 ]; then
+    ok=0
+    err "[roomlink] after a restart the app asks for the link again (editfields=$fields), so the address was never saved on the NotReady path - the screen shows NotReady and the store keeps nothing"
+  elif grep -qF "إعادة المحاولة" frames/ui-notready-relaunch.xml 2>/dev/null; then
+    echo "roomlink: relaunch link_saved=yes - the app came back to NotReady with no link field, so the address survived the restart" | tee -a frames/summary.txt
+  else
+    ok=0
+    err "[roomlink] after a restart the screen is neither the link page nor NotReady, so what the app kept is unknown; frames/ui-notready-relaunch.xml"
+  fi
+
+  # 6) the other half of the state: no relay at all. Same page, same button, a different sentence -
+  #    an unreachable relay must not read as a wrong link.
+  if [ "${ROOMLINK_OFFLINE:-0}" = "1" ]; then
+    adbq shell svc wifi disable >/dev/null 2>&1 || true
+    adbq shell svc data disable >/dev/null 2>&1 || true
+    adbq shell pm clear "$PKG" >/dev/null 2>&1 || true
+    sleep 3
+    adbq shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1 || true
+    sleep 8
+    fresh_dump roomlink-offline-1 >/dev/null 2>&1 || true
+    if tap_class frames/ui-roomlink-offline-1.xml android.widget.EditText roomlink-offline-field; then
+      adbq shell input text "$base" >/dev/null 2>&1 || true
+      sleep 2
+      fresh_dump roomlink-offline-2 >/dev/null 2>&1 || true
+      tap_class frames/ui-roomlink-offline-2.xml android.widget.Button roomlink-offline-connect || true
+      if roomlink_wait "مش قادر أوصل للريلاي" notready-offline 60; then
+        echo "roomlink_offline: found=$(roomlink_words frames/ui-notready-offline.xml "مش قادر أوصل للريلاي" "إعادة المحاولة") - a relay that cannot be reached reads as its own sentence, not as a wrong link" | tee -a frames/summary.txt
+      else
+        ok=0
+        err "[roomlink] with the network off the screen never said the relay could not be reached; frames/ui-notready-offline.xml is what it said instead"
+      fi
+    else
+      ok=0
+      err "[roomlink] with the network off the first screen had no link field, so the offline half of the state was not measured"
+    fi
+    adbq shell svc data enable >/dev/null 2>&1 || true
+    adbq shell svc wifi enable >/dev/null 2>&1 || true
+    sleep 4
+  else
+    echo "roomlink_offline: not_run - ROOMLINK_OFFLINE is ${ROOMLINK_OFFLINE:-0}, so the unreachable-relay half of NotReady was not measured this run" | tee -a frames/summary.txt
+  fi
+
+  echo "roomlink: verdict=$([ "$ok" -eq 1 ] && echo measured || echo failed)" | tee -a frames/summary.txt
+  [ "$ok" -eq 1 ]
+}
+
+# The room-link path, walked last and on a clean install: it clears the app's data, so nothing
+# above may run after it. Its failures are app-side and land in ERRORS like every other one.
+roomlink_check || true
+
 APP_ERRORS=$ERRORS
 # Printed on every run, zero or not: a number that only appears when it is interesting is a number
 # nobody can watch climb.
