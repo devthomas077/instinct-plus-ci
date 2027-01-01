@@ -1,0 +1,4 @@
+  stage=pre-scroll md5=50b2485c bytes=28395 words=text: البحث عن المزوّدين|desc: OpenAI|text: OpenAI|text: مفعّل|text: ٣ نماذج|desc: خيارات إضافية|desc: Gemini|text: Gemini|text: مفعّل|text: ٠ نماذج|desc: خيارات إضافية|text: A|text: APIMart|text: مفعّل|text: ٠ نماذج|desc: خيارات إضافية|desc: SiliconFlow|text: SiliconFlow|text: مفعّل|text: ٠ نماذج|desc: خيارات إضافية|d
+  bounds[pre-scroll]: word=OpenAI matches=2 | 'OpenAI' [252,244][284,276] centre=268,260 ; 'OpenAI' [175,237][232,261] centre=203,249
+  bounds[pre-scroll]: word=Audit matches=0
+  row=found-on-the-first-screen (no scroll needed)
