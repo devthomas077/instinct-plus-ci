@@ -2873,10 +2873,20 @@ seeded_data_pass() {
     NEWCHAT_N=$((NEWCHAT_N + 1))
   done
   reach chat-drawer__after_reply "قائمة المحادثات" "سجل المحادثات" frames/ui-newchat-${NEWCHAT_N}-after.xml || true
-  after_titles=$(drawer_titles frames/ui-chat-drawer__after_reply.xml 2>/dev/null || echo unknown)
-  after_list=$(drawer_titles frames/ui-chat-drawer__after_reply.xml list 2>/dev/null || echo unknown)
-  after_distinct=$(drawer_titles frames/ui-chat-drawer__after_reply.xml distinct 2>/dev/null || echo unknown)
-  echo "drawer_after_reply: opened=$NEWCHAT_N rows_before=$conv rows_after=$after_titles titles_after=$after_list - rows_before is what the run had before any new chat was opened, and a number that does not grow after opening one is a finding about the app, not about this step. Rows are counted, not titles: two conversations the app titled the same are two rows here" | tee -a frames/summary.txt
+  # A number without the file it was read from is not a verdict. The frame this line counts is named
+  # in the line, and when that file is not there the line says not_measured and names no frame - it
+  # does not print a count of nothing.
+  after_frame=frames/ui-chat-drawer__after_reply.xml
+  if [ -s "$after_frame" ]; then
+    after_titles=$(drawer_titles "$after_frame" 2>/dev/null || echo unknown)
+    after_list=$(drawer_titles "$after_frame" list 2>/dev/null || echo unknown)
+    after_distinct=$(drawer_titles "$after_frame" distinct 2>/dev/null || echo unknown)
+    after_where="frame=$after_frame"
+  else
+    after_titles=not_measured; after_list=not_measured; after_distinct=not_measured
+    after_where="frame=none - $after_frame was not written, so this run has no count for the drawer after the replies and no file to open"
+  fi
+  echo "drawer_after_reply: opened=$NEWCHAT_N rows_before=$conv rows_after=$after_titles titles_after=$after_list $after_where frame_before=frames/ui-chat-drawer__seeded.xml - rows_before is what the run had before any new chat was opened, and a number that does not grow after opening one is a finding about the app, not about this step. Rows are counted, not titles: two conversations the app titled the same are two rows here" | tee -a frames/summary.txt
   # A repeated title is the app's own doing and it stays in the line above: the row count and the list
   # are printed together so a reader sees that the rows exist AND that they read alike. It is named as
   # a state because a drawer whose conversations cannot be told apart is a finding about the app.
@@ -5022,6 +5032,41 @@ SUMMARY_VERDICTS=$(grep -c 'V| ' frames/summary.txt 2>/dev/null || true)
 case "$SUMMARY_VERDICTS" in ''|*[!0-9]*) SUMMARY_VERDICTS=0 ;; esac
 case "$SUMMARY_LINES" in ''|*[!0-9]*) SUMMARY_LINES=0 ;; esac
 echo "stages: started=$(printf '%s' "${STAGES_STARTED# }" | wc -w):${STAGES_STARTED:- none} ended=$(printf '%s' "${STAGES_ENDED# }" | wc -w):${STAGES_ENDED:- none}" | tee -a frames/summary.txt
+# What this run counts, and which file is the evidence for it. The publish guard's allow-list is
+# generated from this list instead of being written by hand: every state the audit counts publishes
+# its frame, and a frame nothing counts is refused by name with its reason. A hand-written list is
+# the thing that falls behind the audit on the first run that adds a state, and then it holds back a
+# folder that is fine.
+declare_frames() {            # counted-frames.txt: one line per file, counted or working
+  local f name n=0 w=0 found=0
+  : > frames/counted-frames.txt
+  for f in frames/*.xml frames/*.png; do
+    [ -f "$f" ] || continue
+    name=$(basename "$f")
+    case "$name" in counted-frames.txt) continue ;; esac
+    if grep -qF "$name" frames/summary.txt 2>/dev/null; then
+      echo "counted $name" >> frames/counted-frames.txt
+      n=$((n + 1))
+    fi
+  done
+  # The working files are declared by the name they are published under, not by their stem: the
+  # guard counts files in the artifact, and "before-drawer-open" is not a file. Both of a working
+  # stem's shapes are declared when they exist, so the number the guard compares is the number of
+  # pictures it actually refused.
+  for name in $WORKING_FILES; do
+    [ -n "$name" ] || continue
+    found=0
+    for f in "frames/v1-$name.png" "frames/ui-$name.xml"; do
+      [ -f "$f" ] || continue
+      echo "working $(basename "$f")" >> frames/counted-frames.txt
+      w=$((w + 1)); found=1
+    done
+    [ "$found" = "1" ] || { echo "working $name" >> frames/counted-frames.txt; w=$((w + 1)); }
+  done
+  echo "counted_frames: counted=$n working=$w - frames/counted-frames.txt is the list the publish guard reads. A file the summary names is published with the number it carries; a working file is declared and not published; anything else is refused by name, and the refusal says not counted, not working" | tee -a frames/summary.txt
+}
+declare_frames || true
+
 echo "summary: complete ($SUMMARY_LINES lines, $SUMMARY_VERDICTS verdicts) - a summary without this line is one that stopped early, and nothing in it is a result" | tee -a frames/summary.txt
 # From here on the run is finished, so the EXIT trap has nothing to report: the marker above is the
 # statement that it got here. Anything that dies after this line is a normal red run.
