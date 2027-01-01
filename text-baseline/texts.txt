@@ -1,4 +1,4 @@
-# baseline: run 53131269627, folder green-53131269627, 121 files, 1115 texts
+# baseline: run 53148356779, folder green-53148356779, 125 files, 1141 texts
 # written by the step that judges the run, and only when the diff was clean
 # the finish note (الرد اتقطع) is not in this file on purpose - note_after, note_order and note_value_scan judge it
 ui-advanced-tab.xml	OpenAI
@@ -136,6 +136,16 @@ ui-before-1-models.xml	غيّر لينك الغرفة اللي التطبيق ب
 ui-before-1-models.xml	فاتح
 ui-before-1-models.xml	لينك الغرفة
 ui-before-1-models.xml	وضع الألوان
+ui-before-1-newchat-1.xml	A
+ui-before-1-newchat-1.xml	audit-1
+ui-before-1-newchat-1.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-before-1-newchat-1.xml	الدردشة مع الذكاء الاصطناعي
+ui-before-1-newchat-1.xml	دردشة جديدة
+ui-before-1-newchat-2.xml	A
+ui-before-1-newchat-2.xml	audit-1
+ui-before-1-newchat-2.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-before-1-newchat-2.xml	الدردشة مع الذكاء الاصطناعي
+ui-before-1-newchat-2.xml	دردشة جديدة
 ui-before-1-prefs.xml	إدارة حقن المطالبات والمهارات والمزيد
 ui-before-1-prefs.xml	إعداد مساعدين مخصصين (وكلاء)
 ui-before-1-prefs.xml	الإضافات
@@ -440,6 +450,11 @@ ui-before-12-tap.xml	audit-1
 ui-before-12-tap.xml	audit-1 (Audit) / المساعد الافتراضي
 ui-before-12-tap.xml	الدردشة مع الذكاء الاصطناعي
 ui-before-12-tap.xml	دردشة جديدة
+ui-before-13-tap.xml	A
+ui-before-13-tap.xml	audit-1
+ui-before-13-tap.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-before-13-tap.xml	الدردشة مع الذكاء الاصطناعي
+ui-before-13-tap.xml	دردشة جديدة
 ui-before-2-drawer-empty.xml	A
 ui-before-2-drawer-empty.xml	audit-1
 ui-before-2-drawer-empty.xml	audit-1 (Audit) / المساعد الافتراضي
@@ -593,6 +608,16 @@ ui-chat-drawer.xml	صباح الخير&#128075;
 ui-chat-drawer.xml	لا توجد محادثات
 ui-chat-drawer.xml	مترجم الذكاء الاصطناعي
 ui-chat-drawer.xml	محادثة
+ui-chat-drawer__after_reply.xml	إنشاء الوسائط
+ui-chat-drawer__after_reply.xml	المساعد الافتراضي
+ui-chat-drawer__after_reply.xml	المستخدم
+ui-chat-drawer__after_reply.xml	اليوم
+ui-chat-drawer__after_reply.xml	جديد
+ui-chat-drawer__after_reply.xml	سجل المحادثات
+ui-chat-drawer__after_reply.xml	صباح الخير&#128075;
+ui-chat-drawer__after_reply.xml	عنوان تجريبي
+ui-chat-drawer__after_reply.xml	مترجم الذكاء الاصطناعي
+ui-chat-drawer__after_reply.xml	محادثة
 ui-chat-drawer__seeded.xml	إنشاء الوسائط
 ui-chat-drawer__seeded.xml	المساعد الافتراضي
 ui-chat-drawer__seeded.xml	المستخدم
@@ -897,6 +922,7 @@ ui-reply-wait.xml	audit-1 (Audit) / المساعد الافتراضي
 ui-reply-wait.xml	أهلًا بك — ده رد من جوه التطبيق.
 ui-reply-wait.xml	الدردشة مع الذكاء الاصطناعي
 ui-reply-wait.xml	المستخدم
+ui-reply-wait.xml	بيحاول يرد…
 ui-reply-wait.xml	عنوان تجريبي
 ui-reply.xml	A
 ui-reply.xml	MODE1
