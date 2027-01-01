@@ -1,0 +1,69 @@
+== seeded-provider
+   text: البحث عن المزوّدين
+   desc: OpenAI
+   text: OpenAI
+   text: مفعّل
+   text: ٣ نماذج
+   desc: خيارات إضافية
+   desc: Gemini
+   text: Gemini
+   text: مفعّل
+   text: ٠ نماذج
+   desc: خيارات إضافية
+   text: A
+   text: APIMart
+   text: مفعّل
+   text: ٠ نماذج
+   desc: خيارات إضافية
+   desc: SiliconFlow
+   text: SiliconFlow
+   text: مفعّل
+   text: ٠ نماذج
+   desc: خيارات إضافية
+   desc: DeepSeek
+   text: DeepSeek
+   text: مفعّل
+   text: ٠ نماذج
+   desc: خيارات إضافية
+   text: Moonshot
+   desc: رجوع
+   desc: المزوّدون الموصى بهم
+   desc: إضافة
+   text: المزوّدون
+== seeded-provider
+   text: البحث عن المزوّدين
+   desc: SiliconFlow
+   text: SiliconFlow
+   text: مفعّل
+   text: ٠ نماذج
+   desc: خيارات إضافية
+   desc: DeepSeek
+   text: DeepSeek
+   text: مفعّل
+   text: ٠ نماذج
+   desc: خيارات إضافية
+   desc: Moonshot
+   text: Moonshot
+   text: مفعّل
+   text: ٠ نماذج
+   desc: خيارات إضافية
+   desc: OpenRouter
+   text: OpenRouter
+   text: مفعّل
+   text: ٠ نماذج
+   desc: خيارات إضافية
+   desc: Vercel AI Gateway
+   text: Vercel AI Gateway
+   text: مفعّل
+   text: ٠ نماذج
+   desc: خيارات إضافية
+   text: A
+   text: Alibaba Cloud
+   text: مفعّل
+   text: ٠ نماذج
+   desc: خيارات إضافية
+   text: Volcano Engine
+   desc: رجوع
+   text: المزوّدون
+   desc: المزوّدون الموصى بهم
+   desc: إضافة

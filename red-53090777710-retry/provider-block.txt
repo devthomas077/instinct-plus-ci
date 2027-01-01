@@ -1,0 +1,5 @@
+# redacted: 1 line(s) (matched: long hex) - see the step summary for the full value
+  stage=pre-scroll md5=50b2485c bytes=28395 words=text: البحث عن المزوّدين|desc: OpenAI|text: OpenAI|text: مفعّل|text: ٣ نماذج|desc: خيارات إضافية|desc: Gemini|text: Gemini|text: مفعّل|text: ٠ نماذج|desc: خيارات إضافية|text: A|text: APIMart|text: مفعّل|text: ٠ نماذج|desc: خيارات إضافية|desc: SiliconFlow|text: SiliconFlow|text: مفعّل|text: ٠ نماذج|desc: خيارات إضافية|d
+  row=not-on-the-first-screen
+# redacted: this line matched a long hex and is not published
+  stage=post-swipe md5=f1d39ec1 bytes=32016 words=text: البحث عن المزوّدين|desc: SiliconFlow|text: SiliconFlow|text: مفعّل|text: ٠ نماذج|desc: خيارات إضافية|desc: DeepSeek|text: DeepSeek|text: مفعّل|text: ٠ نماذج|desc: خيارات إضافية|desc: Moonshot|text: Moonshot|text: مفعّل|text: ٠ نماذج|desc: خيارات إضافية|desc: OpenRouter|text: OpenRouter|text: مفعّل|text: ٠ نماذج|d

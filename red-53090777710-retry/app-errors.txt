@@ -1,0 +1,3 @@
+[seeded-provider] neither 'Audit' nor 'the seeded provider row' is on the screen
+[seeded-provider] neither 'Audit' nor 'the seeded provider row' is on the screen
+[seeded] the row of the seeded provider (Audit) is not on the providers screen after the seed, before or after the scroll
