@@ -2267,7 +2267,7 @@ esac
 case "$TL_DELTA" in
   ''|*[!0-9.]*) echo "theme-live: the two settings pictures could not be compared (light=${TL_LIGHT:-<none>} dark=${SL:-<none>}), so nothing here says the tap reached the app" | tee -a frames/summary.txt ;;
   *)
-    echo "theme-live: settings page light mean_luma=$TL_LIGHT dark mean_luma=$SL delta=$TL_DELTA tap_rule=$DARK_TAP_RULE tap_press=${DARK_TAP_PRESS:-first} tap_changed=$DARK_TAP_CHANGED - the absolute number is reported, the check is the change (at least 100): a page that did not change colour shows a delta near 0, and a dark page that carries light surfaces still moves a long way" | tee -a frames/summary.txt
+    echo "theme-live: settings page light mean_luma=$TL_LIGHT dark mean_luma=$SL delta=$TL_DELTA tap_rule=$DARK_TAP_RULE tap_press=${DARK_TAP_PRESS:-first} tap_changed=$DARK_TAP_CHANGED frame=frames/v1-settings-dark.png dump=frames/ui-settings2.xml - the absolute number is reported, the check is the change (at least 100): a page that did not change colour shows a delta near 0, and a dark page that carries light surfaces still moves a long way" | tee -a frames/summary.txt
     if ! python3 -c "import sys; sys.exit(0 if float('$TL_DELTA') >= 100 else 1)"; then
       if [ "${DARK_TAP_CHANGED:-}" = "unknown" ]; then
         echo "theme-live: unjudged - the page moved only $TL_DELTA in luma and there was no point to press a second time, so this run has no evidence that the app received the press: tap_retry_different_point. The sentence that used to be printed here said the app ignored a press it received, and nothing in the run read that" | tee -a frames/summary.txt
@@ -2979,7 +2979,7 @@ fi
 case "$DARK_LUMA" in
   ''|*[!0-9.]*) err "[dark] the picture could not be read, so nothing says this screen is dark" ;;
   *)
-    echo "dark: mean_luma=$DARK_LUMA (0 is black, 255 is white) tap_rule=$DARK_TAP_RULE tap_press=${DARK_TAP_PRESS:-first} tap_changed=$DARK_TAP_CHANGED - the frame is judged by its pixels, not by the name it was given" | tee -a frames/summary.txt
+    echo "dark: mean_luma=$DARK_LUMA (0 is black, 255 is white) tap_rule=$DARK_TAP_RULE tap_press=${DARK_TAP_PRESS:-first} tap_changed=$DARK_TAP_CHANGED frame=frames/v1-dark.png dump=frames/ui-dark.xml - the frame is judged by its pixels, not by the name it was given, and a judgement names the file it read" | tee -a frames/summary.txt
     if ! python3 -c "import sys; sys.exit(0 if float('$DARK_LUMA') < 60 else 1)"; then
       if [ "${DARK_TAP_CHANGED:-}" = "unknown" ]; then
         echo "dark: unjudged - mean_luma=$DARK_LUMA is not a dark screen and there was no point to press a second time, so the mode may never have been chosen: tap_retry_different_point is the finding, not a verdict about the app" | tee -a frames/summary.txt
@@ -4493,7 +4493,7 @@ save_check() {
   reach stats__empty "الإحصائيات" "الخريطة الحرارية للدردشة" frames/ui-after-replies-drawer.xml || true
   conv=$(stats_pair frames/ui-stats__empty.xml "إجمالي المحادثات")
   msg=$(stats_pair frames/ui-stats__empty.xml "إجمالي الرسائل")
-  echo "saved_after_reply: first read - drawer_rows=${n:-0} titles=${n_list:-unknown} conversations=${conv:-none} messages=${msg:-none} (before the replies: 0/0)" | tee -a frames/summary.txt
+  echo "saved_after_reply: first read - drawer_rows=${n:-0} titles=${n_list:-unknown} conversations=${conv:-none} messages=${msg:-none} frame=frames/ui-after-replies-drawer.xml (before the replies: 0/0)" | tee -a frames/summary.txt
   # Two seconds later, read again. One reading separates two states and there are three: saved now,
   # saved a moment later (the write is async and the audit's own force-stop is what cuts it - the app
   # is fine, the user does not kill it inside two seconds), and not saved at all. A single reading
@@ -5092,33 +5092,64 @@ echo "stages: started=$(printf '%s' "${STAGES_STARTED# }" | wc -w):${STAGES_STAR
 # its frame, and a frame nothing counts is refused by name with its reason. A hand-written list is
 # the thing that falls behind the audit on the first run that adds a state, and then it holds back a
 # folder that is fine.
-declare_frames() {            # counted-frames.txt: one line per file, counted or working
-  local f name n=0 w=0 found=0
+declare_frames() {            # counted-frames.txt: counted, evidence and working, named
+  local f name n=0 w=0 ev=0 bf=0 jd=0 missing=""
   : > frames/counted-frames.txt
+  # A judgement line names the file it read: `frame=frames/x.png`, `dump=frames/x.xml`, `evidence=x`,
+  # `evidence_dump=x`. Those names are what the run stands behind, so they are counted - and the list
+  # is built from every judgement line, not from the verdict block alone. `dark: mean_luma=20.4` was a
+  # verdict whose frame was not counted, because the line did not name it; a judgement that does not
+  # name its evidence cannot be checked by a reader, so the line names it now.
+  local judged wnames=""
+  # The working files are resolved first, by the name they are published under: the audit tracks a
+  # stem ("before-drawer-open") and the artifact carries files ("v1-before-drawer-open.png",
+  # "ui-before-drawer-open.xml"). A file that is working is never also evidence - one name, one state.
+  for name in $WORKING_FILES; do
+    [ -n "$name" ] || continue
+    for f in "frames/v1-$name.png" "frames/ui-$name.xml"; do
+      [ -f "$f" ] && wnames="$wnames $(basename "$f")"
+    done
+  done
+  judged=$(grep -oE '(frame|dump|evidence|evidence_dump)=(frames/)?[A-Za-z0-9_.-]+\.(xml|png)' frames/summary.txt 2>/dev/null \
+    | sed 's/^[a-z_]*=//; s|^frames/||' | sort -u)
+  for name in $judged; do
+    jd=$((jd + 1))
+    if [ -f "frames/$name" ]; then
+      echo "counted $name" >> frames/counted-frames.txt
+      n=$((n + 1))
+    else
+      missing="$missing $name"
+    fi
+  done
+  # Everything else the run wrote is named for what it is. A frame a judgement does not name is
+  # evidence, not a measurement, and it says so in the list - a picture with no verdict behind it is
+  # allowed to be public and is not allowed to be counted as coverage. The before-dumps keep the name
+  # rule they already had: they are not screens, and they are named `ui-before-<tap>-<slug>`.
   for f in frames/*.xml frames/*.png; do
     [ -f "$f" ] || continue
     name=$(basename "$f")
     case "$name" in counted-frames.txt) continue ;; esac
-    if grep -qF "$name" frames/summary.txt 2>/dev/null; then
-      echo "counted $name" >> frames/counted-frames.txt
-      n=$((n + 1))
-    fi
+    grep -qxF "counted $name" frames/counted-frames.txt && continue
+    case " $wnames " in
+      *" $name "*)
+        echo "working $name" >> frames/counted-frames.txt
+        w=$((w + 1))
+        continue ;;
+    esac
+    case "$name" in
+      ui-before-*)
+        bf=$((bf + 1)) ;;
+      *)
+        echo "evidence $name" >> frames/counted-frames.txt
+        ev=$((ev + 1)) ;;
+    esac
   done
-  # The working files are declared by the name they are published under, not by their stem: the
-  # guard counts files in the artifact, and "before-drawer-open" is not a file. Both of a working
-  # stem's shapes are declared when they exist, so the number the guard compares is the number of
-  # pictures it actually refused.
-  for name in $WORKING_FILES; do
-    [ -n "$name" ] || continue
-    found=0
-    for f in "frames/v1-$name.png" "frames/ui-$name.xml"; do
-      [ -f "$f" ] || continue
-      echo "working $(basename "$f")" >> frames/counted-frames.txt
-      w=$((w + 1)); found=1
-    done
-    [ "$found" = "1" ] || { echo "working $name" >> frames/counted-frames.txt; w=$((w + 1)); }
-  done
-  echo "counted_frames: counted=$n working=$w - frames/counted-frames.txt is the list the publish guard reads. A file the summary names is published with the number it carries; a working file is declared and not published; anything else is refused by name, and the refusal says not counted, not working" | tee -a frames/summary.txt
+  echo "frames: judged=$jd counted=$n evidence_only=$ev before=$bf - judged is every file a judgement line named, counted is the same list restricted to files that exist, evidence_only is a published picture or dump with no verdict behind it (allowed, and named as evidence rather than counted as coverage), before is the ui-before-<tap> dumps that are not screens and keep their name rule" | tee -a frames/summary.txt
+  if [ -n "$missing" ]; then
+    echo "judged but not counted:$missing - a judgement names a file this run never wrote, so the number rests on nothing a reader can open" | tee -a frames/summary.txt
+    err "[frames] a judgement names a file that was never written:$missing"
+  fi
+  echo "counted_frames: counted=$n evidence=$ev working=$w - frames/counted-frames.txt is the list the publish guard reads" | tee -a frames/summary.txt
 }
 declare_frames || true
 
