@@ -801,18 +801,21 @@ jobs:
           if [ -f "${{ inputs.folder }}/summary.txt" ]; then
             cat /tmp/text-gate.txt >> "${{ inputs.folder }}/summary.txt"
           fi
+          # The gate judges the tree BEFORE the tree is pushed. Run 53159357841 pushed
+          # green-53153873074 with 180 files and went red one line later on text_regression: the files
+          # a gate refuses were public, so the refusal had no effect at all - "published" came first
+          # and "judged" second. The order here is: the guard builds the tree (it deletes every file
+          # it refuses), the gate judges that tree, and the push happens only when both are happy. A
+          # refused run leaves no commit, which is the only version of "refused" a reader can see.
+          if [ "$TEXT_RC" -ne 0 ]; then
+            echo "::error::the words in this run do not match the published baseline - see text_regression above; nothing was pushed, so the refused files are not on the frames branch"
+            exit "$TEXT_RC"
+          fi
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
           git commit -m "frames: run ${{ inputs.run_id }}" || echo "nothing new to commit"
           git push origin HEAD:frames
-          # The frames are public before the gate speaks: a regression is a reason to look, not a
-          # reason to hide the evidence. The run goes red after the push, with the lines in the log
-          # and in the published summary.
-          if [ "$TEXT_RC" -ne 0 ]; then
-            echo "::error::the words in this run do not match the published baseline - see text_regression above"
-            exit "$TEXT_RC"
-          fi
 
       - name: What is public now
         run: find "repo/${{ inputs.folder }}" -type f | sort
