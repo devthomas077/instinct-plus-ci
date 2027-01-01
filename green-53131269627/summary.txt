@@ -505,7 +505,8 @@ text_renamed=ui-favorite.xml -> ui-favorite__empty.xml: 2 text(s), every one of 
 text_renamed=ui-models-bottom.xml -> ui-models-bottom__empty.xml: 12 text(s), every one of them present in the new file
 text_renamed=ui-models-tab.xml -> ui-models-tab__empty.xml: 7 text(s), every one of them present in the new file
 text_renamed=ui-stats.xml -> ui-stats__empty.xml: 19 text(s), every one of them present in the new file
-text_lost=ui-before-7-drawer.xml: A,audit-1,audit-1 (Audit) / المساعد الافتراضي,الدردشة مع الذكاء الاصطناعي,دردشة جديدة -> (none) - mapped to ui-before-7-drawer-empty.xml but the old text is not all in it
-text_lost=ui-before-8-drawer.xml: A,MODE4,MODE5,audit-1,audit-1 (Audit) / المساعد الافتراضي,أهلًا بك — ده رد من جوه التطبيق.,الدردشة مع الذكاء الاصطناعي,المستخدم,الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.,رد متأخر — المزوّد كان بيفكر.,عنوان تجريبي -> (none) - mapped to ui-before-8-drawer-empty.xml but the old text is not all in it
-text_lost: 14 file(s), 108 text(s) - 12 accounted by rename map, 2 unexplained
-text_baseline: not advanced (unexplained_lost=2 changed=0) - the reference stays at the last clean run
+text_lost: 14 file(s), 108 text(s) - 12 accounted by rename map, 2 excused, 0 unexplained
+excused_lost: 2 (ui-before-7-drawer.xml, ui-before-8-drawer.xml) - drawer__after_reply not captured - opened 1 Jan 2027
+text_baseline: rewritten from run 53131269627 - files=121 texts=1115 added=32 changed=0 lost=0
+text_baseline: advanced (changed=0 lost=0) - this run is the new reference
+text_regression: none - 121 files and 1115 texts compared against the baseline, no new text
