@@ -2887,6 +2887,52 @@ seeded_data_pass() {
     after_where="frame=none - $after_frame was not written, so this run has no count for the drawer after the replies and no file to open"
   fi
   echo "drawer_after_reply: opened=$NEWCHAT_N rows_before=$conv rows_after=$after_titles titles_after=$after_list $after_where frame_before=frames/ui-chat-drawer__seeded.xml - rows_before is what the run had before any new chat was opened, and a number that does not grow after opening one is a finding about the app, not about this step. Rows are counted, not titles: two conversations the app titled the same are two rows here" | tee -a frames/summary.txt
+  # The decisive test, one screen away from the line above. Two taps on «دردشة جديدة» left the drawer
+  # at one row, and that number answers two different questions: the app may list a conversation only
+  # once it has a message - and then the growth after the TAP was the audit's expectation to fix, not
+  # a fault - or the control may not create a conversation at all, which is a fault in the app. The
+  # run sends a message in the chat the tap opened and reads the same drawer again, so the answer is
+  # a reading instead of a choice between two explanations.
+  adbq shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 2
+  msg_rows=not_measured; msg_list=not_measured; msg_where="frame=none - the message could not be typed or sent, so there is no drawer reading after it"
+  fresh_dump newchat-send-before-typing >/dev/null 2>&1 || true
+  if tap_class "frames/ui-newchat-send-before-typing.xml" "android.widget.EditText" "new chat input" 2>/dev/null; then
+    sleep 1
+    adbq shell input text "NEWCHAT1" >/dev/null 2>&1 || true
+    sleep 1
+    dump_now newchat-send-typed
+    if expect "frames/ui-newchat-send-typed.xml" "NEWCHAT1" "new chat typed"; then
+      time_send "frames/ui-newchat-send-typed.xml" "new-chat" || true
+      sleep 5
+      reach chat-drawer__after_message "قائمة المحادثات" "سجل المحادثات" frames/ui-newchat-send-typed.xml || true
+      if [ -s frames/ui-chat-drawer__after_message.xml ]; then
+        msg_rows=$(drawer_titles frames/ui-chat-drawer__after_message.xml 2>/dev/null || echo unknown)
+        msg_list=$(drawer_titles frames/ui-chat-drawer__after_message.xml list 2>/dev/null || echo unknown)
+        msg_where="frame=frames/ui-chat-drawer__after_message.xml"
+      fi
+    fi
+  fi
+  echo "drawer_after_message: rows_after_taps=$after_titles rows_after_message=$msg_rows titles_after_message=$msg_list $msg_where - the same drawer read twice: once after two taps on «دردشة جديدة», once after a message was sent in the chat the tap opened" | tee -a frames/summary.txt
+  case "$msg_rows" in
+    ''|*[!0-9]*)
+      echo "drawer_growth: not_measured - the message could not be sent or the drawer dump was not written, so this run does not answer whether the growth comes after the tap or after the first message" | tee -a frames/summary.txt ;;
+    *)
+      case "$after_titles" in
+        ''|*[!0-9]*)
+          echo "drawer_growth: not_measured - rows_after_taps is '$after_titles', so there is nothing to compare the message reading against" | tee -a frames/summary.txt ;;
+        *)
+          if [ "$msg_rows" -gt "$after_titles" ]; then
+            echo "drawer_growth: after the first message - the drawer held $after_titles row(s) after two taps on «دردشة جديدة» and $msg_rows after a message was sent, so the app lists a conversation once it has content. The expectation that failed was the audit's (growth after the tap), not the app's" | tee -a frames/summary.txt
+          else
+            echo "drawer_growth: none - the drawer held $after_titles row(s) after two taps and $msg_rows after a message in the chat the tap opened, so the new-chat control does not put a conversation in the drawer even once it has content. That is a fault in the app, not in this counter" | tee -a frames/summary.txt
+          fi
+          ;;
+      esac
+      ;;
+  esac
+  adbq shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 1
   # A repeated title is the app's own doing and it stays in the line above: the row count and the list
   # are printed together so a reader sees that the rows exist AND that they read alike. It is named as
   # a state because a drawer whose conversations cannot be told apart is a finding about the app.
@@ -4564,6 +4610,15 @@ for _f in $(ls frames/v1-*.png 2>/dev/null | sed 's|frames/v1-||; s|\.png$||' | 
     case "$_a $_f" in
       "open dark"|"dark open"|"open chat-chip"|"chat-chip open"|"dark chat-chip"|"chat-chip dark") : ;;
       "drawer chat-drawer"|"chat-drawer drawer"|"drawer before-drawer-open"|"before-drawer-open drawer"|"chat-drawer before-drawer-open"|"before-drawer-open chat-drawer") : ;;
+      # The drawer with nothing in it is the pre-seed drawer, and run 53148356779 proved the two dumps
+      # are one file: ui-drawer__empty.xml and ui-chat-drawer.xml are 17,833 bytes with the same md5,
+      # and the only word on either that is not chrome is «لا توجد محادثات». Declared here by name and
+      # date instead of silently exempted, because a silent exemption is how a screen that really was
+      # missed gets excused next time.
+      "drawer__empty chat-drawer"|"chat-drawer drawer__empty"|"drawer__empty drawer"|"drawer drawer__empty"|"drawer__empty before-drawer-open"|"before-drawer-open drawer__empty")
+        echo "noop_by_design[$_f]: the same screen as $_a on purpose - the drawer with nothing in it IS the pre-seed drawer, and run 53148356779 read the same md5 on both dumps (17,833 bytes). Declared by name on 1 Jan 2027, so it is not counted as a screen this run failed to reach" | tee -a frames/summary.txt
+        NOOP_DESIGN="$NOOP_DESIGN $_f"
+        ;;
       *)
         # A re-shoot is not a noop. REPEAT_OF names the frames whose job is to photograph a screen
         # this run already has: models-top after scrolling back, models-tab2 after coming back to a
