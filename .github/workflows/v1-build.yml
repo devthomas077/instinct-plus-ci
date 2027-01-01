@@ -2299,6 +2299,46 @@ jobs:
           fi
           echo 'the run measured something: at least one of the audit and the emulator ran'
 
+  # The audit passed, so its frames publish themselves. Before this job the publish was a
+  # workflow_dispatch, which made "the run is green" and "there is evidence anyone can open" two
+  # unrelated facts: run 53140203241 went green in every job and left no folder at all.
+  publish-frames:
+    needs: [audit]
+    if: ${{ always() && needs.audit.result == 'success' }}
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/publish-frames.yml
+    with:
+      run_id: ${{ github.run_id }}
+      folder: green-${{ github.run_id }}
+      artifact: audit-frames
+      red: 'false'
+      cut_baseline: 'false'
+
+  # And the folder is checked afterwards, because "the publish job succeeded" and "the folder is
+  # there" are also two different facts. A green run whose folder is missing after this check is a
+  # named failure, not an ordinary green run: the person reading it a week later cannot tell an
+  # unpublished run from a clean one.
+  publish-verify:
+    needs: [audit, publish-frames]
+    if: ${{ always() && needs.audit.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: A green run whose folder is not on frames is a named failure
+        run: |
+          set -e
+          FOLDER="green-${{ github.run_id }}"
+          code=$(curl -s -o /tmp/listing.json -w '%{http_code}'             -H "Authorization: Bearer ${{ github.token }}"             "https://api.github.com/repos/${{ github.repository }}/contents/$FOLDER?ref=frames" || echo 000)
+          n=$(python3 -c "import json;d=json.load(open('/tmp/listing.json'));print(len(d) if isinstance(d,list) else 0)" 2>/dev/null || echo 0)
+          echo "publish_verify: folder=$FOLDER http=$code files=$n publish=${{ needs.publish-frames.result }} - a green run publishes itself, and this line says whether the folder is on the frames branch"
+          if [ "$n" -eq 0 ]; then
+            echo "::error::publish_missing: the audit passed and $FOLDER is not on the frames branch (http=$code files=0 publish=${{ needs.publish-frames.result }}) - a green run with no openable evidence is not a pass"
+            exit 1
+          fi
+          echo "publish_verify: $FOLDER is public with $n file(s)"
+
   emulator-retry:
     needs: [build, emulator]
     if: ${{ failure() && (needs.build.result == 'success' || inputs.apk_run_id != '') && needs.emulator.result == 'failure' }}

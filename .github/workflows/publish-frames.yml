@@ -38,6 +38,37 @@ on:
         description: 'cut a new text baseline from this run, with nothing to compare against (true/false)'
         required: false
         default: 'false'
+  # Called by v1-build as soon as an audit passes, so a green run publishes without anyone
+  # remembering to dispatch it. Run 53140203241 is why: lint, build, emulator, audit and gate all
+  # succeeded, and the run had no folder on the frames branch at all, because publishing was a
+  # button. A green run with no openable evidence is not a pass, and the gate cannot say so - it
+  # only judges what it is given. The automatic path changes WHEN this runs, not what it lets
+  # through: the same guard and the same gate decide, and they still refuse by name.
+  workflow_call:
+    inputs:
+      run_id:
+        description: 'Run id whose frames artifact to publish'
+        required: true
+        type: string
+      folder:
+        description: 'Folder to publish into on the frames branch'
+        required: true
+        type: string
+      artifact:
+        description: 'Artifact name to publish'
+        required: false
+        default: 'audit-frames'
+        type: string
+      red:
+        description: 'publish a run that did not pass, into a red-<run_id> folder only (true/false)'
+        required: false
+        default: 'false'
+        type: string
+      cut_baseline:
+        description: 'cut a new text baseline from this run (true/false)'
+        required: false
+        default: 'false'
+        type: string
 
 permissions:
   contents: write
