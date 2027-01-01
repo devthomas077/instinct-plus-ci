@@ -1,0 +1,515 @@
+publish-headline: kept=180 blocked=171 out_of=351
+
+run_started=2027-01-01T15:07:13Z
+attempt_job=audit order=forward
+clock: pinned to 09:30 today (was 01011507) - the greeting is time-of-day text, so this is what makes it deterministic without moving the date
+clock[after-pin]: 01010930 tz=Etc/UTC off=+0000 auto_time=0
+frame[open]: png=15517 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:08:51Z
+tapcheck[1]: label='drawer' at 284 56 before=377fcb07 after=48408d43 changed=yes
+frame[drawer__empty]: png=29986 dump=17833 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:09:05Z
+tapcheck[2]: label='settings' at 60 608 before=48408d43 after=02ca68f9 changed=yes
+frame[settings]: png=38936 dump=15984 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:09:18Z
+frame[settings-bottom]: png=47279 dump=18709 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:09:26Z
+tapcheck[3]: label='prefs' at 160 175 before=f74b3e46 after=8bfecbfd changed=yes
+frame[prefs]: png=41269 dump=12815 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:09:39Z
+tapcheck[4]: label='theme' at 160 196 before=8bfecbfd after=9ca85594 changed=yes
+frame[theme]: png=28763 dump=11042 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:09:53Z
+ok[frames/ui-theme.xml]: theme is the appearance page shows 'الألوان الديناميكية'
+tapcheck[5]: label='theme-list' at 160 278 before=9ca85594 after=22647e1c changed=yes
+tapcheck[6]: label='dyn-off' at 160 196 before=9ca85594 after=f8c298d6 changed=yes
+tapcheck[7]: label='theme-list2' at 160 278 before=f8c298d6 after=56ccf2e3 changed=yes
+themes: 5 of 5 own names on the theme list
+tapcheck[8]: label='theme-nile' at 159 428 before=56ccf2e3 after=56ccf2e3 changed=no colour_only=yes - a tree dump carries no colour, so an unchanged dump is what a working theme tap looks like too; the pixel line is the only verdict here and this line is not one
+frame[theme-after]: png=28545 dump=11043 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:10:46Z
+repeat_tree[theme-after]: the same tree as theme on purpose - this frame re-photographs a screen the run already has, or repaints one without changing its words, so it is not a noop
+themes: the appearance page repainted after choosing 'نيل' (before=8c46559a after=27aa3a2d) - frames v1-theme.png and v1-theme-after.png
+themes: changed=204800 of 204800 (100.0%) - the pixels that differ between v1-theme.png and v1-theme-after.png
+ok[frames/ui-settings2.xml]: settings again shows 'وضع الألوان'
+tapcheck[9]: label='darkmode' at 70 93 before=f74b3e46 after=046010fc changed=yes
+ok[frames/ui-settings-dark.xml]: the dark choice is on the settings page shows 'وضع الألوان'
+frame[settings-dark]: png=48514 dump=18708 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:11:12Z
+theme-live: settings page light mean_luma=232.2 dark mean_luma=53.9 delta=178.3 tap_rule=exact+holds_point tap_press=first tap_changed=yes - the absolute number is reported, the check is the change (at least 100): a page that did not change colour shows a delta near 0, and a dark page that carries light surfaces still moves a long way
+tapcheck[10]: label='models' at 160 603 before=046010fc after=b78fbe32 changed=yes
+frame[models]: png=39674 dump=28395 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:11:26Z
+ok[frames/ui-models.xml]: models is the providers screen shows 'المزوّدون'
+frame[models-bottom__empty]: png=45831 dump=32016 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:11:35Z
+frame[models-top]: png=39674 dump=28395 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:11:46Z
+tapcheck[11]: label='provider' at 160 260 before=b78fbe32 after=438beffb changed=yes
+frame[provider]: png=33328 dump=21841 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:12:00Z
+tapcheck[12]: label='tap' at 164 116 before=438beffb after=00c8e448 changed=yes
+frame[models-tab__empty]: png=24746 dump=13460 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:12:16Z
+tapcheck[13]: label='tap' at 65 116 before=00c8e448 after=0a7b8159 changed=yes
+frame[advanced-tab]: png=17075 dump=11443 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:12:33Z
+tapcheck[14]: label='tap' at 192 116 before=0a7b8159 after=00c8e448 changed=yes
+frame[models-tab2]: png=24865 dump=13460 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:12:51Z
+tapcheck[15]: label='models-add' at 128 592 before=00c8e448 after=ae9dcabe changed=yes
+frame[models-add]: png=29335 dump=18997 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:13:07Z
+probe[models-add]: the tap was taken and the screen changed, so there is no failure to judge
+frame_not_in_flow[models-add-refresh]: the models screen in this build carries no refresh control, so this flow cannot photograph that frame - it is not a missing screen and it is not counted as one
+point[16]: label='seed id 1' at 160 236 rule=claim_class under='button 32 216 288 264 class=View text='' desc=''' evidence_dump=ui-before-1-seed-id-1.xml
+tapcheck[16]: label='seed id 1' at 160 236 before=ae9dcabe after=8c46d372 changed=yes
+tapcheck[17]: label='seed-add' at 56 365 before=1d93099c after=22d6ec00 changed=yes
+tapcheck[18]: label='seed-reopen' at 128 592 before=22d6ec00 after=ae9dcabe changed=yes
+point[19]: label='seed id 2' at 160 236 rule=claim_class under='button 32 216 288 264 class=View text='' desc=''' evidence_dump=ui-before-1-seed-id-2.xml
+tapcheck[19]: label='seed id 2' at 160 236 before=ae9dcabe after=8c46d372 changed=yes
+tapcheck[20]: label='seed-add' at 56 365 before=69a8b663 after=daea341f changed=yes
+tapcheck[21]: label='seed-reopen' at 128 592 before=daea341f after=ae9dcabe changed=yes
+point[22]: label='seed id 3' at 160 236 rule=claim_class under='button 32 216 288 264 class=View text='' desc=''' evidence_dump=ui-before-1-seed-id-3.xml
+tapcheck[22]: label='seed id 3' at 160 236 before=ae9dcabe after=8c46d372 changed=yes
+tapcheck[23]: label='seed-add' at 56 365 before=0f7b2857 after=e70f4742 changed=yes
+tapcheck[24]: label='seed-reopen' at 128 592 before=e70f4742 after=ae9dcabe changed=yes
+seed: models_added=3 of 3
+seed_incomplete=0
+frame[dark]: png=15917 dump=14486 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:14:58Z
+dark: mean_luma=20.4 (0 is black, 255 is white) tap_rule=exact+holds_point tap_press=first tap_changed=yes - the frame is judged by its pixels, not by the name it was given
+tapcheck[25]: label='tap' at 284 56 before=377fcb07 after=48408d43 changed=yes
+reached[chat-drawer]: yes - proved by 'سجل المحادثات'
+reach[chat-drawer]: it is already on the screen in front, so no tap is taken - 'سجل المحادثات' proves it
+reached[chat-drawer]: yes - proved by 'سجل المحادثات' (no tap was needed)
+tapcheck[26]: label='drawer__empty' at 284 56 before=377fcb07 after=48408d43 changed=yes
+tapcheck[27]: label='assistant-settings' at 280 608 before=48408d43 after=be0aadd8 changed=yes
+drawer_gone[assistant-settings]: the drawer closed after 1s (polled every 1s, limit 8s)
+reached[assistant-settings]: yes - proved by 'البحث عن المساعدين'
+order: the four drawer destinations run forward: favorite__empty:المفضلة:لا توجد مفضلات بعد|stats__empty:الإحصائيات:الخريطة الحرارية للدردشة|chat-search:البحث في الرسائل:جميع المساعدين|sort-order:ترتيب المحادثات:حسب تاريخ الإنشاء
+tapcheck[28]: label='drawer__empty' at 284 56 before=377fcb07 after=48408d43 changed=yes
+tapcheck[29]: label='favorite__empty' at 184 608 before=48408d43 after=c5fb6a61 changed=yes
+drawer_gone[favorite__empty]: the drawer closed after 1s (polled every 1s, limit 8s)
+reached[favorite__empty]: yes - proved by 'لا توجد مفضلات بعد'
+tapcheck[30]: label='drawer__empty' at 284 56 before=377fcb07 after=48408d43 changed=yes
+tapcheck[31]: label='stats__empty' at 136 608 before=48408d43 after=e6abb7cf changed=yes
+drawer_gone[stats__empty]: the drawer closed after 1s (polled every 1s, limit 8s)
+reached[stats__empty]: yes - proved by 'الخريطة الحرارية للدردشة'
+tapcheck[32]: label='drawer__empty' at 284 56 before=377fcb07 after=48408d43 changed=yes
+tapcheck[33]: label='chat-search' at 52 130 before=48408d43 after=b199577a changed=yes
+drawer_gone[chat-search]: the drawer closed after 1s (polled every 1s, limit 8s)
+reached[chat-search]: yes - proved by 'جميع المساعدين'
+tapcheck[34]: label='drawer__empty' at 284 56 before=377fcb07 after=48408d43 changed=yes
+tapcheck[35]: label='sort-order' at 56 282 before=48408d43 after=448379b8 changed=yes
+drawer_gone[sort-order]: the drawer closed after 1s (polled every 1s, limit 8s)
+reached[sort-order]: yes - proved by 'حسب تاريخ الإنشاء'
+clock[before-drawer-frames]: 01010940 tz=Etc/UTC off=+0000 auto_time=0
+tapcheck[36]: label='drawer__empty' at 284 56 before=377fcb07 after=48408d43 changed=yes
+tapcheck[37]: label='skills-settings' at 60 608 before=48408d43 after=191f0d8c changed=yes
+tapcheck[38]: label='extensions' at 160 330 before=18c52cc0 after=5fab3875 changed=yes
+tapcheck[39]: label='skills-page' at 160 380 before=5fab3875 after=42dc1170 changed=yes
+skills: 6 of 6 own names, 6 of 6 own descriptions (first 30 chars of the frontmatter line) evidence_dump=ui-skills-page.xml,ui-skills-page-2.xml,ui-skills-page-3.xml,ui-skills-page-4.xml
+skills_titles: 0 of 6 body titles found on the page. The page carries the name and the description, not the file's own heading, so a zero here is the page's design and not a missing title. Counted so the absence is recorded, not measured as a failure.
+reach: learn mode NOT REACHED=0 of 4 destinations (assistant-settings is proved by its own marker)
+dumpdiag[seeded-settings]: 
+dumpdiag[seeded-settings]: file frames/ui-seeded-settings.xml missing - no dump was written under this name at all (not an empty file: nothing wrote it)
+dumpdiag[favorite__empty]: 
+dumpdiag[favorite__empty]: file frames/ui-favorite__empty.xml bytes=5948
+point[40]: label='composer-menu +' at 76 604 rule=claim_plus under='button 59 592 81 616 class=View text='' desc='خيارات إضافية'' evidence_dump=ui-before-1-composer-menu.xml
+tapcheck[40]: label='composer-menu +' at 76 604 before=377fcb07 after=a907266d changed=yes
+frame[composer-menu]: png=25390 dump=10860 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:19:22Z
+composer-menu: items=10 = إغلاق الورقة|مقبض السحب|كاميرا|صورة|رسم|رفع ملف|البحث في الويب|تم الإيقاف|الإضافات|ضغط السجل evidence_dump=ui-composer-menu.xml
+composer-menu: labelled=10 on the sheet = إغلاق الورقة|مقبض السحب|كاميرا|صورة|رسم|رفع ملف|البحث في الويب|تم الإيقاف|الإضافات|ضغط السجل
+ok[frames/ui-composer-menu.xml]: the sheet is drawn with its own chrome and 10 labelled item(s) = إغلاق الورقة|مقبض السحب|كاميرا|صورة|رسم|رفع ملف|البحث في الويب|تم الإيقاف|الإضافات|ضغط السجل
+composer-menu: items are UNPINNED - this run discovered them; set COMPOSER_MENU_EXPECT to these labels and the next run asserts them
+composer-menu: closed - none of its items are on the screen after BACK
+textoverflow[after-composer-menu]: screens_visited=15 probes_armed=12 armed_missing=ModelListSearch,ExtensionsTitle,NewChatFab not_visited=PermissionNotification sites=AssistantSearch|AttachmentTile|ColorMode|DrawerSort|FavoriteEmpty|NewChatTop|PrefsTheme|ProviderAddModel|ProviderSearch|StatsHeatmap|ThemeDynamicColor|ThemePrefsTheme clipped=0 names=none reads=[85] last_read=85 buffer_rotated=no probe=DEBUG - screens_visited is the sites whose screen this run reached, probes_armed is the sites that printed the armed line, and armed_missing is the difference by name; clipped and armed are unions over this run's readings
+tapcheck[41]: label='chat chip' at 251 604 before=377fcb07 after=c0be9ad8 changed=yes
+frame[chat-chip]: png=35474 dump=23427 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:19:43Z
+point[42]: label='reply input' at 160 550 rule=claim_class under='button 116 538 288 562 class=TextView text='الدردشة مع الذكاء الاصطن' desc=''' evidence_dump=ui-before-1-reply-input.xml
+tapcheck[42]: label='reply input' at 160 550 before=377fcb07 after=e97be8b4 changed=yes
+ok[frames/ui-reply-typed.xml]: reply typed shows 'MODE1'
+tapcheck[43]: label='tap' at 35 369 before=56583060 after=a78adb2b changed=yes
+frame[reply]: png=28294 dump=27190 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:20:15Z
+note_after[reply (a complete ending writes no line)]: turn=«MODE1» at line 5183, note lines after it=0 expected=0
+ok[frames/ui-reply.xml]: reply bubble is on the screen shows 'أهلًا'
+point[44]: label='reply-error input' at 160 550 rule=claim_class under='button 116 538 288 562 class=TextView text='الدردشة مع الذكاء الاصطن' desc=''' evidence_dump=ui-before-1-reply-error-input.xml
+tapcheck[44]: label='reply-error input' at 160 550 before=a78adb2b after=6300c4fd changed=yes
+ok[frames/ui-reply-error-typed.xml]: reply-error typed shows 'MODE2'
+tapcheck[45]: label='tap' at 35 369 before=58012626 after=0b3d64dc changed=yes
+frame[reply-error]: png=40502 dump=38910 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:20:42Z
+note_present[reply-error shows the cut-off line and its value]: count=1 expected=«الرد اتقطع [error]» every one exact - the sentence and the value in it are both checked
+note_after[reply-error (an incomplete ending writes exactly one line)]: turn=«MODE2» at line 16551, note lines after it=1 expected=1
+point[46]: label='reply-tool input' at 160 550 rule=claim_class under='button 116 538 288 562 class=TextView text='الدردشة مع الذكاء الاصطن' desc=''' evidence_dump=ui-before-1-reply-tool-input.xml
+tapcheck[46]: label='reply-tool input' at 160 550 before=0b3d64dc after=11bf0253 changed=yes
+ok[frames/ui-reply-tool-typed.xml]: reply-tool typed shows 'MODE3'
+tapcheck[47]: label='tap' at 35 369 before=ff511431 after=0a2073b8 changed=yes
+frame[reply-tool]: png=40727 dump=44364 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:21:09Z
+finish_note[reply]: count=0 last=none finish_reason=stop source=app evidence_dump=ui-reply.xml
+finish_reason[reply]: stop - the reply ended without tool_calls, so the relay did not send them (source=app)
+finish_note[reply-error]: count=1 last=الرد اتقطع [error] finish_reason=stop source=app evidence_dump=ui-reply-error.xml
+finish_reason[reply-error]: stop - the reply ended without tool_calls, so the relay did not send them (source=app)
+finish_note[reply-tool]: count=1 last=الرد اتقطع [error] finish_reason=stop source=app evidence_dump=ui-reply-tool.xml
+finish_reason[reply-tool]: stop - the reply ended without tool_calls, so the relay did not send them (source=app)
+note_after[reply-tool (tool_calls is a complete ending)]: turn=«MODE3» at line 22354, note lines after it=0 expected=0
+note_order[reply-tool]: the note at line 20717 comes before MODE3 at line 22354, so it belongs to the earlier turn - the tool reply added none
+ok[frames/ui-reply-tool.xml]: reply-tool bubble is on the screen shows 'أهلًا'
+point[48]: label='reply-slow input' at 160 550 rule=claim_class under='button 116 538 288 562 class=TextView text='الدردشة مع الذكاء الاصطن' desc=''' evidence_dump=ui-before-1-reply-slow-input.xml
+tapcheck[48]: label='reply-slow input' at 160 550 before=0a2073b8 after=2497d544 changed=yes
+ok[frames/ui-reply-slow-typed.xml]: reply-slow typed shows 'MODE5'
+tapcheck[49]: label='tap' at 35 369 before=c76dacb4 after=584bf87e changed=yes
+moment_moved[reply-wait]: the screen changed between the picture and the dump, which is what this frame is a picture of - it is not counted as a mismatch
+frame[reply-wait]: png=38958 dump=37572 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:21:35Z
+answer[reply-slow]: answer: verdict=answered cut_before=1 cut_after=1 new=1 text='رد متأخر — المزوّد كان بيفكر.' evidence_dump=ui-probe-slow.xml
+timing[slow]: 16492 ms
+frame[reply-slow]: png=38958 dump=44698 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:21:43Z
+anr[reply-slow]: no block for me.rerere.rikkahub in the trace (3107 lines)
+anr[reply-slow]: unverified - the trace carries no Subject:/Reason: block for me.rerere.rikkahub, so the stack is not known; only the frozen screen is a finding
+freeze[reply-slow]: the same picture as reply-wait by design - the audit lists this frame in distinct_excluded, so the changed/unchanged verdict does not apply to it
+freeze[reply-slow]: png_md5=58b0372c dump_md5=656f8859 dump_md5_before=17ac042e
+freeze[reply-slow]: the last 20 logcat lines at this moment:
+  logcat: 01-01 09:44:27.820 15851 15851 D AndroidRuntime: Shutting down VM
+  logcat: 01-01 09:44:27.823 1613 1730 I AiAiEcho: Settings cha with uri: <elided 47>
+  logcat: 01-01 09:44:27.823 1613 1938 I AiAiEcho: Predicting[0]:
+  logcat: 01-01 09:44:27.823 1613 1938 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
+  logcat: 01-01 09:44:27.824 1613 1938 I AiAiEcho: Predicting[0]:
+  logcat: 01-01 09:44:27.824 1613 1938 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:
+  logcat: 01-01 09:44:27.824 1700 2328 I A : NGA disabled due to not being eligible.
+  logcat: 01-01 09:44:27.826 483 483 D BatterySaverPolicy: accessibility changed to false, updating policy.
+  logcat: 01-01 09:44:27.825 1613 1938 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+  logcat: 01-01 09:44:27.826 1613 1938 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+  logcat: 01-01 09:44:27.827 1613 1938 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+  logcat: 01-01 09:44:27.827 1613 1938 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+  logcat: 01-01 09:44:27.830 5919 11222 I NetworkScheduler.Stats: Task <elided 72> started execution. cause:9 <elided 27> 908 [CONTEXT service_id=218 ]
+  logcat: 01-01 09:44:27.831 5919 9444 I NetworkScheduler.Stats: Task <elided 72> finished executing. cause:9 result: 1 elapsed_millis: 17 uptime_millis: 17 <elided 27> 908 [CONTEXT service_id=218 ]
+  logcat: 01-01 09:44:28.675 1606 12223 I MediaProvider: Deleted 0 0 0 0 0 0 1 items on external_primary due to com.android.shell
+  logcat: 01-01 09:44:28.691 5919 9444 I NetworkScheduler.Stats: Task <elided 72> started execution. cause:9 <elided 27> 909 [CONTEXT service_id=218 ]
+  logcat: 01-01 09:44:28.709 5919 11222 I NetworkScheduler.Stats: Task <elided 72> finished executing. cause:9 result: 1 elapsed_millis: 14 uptime_millis: 14 <elided 27> 909 [CONTEXT service_id=218 ]
+  logcat: 01-01 09:44:29.126 0 0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+  logcat: 01-01 09:44:29.223 1529 1924 I <elided 25> <elided 51> shutdownVoiceInternal()
+  logcat: 01-01 09:44:32.092 0 0 I logd : logdr: UID=2000 GID=2000 PID=15886 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+point[50]: label='reply-hang input' at 160 550 rule=claim_class under='button 116 538 288 562 class=TextView text='الدردشة مع الذكاء الاصطن' desc=''' evidence_dump=ui-before-1-reply-hang-input.xml
+tapcheck[50]: label='reply-hang input' at 160 550 before=656f8859 after=bc4ef1ba changed=yes
+ok[frames/ui-reply-hang-typed.xml]: reply-hang typed shows 'MODE4'
+expected note: الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+tapcheck[51]: label='tap' at 35 369 before=2c83e19f after=cfd167c7 changed=yes
+hang note seen: الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+frame[reply-retry]: png=37999 dump=42539 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:22:41Z
+timing[hang]: 30332 ms
+frame[reply-hang-late]: png=37916 dump=42539 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:24:43Z
+repeat_tree[reply-hang-late]: the same tree as reply-retry on purpose - this frame re-photographs a screen the run already has, or repaints one without changing its words, so it is not a noop
+hang late: the note is still on the screen after two minutes
+frame[reply-hang]: png=37916 dump=42539 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:24:49Z
+stable: [reply-hang] says the same thing as the frame before it
+finish_note[reply-hang]: count=0 last=none finish_reason=stop source=app evidence_dump=ui-reply-hang.xml
+finish_reason[reply-hang]: stop - the reply ended without tool_calls, so the relay did not send them (source=app)
+note_value_scan: files=219 occurrences=25 bad=0 expected=«الرد اتقطع [error]» - every finish note in every dump, whatever screen it is on
+note_self_test: cases=5 wrong=0 (two must pass, three must fail)
+tapcheck[52]: label='drawer__empty' at 294 44 before=9f29e1a7 after=a8053796 changed=yes
+tapcheck[53]: label='tap' at 136 608 before=a8053796 after=4f7bce83 changed=yes
+drawer_gone[stats__empty]: the drawer closed after 1s (polled every 1s, limit 8s)
+reached[stats__empty]: yes - proved by 'الخريطة الحرارية للدردشة'
+saved_after_reply: first read - drawer_rows=1 titles=[عنوان تجريبي] conversations=1 messages=9 (before the replies: 0/0)
+saved_after_reply: second read (+2s) - conversations=1 messages=9 verdict=saved - saved means the write landed at once, saved_late means it landed after the first read and the force-stop is what cuts it, not_saved means both reads agree
+seeded_screens: models=not_measured rows favorites=0 rows conversations=not_measured - the drawer is counted on the seeded_data line, after the pass that opens it; a zero here was a variable nobody assigned (CONV_ROWS), not a measurement
+patch-probe: the build artifact carried no patch-probe.txt, so this run cannot show the patched lines
+state[normal]: finish note=no (on screen=0, on this reply=0) evidence_dump=ui-reply.xml
+state[error]: finish note=yes (on screen=1, on this reply=1) evidence_dump=ui-reply-error.xml
+state[tool]: finish note=no (on screen=1, on this reply=0) evidence_dump=ui-reply-tool.xml
+note::tool: 1 note(s) on screen belong to an earlier message, not this frame
+reply-notes-check: exit=0 (0 = the rule holds on all three frames)
+noop_by_design[drawer__empty]: the same screen as chat-drawer on purpose - the drawer with nothing in it IS the pre-seed drawer, and run 53148356779 read the same md5 on both dumps (17,833 bytes). Declared by name on 1 Jan 2027, so it is not counted as a screen this run failed to reach
+repeat_same[models-tab__empty]: the same screen as models-tab2 on purpose - this frame re-photographs a screen the run already has, so it is counted once, not as a noop
+repeat_same[models-top]: the same screen as models on purpose - this frame re-photographs a screen the run already has, so it is counted once, not as a noop
+repeat_same[reply-hang-late]: the same screen as reply-hang on purpose - this frame re-photographs a screen the run already has, so it is counted once, not as a noop
+repeat_same[reply-retry]: the same screen as reply-hang on purpose - this frame re-photographs a screen the run already has, so it is counted once, not as a noop
+FATAL EXCEPTION=0 fatal_any=0 fatal_who=[none] - the first is me.rerere.rikkahub's own crashes and it is the one that fails a run; fatal_any counts every process on the device; the crash block is kept in frames/logcat-crash.txt
+duplicate_png: frames/v1-models-top.png = frames/v1-models.png frames/v1-reply-slow.png = frames/v1-reply-wait.png frames/v1-reply-hang-late.png = frames/v1-reply-hang.png 
+frames_visible_to_parser=37 frames_total=34 frames_in_expected=29 frames_not_in_expected=5 distinct_dumps=57 noop=0 frames_distinct=31 captured_verified=34 captured_verified_distinct=31 captured_unverified=0
+dumps_with_content=226 dumps_zero=0
+rejected=package_mismatch:0,zero_byte:0,png_header:0,dump_empty:0,dump_missing:0,noop:0,frame_dump_mismatch:0
+frames_kept_from_marker=8 frames_taken_this_attempt=27 captured_unasserted=0 states_expect_skipped=2 states_pixel_proved=2
+states_no_verdict: unasserted=0 names=[] skipped=2 pixel_proved=2 names=[theme-after dark]
+legend_counters: unchecked_frames = pictures with no check of any kind | unasserted = states with no expected word (a frame can be both, or neither)
+unclassified=0:
+ok=12 frames carry an explicit ok check
+app_defects=0 audit_defects=0 states_not_reached=0
+verified_states=31 of 33 frames: 23 by their own expected word, 2 by their pixels, 6 by a reach marker or an ok line that names the frame. States counted: 24, of which 1 have a dump and no picture of their own (settings2 and the typed dumps), so they are not frames and are not in this fraction. The palette frames are theme-after dark: their proof is the pixel line, not a word. Not coverage: 2 skipped with a reason, 0 unasserted, 0 noop, 0 picture and dump apart.
+unchecked_frames=0 names=[none] - pictures with no check behind them of any kind: no word, no reach marker, no ok line. Not counted here: 1 working file(s) (before-drawer-open), photographed for the next tap to read and not published, because they prove nothing.
+legend: frames_total=34 (png files kept) · frames_taken_this_attempt=27 (photographed now) · frames_kept_from_marker=8 (already on disk when their marker appeared) · distinct_png=31 (different pictures)
+frames_total=34 distinct_png=31 distinct_dumps=57 errors=0
+identical_by_design: drawer__empty models-tab__empty models-top reply-hang-late reply-retry - these frames are byte-identical to the frame before them because the audit lists them in REPEAT_OF and re-shoots the same screen on purpose; they are not counted as defects
+distinct_excluded: models-top reply-hang-late reply-slow - the same picture as the frame each one repeats, so they are counted once in the distinct total
+tapcheck[54]: label='seeded-drawer' at 284 56 before=377fcb07 after=a8053796 changed=yes
+frame[drawer__seeded]: png=31029 dump=18480 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:25:50Z
+tapcheck[55]: label='seeded-settings' at 60 608 before=a8053796 after=191f0d8c changed=yes
+seeded-settings: the dump was empty, settling 3s and dumping once more
+seeded-configure: the not-configured card is gone after the seed, which is what a configured provider looks like
+tapcheck[56]: label='seeded-models' at 160 601 before=2d074587 after=50b2485c changed=yes
+frame[models__seeded]: png=39515 dump=28395 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:26:27Z
+tapcheck[57]: label='seeded-provider' at 160 260 before=50b2485c after=438beffb changed=yes
+probe[models-tab__seeded]: the first dump frames/ui-seeded-provider.xml reads bytes=0 words=0 - settling 3s and dumping once more before any verdict
+probe[models-tab__seeded]: redump=different (bytes: 0->21841, words: 0->13)
+probe[models-tab__seeded]: the tab 'النماذج' IS in the second dump - the first verdict was taken before the screen had drawn, so it was a verdict about this probe and not about the app; the tap is taken now from frames/ui-models-tab__seeded-redump.xml
+tapcheck[58]: label='tap' at 164 116 before=438beffb after=e70f4742 changed=yes
+frame[models-tab__seeded]: png=32325 dump=23436 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:26:57Z
+seeded_pass: models rows carrying a seed id=3 of 3 found=seed-1 seed-2 seed-3 missing=none - the frame is frames/ui-models-tab__seeded.xml, and a zero here means the seed did not reach the screen the tour photographs
+stage: seeded_data_pass start
+tapcheck[59]: label='tap' at 284 56 before=377fcb07 after=a8053796 changed=yes
+reached[chat-drawer__seeded]: yes - proved by 'سجل المحادثات'
+tapcheck[60]: label='newchat-1' at 190 56 before=377fcb07 after=62dc03fb changed=yes
+tapcheck[61]: label='newchat-2' at 190 56 before=377fcb07 after=62dc03fb changed=yes
+tapcheck[62]: label='tap' at 284 56 before=377fcb07 after=a8053796 changed=yes
+reached[chat-drawer__after_reply]: yes - proved by 'سجل المحادثات'
+drawer_after_reply: opened=2 rows_before=1 rows_after=1 titles_after=[عنوان تجريبي] frame=frames/ui-chat-drawer__after_reply.xml frame_before=frames/ui-chat-drawer__seeded.xml - rows_before is what the run had before any new chat was opened, and a number that does not grow after opening one is a finding about the app, not about this step. Rows are counted, not titles: two conversations the app titled the same are two rows here
+point[63]: label='new chat input' at 160 550 rule=claim_class under='button 116 538 288 562 class=TextView text='الدردشة مع الذكاء الاصطن' desc=''' evidence_dump=ui-before-1-new-chat-input.xml
+tapcheck[63]: label='new chat input' at 160 550 before=377fcb07 after=e97be8b4 changed=yes
+ok[frames/ui-newchat-send-typed.xml]: new chat typed shows 'NEWCHAT1'
+tapcheck[64]: label='tap' at 35 369 before=fdee4866 after=90ce7553 changed=yes
+tapcheck[65]: label='tap' at 284 56 before=90ce7553 after=39b95a5e changed=yes
+reached[chat-drawer__after_message]: yes - proved by 'سجل المحادثات'
+drawer_after_message: rows_after_taps=1 rows_after_message=2 titles_after_message=[عنوان تجريبي, عنوان تجريبي] frame=frames/ui-chat-drawer__after_message.xml - the same drawer read twice: once after two taps on «دردشة جديدة», once after a message was sent in the chat the tap opened
+drawer_growth: after the first message - the drawer held 1 row(s) after two taps on «دردشة جديدة» and 2 after a message was sent, so the app lists a conversation once it has content. The expectation that failed was the audit's (growth after the tap), not the app's
+favourite: the message menu carries these words:
+favourite: A
+favourite: NEWCHAT1
+favourite: TTS
+favourite: audit-1
+favourite: audit-1 (Audit) / المساعد الافتراضي
+favourite: أهلًا بك — ده رد من جوه التطبيق.
+favourite: إرسال
+favourite: إعادة التوليد
+favourite: الدردشة مع الذكاء الاصطناعي
+favourite: المستخدم
+favourite: ترجمة
+favourite: خيارات إضافية
+favourite: عنوان تجريبي
+favourite: قائمة المحادثات
+favourite: محادثة جديدة
+favourite: موديل الدردشة: audit-1
+favourite: نسخ
+favourite=not_measured reason=no word carrying «مفضل» is on the message menu, so this audit cannot make a favourite; the words it does carry are printed above
+tapcheck[66]: label='drawer__empty' at 284 56 before=377fcb07 after=39b95a5e changed=yes
+tapcheck[67]: label='favorite__seeded' at 184 608 before=39b95a5e after=c5fb6a61 changed=yes
+drawer_gone[favorite__seeded]: the drawer closed after 1s (polled every 1s, limit 8s)
+frame[favorite__seeded]: png=11064 dump=5948 why=none focus=me.rerere.rikkahub/me.rerere.rikkahub.RouteActivity at=15:29:31Z
+reached[favorite__seeded]: unproven - the tree changed, but no marker was set for this destination, so nothing says this is the screen it names
+tapcheck[68]: label='drawer__empty' at 284 56 before=377fcb07 after=39b95a5e changed=yes
+tapcheck[69]: label='stats__seeded' at 136 608 before=39b95a5e after=ee05b182 changed=yes
+drawer_gone[stats__seeded]: the drawer closed after 1s (polled every 1s, limit 8s)
+reached[stats__seeded]: yes - proved by 'الخريطة الحرارية للدردشة'
+seeded_data: drawer conversation-words=1 titles=[عنوان تجريبي] favorite=empty - the drawer frame is frames/ui-chat-drawer__seeded.xml and the favourite frame is frames/ui-favorite__seeded.xml; favorite=empty means the empty sentence is still on the screen, not_measured means there was no dump to read
+stage: seeded_data_pass end (337 artifacts in the folder so far)
+attempted=6 of 6 destinations, unattempted=0: requested_but_empty=0: - unattempted means no file was ever written under that name; requested_but_empty means the flow asked for the dump and the file came back empty, which is a failed read, not a path this audit did not take
+seeded_frames: present=5 of 6, not_captured=0:, not_applicable=1: models-bottom__seeded(no scroll was needed) - present+not_captured+not_applicable is 6, and not_captured is about these six seeded states only (frames_absent_now lists every frame missing from the folder)
+frames_absent_now=none
+unattributed_baseline: window=5 runs_with_artifacts=1 entries=0 known=0 new=0 missed=0 source=window-empty (/tmp/unattributed-known.tsv is computed from the last five completed runs; ci/unattributed-baseline.tsv is the fallback and is relayed by hand)
+unattributed_baseline: window incomplete, 1 of 5 runs read - a signature is only known if an earlier run carried it, so a 'new' here can be a missing folder or the first runs after rollout and not a regression
+clock[end-of-run]: 01010952 tz=Etc/UTC off=+0000 auto_time=0
+textoverflow[end-of-run]: screens_visited=15 probes_armed=12 armed_missing=ModelListSearch,ExtensionsTitle,NewChatFab not_visited=PermissionNotification sites=AssistantSearch|AttachmentTile|ColorMode|DrawerSort|FavoriteEmpty|NewChatTop|PrefsTheme|ProviderAddModel|ProviderSearch|StatsHeatmap|ThemeDynamicColor|ThemePrefsTheme clipped=0 names=none reads=[85 10] last_read=10 buffer_rotated=yes probe=DEBUG - screens_visited is the sites whose screen this run reached, probes_armed is the sites that printed the armed line, and armed_missing is the difference by name; clipped and armed are unions over this run's readings
+claims: proved=10 withdrawn=0 evidence_dumps=ui-before-1-seed-id-1.xml ui-before-1-seed-id-2.xml ui-before-1-seed-id-3.xml ui-before-1-composer-menu.xml ui-before-1-reply-input.xml ui-before-1-reply-error-input.xml ui-before-1-reply-tool-input.xml ui-before-1-reply-slow-input.xml ui-before-1-reply-hang-input.xml ui-before-1-new-chat-input.xml
+tap_refused=0 tap_missing=0 point_reuse=0 not_attempted=0 approx=0 no_point=0
+probe_late_draws=1 - probes whose first dump was unreadable and whose second dump carried the tab: the screen was still drawing, so the first verdict was about the read and not about the app
+colour: check_errors=0 app_defects=0 audit_errors=0 audit_defects=0 unattributed=0 blocked_external=0 tapcheck_before_empty=0 total=0
+only_failure=none total=0 relay_503=0 chat_path_lines=0 probe=/v1/models - relay_503 means the only failure this run names is the slow reply AND the app's own log carried a 5xx or the store's error on the chat path (frames/chat-path.txt); the /v1/models probe is context beside it and never the basis, so with an empty chat-path file there is no exception; any second failure makes this line none
+verdict-block: steps=16 - one line per step the run judged: name | result | the number it judged by | the evidence. Failures first, then every site with its frame or NOT_MEASURED; printed after every other block so the log window cannot cut it, and the whole block stays in frames/verdict-block.txt
+  V| ModelListSearch | PASS | evidence=ui-models.xml 28395B
+  V| AssistantSearch | PASS | evidence=ui-assistant-settings.xml 11832B
+  V| ExtensionsTitle | PASS | evidence=ui-extensions.xml 11798B
+  V| DrawerSort | PASS | evidence=ui-drawer__empty.xml 17833B
+  V| NewChatFab | PASS | evidence=ui-open.xml 14486B
+  V| NewChatTop | PASS | evidence=ui-open.xml 14486B
+  V| FavoriteEmpty | PASS | evidence=ui-favorite__empty.xml 5948B
+  V| StatsHeatmap | PASS | evidence=ui-stats__empty.xml 59694B
+  V| ColorMode | PASS | evidence=ui-settings.xml 15984B
+  V| PrefsTheme | PASS | evidence=ui-prefs.xml 12815B
+  V| ThemePrefsTheme | PASS | evidence=ui-theme.xml 11042B
+  V| ThemeDynamicColor | PASS | evidence=ui-theme.xml 11042B
+  V| ProviderSearch | PASS | evidence=ui-models.xml 28395B
+  V| ProviderAddModel | PASS | evidence=ui-provider.xml 21841B
+  V| PermissionNotification | NOT_MEASURED | no frame (frames/ui-permission.xml)
+  V| AttachmentTile | PASS | evidence=ui-composer-menu.xml 10860B
+provider-block: what the providers screen carried at each stage - the words are here because 'the row is not on the screen' cannot tell a renamed row from a screen that was never the right one:
+  prov:  stage=pre-scroll md5=50b2485c bytes=28395 words=text: البحث عن المزوّدين|desc: OpenAI|text: OpenAI|text: مفعّل|text: ٣ نماذج|desc: خيارات إضافية|desc: Gemini|text: Gemini|text: مفعّل|text: ٠ نماذج|desc: خيارات إضافية|text: A|text: APIMart|text: مفعّل|text: ٠ نماذج|desc: خيارات إضافية|desc: SiliconFlow|text: SiliconFlow|text: مفعّل|text: ٠ نماذج|desc: خيارات إضافية|d
+  prov:  bounds[pre-scroll]: word=OpenAI matches=2 | 'OpenAI' [252,244][284,276] centre=268,260 ; 'OpenAI' [175,237][232,261] centre=203,249
+  prov:  bounds[pre-scroll]: word=Audit matches=0
+  prov:  row=found-on-the-first-screen (no scroll needed)
+stages: started=1: seeded_data_pass ended=1: seeded_data_pass
+counted_frames: counted=54 working=2 - frames/counted-frames.txt is the list the publish guard reads. A file the summary names is published with the number it carries; a working file is declared and not published; anything else is refused by name, and the refusal says not counted, not working
+summary: complete (318 lines, 16 verdicts) - a summary without this line is one that stopped early, and nothing in it is a result
+control=no reason=the audit read the apk this run built
+attribution: OK head_sha=25d6f71a317a… apk_sha=9faa0587422a… (full hashes in the step summary) build=success - the apk this run measured is the one it built from this commit
+publish: kept=180 blocked=171 out_of=351
+publish: blocked_png=1 declared_working=1 evidence_dumps=23 missing_evidence=0 half_pairs=0 - a run may not count a state it does not let anyone open
+publish: blocked activity.txt: not counted, not working
+publish: blocked device.txt: not counted, not working
+publish: blocked logcat-crash.txt: not counted, not working
+publish: blocked no-scroll-needed.txt: not counted, not working
+publish: blocked package.txt: not counted, not working
+publish: blocked ui-after-1.xml: not counted, not working
+publish: blocked ui-after-10.xml: not counted, not working
+publish: blocked ui-after-11.xml: not counted, not working
+publish: blocked ui-after-12.xml: not counted, not working
+publish: blocked ui-after-13.xml: not counted, not working
+publish: blocked ui-after-14.xml: not counted, not working
+publish: blocked ui-after-15.xml: not counted, not working
+publish: blocked ui-after-16.xml: not counted, not working
+publish: blocked ui-after-17.xml: not counted, not working
+publish: blocked ui-after-18.xml: not counted, not working
+publish: blocked ui-after-19.xml: not counted, not working
+publish: blocked ui-after-2.xml: not counted, not working
+publish: blocked ui-after-20.xml: not counted, not working
+publish: blocked ui-after-21.xml: not counted, not working
+publish: blocked ui-after-22.xml: not counted, not working
+publish: blocked ui-after-23.xml: not counted, not working
+publish: blocked ui-after-24.xml: not counted, not working
+publish: blocked ui-after-25.xml: not counted, not working
+publish: blocked ui-after-26.xml: not counted, not working
+publish: blocked ui-after-27.xml: not counted, not working
+publish: blocked ui-after-28.xml: not counted, not working
+publish: blocked ui-after-29.xml: not counted, not working
+publish: blocked ui-after-3.xml: not counted, not working
+publish: blocked ui-after-30.xml: not counted, not working
+publish: blocked ui-after-31.xml: not counted, not working
+publish: blocked ui-after-32.xml: not counted, not working
+publish: blocked ui-after-33.xml: not counted, not working
+publish: blocked ui-after-34.xml: not counted, not working
+publish: blocked ui-after-35.xml: not counted, not working
+publish: blocked ui-after-36.xml: not counted, not working
+publish: blocked ui-after-37.xml: not counted, not working
+publish: blocked ui-after-38.xml: not counted, not working
+publish: blocked ui-after-39.xml: not counted, not working
+publish: blocked ui-after-4.xml: not counted, not working
+publish: blocked ui-after-40.xml: not counted, not working
+publish: blocked ui-after-41.xml: not counted, not working
+publish: blocked ui-after-42.xml: not counted, not working
+publish: blocked ui-after-43.xml: not counted, not working
+publish: blocked ui-after-44.xml: not counted, not working
+publish: blocked ui-after-45.xml: not counted, not working
+publish: blocked ui-after-46.xml: not counted, not working
+publish: blocked ui-after-47.xml: not counted, not working
+publish: blocked ui-after-48.xml: not counted, not working
+publish: blocked ui-after-49.xml: not counted, not working
+publish: blocked ui-after-5.xml: not counted, not working
+publish: blocked ui-after-50.xml: not counted, not working
+publish: blocked ui-after-51.xml: not counted, not working
+publish: blocked ui-after-52.xml: not counted, not working
+publish: blocked ui-after-53.xml: not counted, not working
+publish: blocked ui-after-54.xml: not counted, not working
+publish: blocked ui-after-55.xml: not counted, not working
+publish: blocked ui-after-56.xml: not counted, not working
+publish: blocked ui-after-57.xml: not counted, not working
+publish: blocked ui-after-58.xml: not counted, not working
+publish: blocked ui-after-59.xml: not counted, not working
+publish: blocked ui-after-6.xml: not counted, not working
+publish: blocked ui-after-60.xml: not counted, not working
+publish: blocked ui-after-61.xml: not counted, not working
+publish: blocked ui-after-62.xml: not counted, not working
+publish: blocked ui-after-63.xml: not counted, not working
+publish: blocked ui-after-64.xml: not counted, not working
+publish: blocked ui-after-65.xml: not counted, not working
+publish: blocked ui-after-66.xml: not counted, not working
+publish: blocked ui-after-67.xml: not counted, not working
+publish: blocked ui-after-68.xml: not counted, not working
+publish: blocked ui-after-69.xml: not counted, not working
+publish: blocked ui-after-7.xml: not counted, not working
+publish: blocked ui-after-8.xml: not counted, not working
+publish: blocked ui-after-9.xml: not counted, not working
+publish: blocked ui-after-assistant-settings.xml: not counted, not working
+publish: blocked ui-after-chat-search.xml: not counted, not working
+publish: blocked ui-after-favorite__empty.xml: not counted, not working
+publish: blocked ui-after-favorite__seeded.xml: not counted, not working
+publish: blocked ui-after-replies-drawer.xml: not counted, not working
+publish: blocked ui-after-replies-late.xml: not counted, not working
+publish: blocked ui-after-stats__empty.xml: not counted, not working
+publish: blocked ui-after-stats__seeded.xml: not counted, not working
+publish: blocked ui-after-visits.xml: not counted, not working
+publish: blocked ui-before-drawer-open.xml: declared working - photographed for the next tap, not evidence, not published
+publish: blocked ui-before-drawer.xml: not counted, not working
+publish: blocked ui-check-advanced-tab.xml: not counted, not working
+publish: blocked ui-check-assistant-settings.xml: not counted, not working
+publish: blocked ui-check-before-drawer-open.xml: not counted, not working
+publish: blocked ui-check-chat-chip.xml: not counted, not working
+publish: blocked ui-check-chat-drawer.xml: not counted, not working
+publish: blocked ui-check-chat-drawer__after_message.xml: not counted, not working
+publish: blocked ui-check-chat-drawer__after_reply.xml: not counted, not working
+publish: blocked ui-check-chat-drawer__seeded.xml: not counted, not working
+publish: blocked ui-check-chat-search.xml: not counted, not working
+publish: blocked ui-check-composer-menu.xml: not counted, not working
+publish: blocked ui-check-dark.xml: not counted, not working
+publish: blocked ui-check-drawer__empty.xml: not counted, not working
+publish: blocked ui-check-drawer__seeded.xml: not counted, not working
+publish: blocked ui-check-favorite__empty.xml: not counted, not working
+publish: blocked ui-check-favorite__seeded.xml: not counted, not working
+publish: blocked ui-check-models-add.xml: not counted, not working
+publish: blocked ui-check-models-bottom__empty.xml: not counted, not working
+publish: blocked ui-check-models-tab2.xml: not counted, not working
+publish: blocked ui-check-models-tab__empty.xml: not counted, not working
+publish: blocked ui-check-models-tab__seeded.xml: not counted, not working
+publish: blocked ui-check-models-top.xml: not counted, not working
+publish: blocked ui-check-models.xml: not counted, not working
+publish: blocked ui-check-models__seeded.xml: not counted, not working
+publish: blocked ui-check-open.xml: not counted, not working
+publish: blocked ui-check-prefs.xml: not counted, not working
+publish: blocked ui-check-provider.xml: not counted, not working
+publish: blocked ui-check-reply-error.xml: not counted, not working
+publish: blocked ui-check-reply-hang-late.xml: not counted, not working
+publish: blocked ui-check-reply-hang.xml: not counted, not working
+publish: blocked ui-check-reply-retry.xml: not counted, not working
+publish: blocked ui-check-reply-slow.xml: not counted, not working
+publish: blocked ui-check-reply-tool.xml: not counted, not working
+publish: blocked ui-check-reply-wait.xml: not counted, not working
+publish: blocked ui-check-reply.xml: not counted, not working
+publish: blocked ui-check-settings-bottom.xml: not counted, not working
+publish: blocked ui-check-settings-dark.xml: not counted, not working
+publish: blocked ui-check-settings.xml: not counted, not working
+publish: blocked ui-check-stats__empty.xml: not counted, not working
+publish: blocked ui-check-stats__seeded.xml: not counted, not working
+publish: blocked ui-check-theme-after.xml: not counted, not working
+publish: blocked ui-check-theme.xml: not counted, not working
+publish: blocked ui-composer-menu-before.xml: not counted, not working
+publish: blocked ui-composer-menu-closed.xml: not counted, not working
+publish: blocked ui-drawer-before-newchat.xml: not counted, not working
+publish: blocked ui-favourite-menu.xml: not counted, not working
+publish: blocked ui-hang-before.xml: not counted, not working
+publish: blocked ui-home.xml: not counted, not working
+publish: blocked ui-instrument.xml: not counted, not working
+publish: blocked ui-learn-favorite__seeded.xml: not counted, not working
+publish: blocked ui-models-seeded.xml: not counted, not working
+publish: blocked ui-newchat-1-after.xml: not counted, not working
+publish: blocked ui-newchat-1-before.xml: not counted, not working
+publish: blocked ui-newchat-2-after.xml: not counted, not working
+publish: blocked ui-newchat-2-before.xml: not counted, not working
+publish: blocked ui-newchat-send-before-typing.xml: not counted, not working
+publish: blocked ui-probe-hang.xml: not counted, not working
+publish: blocked ui-probe-settle.xml: not counted, not working
+publish: blocked ui-probe.xml: not counted, not working
+publish: blocked ui-reach-chat-drawer.xml: not counted, not working
+publish: blocked ui-reach-chat-drawer__after_message.xml: not counted, not working
+publish: blocked ui-reach-chat-drawer__after_reply.xml: not counted, not working
+publish: blocked ui-reach-chat-drawer__seeded.xml: not counted, not working
+publish: blocked ui-reach-stats__empty.xml: not counted, not working
+publish: blocked ui-reply-before-typing.xml: not counted, not working
+publish: blocked ui-reply-error-before-typing.xml: not counted, not working
+publish: blocked ui-reply-hang-before-typing.xml: not counted, not working
+publish: blocked ui-reply-slow-before-typing.xml: not counted, not working
+publish: blocked ui-reply-tool-before-typing.xml: not counted, not working
+publish: blocked ui-seed-filled.xml: not counted, not working
+publish: blocked ui-seeded-open.xml: not counted, not working
+publish: blocked ui-settle.xml: not counted, not working
+publish: blocked ui-startup.xml: not counted, not working
+publish: blocked ui-theme-after-dyn.xml: not counted, not working
+publish: blocked ui-theme-back.xml: not counted, not working
+publish: blocked ui-theme-list.xml: not counted, not working
+publish: blocked ui-wait-assistant-settings.xml: not counted, not working
+publish: blocked ui-wait-before-drawer-open.xml: not counted, not working
+publish: blocked ui-wait-chat-drawer.xml: not counted, not working
+publish: blocked ui-wait-chat-drawer__after_message.xml: not counted, not working
+publish: blocked ui-wait-chat-drawer__after_reply.xml: not counted, not working
+publish: blocked ui-wait-chat-drawer__seeded.xml: not counted, not working
+publish: blocked ui-wait-chat-search.xml: not counted, not working
+publish: blocked ui-wait-favorite__empty.xml: not counted, not working
+publish: blocked ui-wait-stats__empty.xml: not counted, not working
+publish: blocked ui-wait-stats__seeded.xml: not counted, not working
+publish: blocked v1-before-drawer-open.png: declared working - photographed for the next tap, not evidence, not published
+publish: dumps in=295 published=130 blocked=165 blocked_working=3 blocked_evidence=162 - the last number is evidence nobody can reach
+publish: guard_self_test=8/8 - the guard's own branches run against fixtures every publish: clean named-but-blocked named-but-absent probe-cited probe-uncited secret-redacted guard-crashes gate-missing
+text-gate: files=130 texts=1173 allowlist=1
+text-gate: stripped 12 finish-note token(s) from the comparison - the note is judged by note_after, note_order and note_value_scan, not by this reference
+text-gate: baseline files=125 texts=1141
+text_excluded=ui-reply-wait.xml: a moment, not a screen - photographed while the reply is in flight
+text_excluded: 1 file(s) kept out of the comparison, named above with the reason
+text_added=ui-before-1-new-chat-input.xml: (none) -> A,audit-1,audit-1 (Audit) / المساعد الافتراضي,الدردشة مع الذكاء الاصطناعي,دردشة جديدة
+text_added=ui-before-14-tap.xml: (none) -> A,NEWCHAT1,audit-1,audit-1 (Audit) / المساعد الافتراضي,دردشة جديدة
+text_added=ui-before-15-tap.xml: (none) -> A,NEWCHAT1,audit-1,audit-1 (Audit) / المساعد الافتراضي,أهلًا بك — ده رد من جوه التطبيق.,الدردشة مع الذكاء الاصطناعي,المستخدم,عنوان تجريبي
+text_added=ui-chat-drawer__after_message.xml: (none) -> إنشاء الوسائط,المساعد الافتراضي,المستخدم,اليوم,جديد,سجل المحادثات,صباح الخير&#128075;,عنوان تجريبي,مترجم الذكاء الاصطناعي,محادثة
+text_added=ui-newchat-send-typed.xml: (none) -> A,NEWCHAT1,audit-1,audit-1 (Audit) / المساعد الافتراضي,دردشة جديدة
+text_added: 5 file(s), 33 text(s) - files the baseline never had, so coverage grew and nothing was lost
+text_changed=ui-stats__seeded.xml: 1,9 -> 11,2
+text_changed: 1 file(s) - text changed inside a file both runs have
+text_lost: 0 file(s), 0 text(s) - 0 accounted by rename map, 0 excused, 0 unexplained
+text_baseline: not advanced (changed=1) - the reference stays at the last clean run
