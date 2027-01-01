@@ -328,6 +328,10 @@ jobs:
               # "*.tsv" rule would admit any tsv a future run writes, and the allow-list exists because
               # a file on this branch is a file anyone can open.
               "manifest",
+              # The audit's own list of what it counts, written by declare_frames() at the end of the
+              # run. It is the source of the allow-list above, so a reader can check the list against
+              # the folder: every name on it is in the folder, and every file in the folder is on it.
+              "counted-frames",
           }
           ALLOWED_SUFFIX = {".png", ".xml", ".txt"}
 
@@ -361,12 +365,43 @@ jobs:
                   summary_text = p.read_text(encoding="utf-8", errors="ignore")
           cited_evidence = {name for m in re.finditer(r"evidence_dump=([^\s]+)", summary_text)
                             for name in m.group(1).split(",") if name}
+          # The allow-list is generated from the audit's own list of what it counts, not written here by
+          # hand. A hand-written list is the thing that falls behind the audit on the first run that adds
+          # a state: run 53140203241 counted a drawer state, the audit photographed it, and this guard
+          # refused the picture because no one had typed its name - so a green folder was held back and
+          # nobody could read a number that existed. counted-frames.txt is written by the audit at the end
+          # of the run: `counted <file>` for a file a number in the summary rests on, `working <file>` for
+          # a picture the audit photographed for the next tap and does not count.
+          counted_declared = set()
+          working_declared = set()
+          counted_file_seen = False
+          for p in files:
+              if p.name == "counted-frames.txt" and p.exists():
+                  counted_file_seen = True
+                  for line in p.read_text(encoding="utf-8", errors="ignore").split("\n"):
+                      parts = line.split()
+                      if len(parts) == 2 and parts[0] == "counted":
+                          counted_declared.add(parts[1])
+                      elif len(parts) == 2 and parts[0] == "working":
+                          working_declared.add(parts[1])
+          # A working file is declared and not published: the audit photographs it for the next tap to
+          # read, it proves nothing, and it stays off the public branch. It is removed from the counted
+          # set so one file cannot be both.
+          counted_declared -= working_declared
           kept = 0
           for p in files:
               rel = p.relative_to(root).as_posix()
               stem, suffix = p.stem, p.suffix.lower()
               if stem in DENIED_STEMS:
                   blocked.append((rel, "the chat screen is never published"))
+                  p.unlink()
+                  continue
+              # A working file is declared by the audit and stays off the public branch: it was
+              # photographed so the next tap has a screen to read, it proves nothing, and the audit's
+              # own list says so. It is refused here by name and counted, so the gate's two numbers
+              # (pictures refused / working files declared) come from the same list.
+              if rel.rsplit("/", 1)[-1] in working_declared:
+                  blocked.append((rel, "declared working - photographed for the next tap, not evidence, not published"))
                   p.unlink()
                   continue
               # anr-<state>.txt: the trace the audit captured when a screen did not change. It is not a
@@ -410,8 +445,9 @@ jobs:
               if suffix not in ALLOWED_SUFFIX or (
                   stem not in ALLOWED_STEMS and not is_anr and not is_claim_evidence
                   and not is_probe_evidence and not is_redump_evidence
+                  and rel.rsplit("/", 1)[-1] not in counted_declared
               ):
-                  blocked.append((rel, "not a screen on the allowed list"))
+                  blocked.append((rel, "not counted, not working"))
                   p.unlink()
                   continue
               if is_anr:
@@ -448,6 +484,7 @@ jobs:
               kept += 1
 
           for rel, why in blocked:
+              print(f"gate: excluded {rel} - {why}")
               print(f"::warning::guard blocked {rel}: {why}")
           print(f"guard: {kept} allowed, {len(blocked)} blocked, out of {len(files)}")
           if redacted_files:
@@ -464,11 +501,19 @@ jobs:
           # (1) The audit says how many working files it left out of its own count; this guard says how
           # many pictures it refused. Two different numbers, so they can disagree out loud.
           blocked_png = [rel for rel, why in blocked
-                         if rel.lower().endswith(".png") and "allowed list" in why]
+                         if rel.lower().endswith(".png") and "allowed list" not in why]
+          # The number to compare against comes from the audit's own declaration when it is there. The
+          # sentence in the summary was the only source before, and a sentence is a place to disagree
+          # with the list the same audit wrote - the list is what the guard just used, so the list is
+          # what it counts.
           declared_working = None
-          m = re.search(r"Not counted here: (\d+) working file", summary_text)
-          if m:
-              declared_working = int(m.group(1))
+          if counted_file_seen:
+              declared_working = len({n for n in working_declared
+                                      if n.lower().endswith(".png")})
+          else:
+              m = re.search(r"Not counted here: (\d+) working file", summary_text)
+              if m:
+                  declared_working = int(m.group(1))
           print(f"guard: blocked_png={len(blocked_png)} declared_working={declared_working}")
 
           # (2) Every dump the audit names as the evidence behind a number must survive this guard.
@@ -501,6 +546,18 @@ jobs:
               evidence, missing_evidence, blocked_evidence_named = [], [], []
               print(f"::warning::the verdict-evidence guard itself failed ({guard_failed}); every verdict is "
                     f"marked unproven and kept out of every ratio, and the publish continues")
+          # A counted state whose file is not in the artifact at all: the audit declared it and did not
+          # write it. That is not the same fault as a counted frame this guard refused - that one is
+          # published instead of refused, and if it cannot be, it is named here.
+          try:
+              present_names = {p.name for p in files if p.exists()}
+              counted_missing = sorted(n for n in counted_declared if n not in present_names)
+          except Exception:
+              counted_missing = []
+          print(f"guard: counted={len(counted_declared)} working={len(working_declared)} "
+                f"counted_missing={len(counted_missing)} counted_list={bool(counted_file_seen)}")
+          for n in counted_missing:
+              print(f"::error::the audit counts a state whose file {n} is not in the artifact at all - a number with no evidence, and nothing for a reader to open")
           print(f"guard: evidence_dumps={len(evidence)} missing={len(missing_evidence)} "
                 f"blocked_named={len(blocked_evidence_named)} guard_failed={bool(guard_failed)}")
           for n in missing_evidence:
@@ -537,7 +594,7 @@ jobs:
               gate = subprocess.run(
                   ["bash", "gate-src/ci/publish-gate.sh", str(len(blocked_png)),
                    "unknown" if declared_working is None else str(declared_working),
-                   str(len(missing_evidence)), str(len(half_pairs))],
+                   str(len(missing_evidence)), str(len(half_pairs)), str(len(counted_missing))],
                   capture_output=True, text=True)
           except Exception as exc:
               gate = None
