@@ -1,0 +1,4 @@
+VERDICT: 1 of 6 destinations have no dump at all ( favorite__empty(frames/ui-favorite__empty.xml)) - the flow never attempted them, and a destination nobody attempted cannot be reported as reached
+[seeded-provider] neither 'Audit' nor 'the seeded provider row' is on the screen
+[seeded-provider] neither 'Audit' nor 'the seeded provider row' is on the screen
+[seeded] the row of the seeded provider (Audit) is not on the providers screen after the seed, before or after the scroll
