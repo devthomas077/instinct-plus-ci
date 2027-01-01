@@ -2887,6 +2887,32 @@ seeded_data_pass() {
     after_where="frame=none - $after_frame was not written, so this run has no count for the drawer after the replies and no file to open"
   fi
   echo "drawer_after_reply: opened=$NEWCHAT_N rows_before=$conv rows_after=$after_titles titles_after=$after_list $after_where frame_before=frames/ui-chat-drawer__seeded.xml - rows_before is what the run had before any new chat was opened, and a number that does not grow after opening one is a finding about the app, not about this step. Rows are counted, not titles: two conversations the app titled the same are two rows here" | tee -a frames/summary.txt
+  # A repeated title is the app's own doing and it stays in the line above: the row count and the list
+  # are printed together so a reader sees that the rows exist AND that they read alike. It is named as
+  # a state because a drawer whose conversations cannot be told apart is a finding about the app.
+  case "$after_distinct" in
+    ''|*[!0-9]*) : ;;
+    *)
+      if [ "$after_titles" != "unknown" ] && [ "$after_titles" -gt "$after_distinct" ] 2>/dev/null; then
+        echo "drawer_title_repeat: rows=$after_titles distinct_titles=$after_distinct titles=$after_list - the app gave more than one conversation the same title, so a person cannot tell them apart in the drawer; the rows are counted here and the repetition is printed, not folded away" | tee -a frames/summary.txt
+      fi
+      ;;
+  esac
+  # Without a favourite there is nothing on the favourite screen but the empty sentence, so the
+  # action is taken first and its outcome is printed either way.
+  favourite_step || true
+  visit favorite__seeded "المفضلة" || true
+  if [ -s frames/ui-favorite__seeded.xml ]; then
+    if grep -qF "لا توجد مفضلات بعد" frames/ui-favorite__seeded.xml; then fav=empty; else fav=has_rows; fi
+  else
+    fav=not_measured
+  fi
+  visit stats__seeded "الإحصائيات" "الخريطة الحرارية للدردشة" || true
+  echo "seeded_data: drawer conversation-words=${conv:-0} titles=${conv_list:-unknown} favorite=${fav} - the drawer frame is frames/ui-chat-drawer__seeded.xml and the favourite frame is frames/ui-favorite__seeded.xml; favorite=empty means the empty sentence is still on the screen, not_measured means there was no dump to read" | tee -a frames/summary.txt
+  # The decisive test runs LAST, after every seeded screen has been photographed. It sends a message,
+  # and a message changes what the statistics screen counts: run 53153873074 ran it before those
+  # visits and the text gate read ui-stats__seeded.xml as 1,9 -> 11,2 - the audit had moved the screen
+  # it was about to photograph. The drawer reading it exists for is at the end of the flow anyway.
   # The decisive test, one screen away from the line above. Two taps on «دردشة جديدة» left the drawer
   # at one row, and that number answers two different questions: the app may list a conversation only
   # once it has a message - and then the growth after the TAP was the audit's expectation to fix, not
@@ -2933,28 +2959,6 @@ seeded_data_pass() {
   esac
   adbq shell input keyevent 4 >/dev/null 2>&1 || true
   sleep 1
-  # A repeated title is the app's own doing and it stays in the line above: the row count and the list
-  # are printed together so a reader sees that the rows exist AND that they read alike. It is named as
-  # a state because a drawer whose conversations cannot be told apart is a finding about the app.
-  case "$after_distinct" in
-    ''|*[!0-9]*) : ;;
-    *)
-      if [ "$after_titles" != "unknown" ] && [ "$after_titles" -gt "$after_distinct" ] 2>/dev/null; then
-        echo "drawer_title_repeat: rows=$after_titles distinct_titles=$after_distinct titles=$after_list - the app gave more than one conversation the same title, so a person cannot tell them apart in the drawer; the rows are counted here and the repetition is printed, not folded away" | tee -a frames/summary.txt
-      fi
-      ;;
-  esac
-  # Without a favourite there is nothing on the favourite screen but the empty sentence, so the
-  # action is taken first and its outcome is printed either way.
-  favourite_step || true
-  visit favorite__seeded "المفضلة" || true
-  if [ -s frames/ui-favorite__seeded.xml ]; then
-    if grep -qF "لا توجد مفضلات بعد" frames/ui-favorite__seeded.xml; then fav=empty; else fav=has_rows; fi
-  else
-    fav=not_measured
-  fi
-  visit stats__seeded "الإحصائيات" "الخريطة الحرارية للدردشة" || true
-  echo "seeded_data: drawer conversation-words=${conv:-0} titles=${conv_list:-unknown} favorite=${fav} - the drawer frame is frames/ui-chat-drawer__seeded.xml and the favourite frame is frames/ui-favorite__seeded.xml; favorite=empty means the empty sentence is still on the screen, not_measured means there was no dump to read" | tee -a frames/summary.txt
 }
 
 adbq shell input keyevent 4
