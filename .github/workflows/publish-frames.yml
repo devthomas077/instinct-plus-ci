@@ -405,6 +405,7 @@ jobs:
           # a picture the audit photographed for the next tap and does not count.
           counted_declared = set()
           working_declared = set()
+          evidence_declared = set()
           counted_file_seen = False
           for p in files:
               if p.name == "counted-frames.txt" and p.exists():
@@ -415,10 +416,14 @@ jobs:
                           counted_declared.add(parts[1])
                       elif len(parts) == 2 and parts[0] == "working":
                           working_declared.add(parts[1])
+                      elif len(parts) == 2 and parts[0] == "evidence":
+                          evidence_declared.add(parts[1])
           # A working file is declared and not published: the audit photographs it for the next tap to
           # read, it proves nothing, and it stays off the public branch. It is removed from the counted
           # set so one file cannot be both.
           counted_declared -= working_declared
+          evidence_declared -= working_declared
+          evidence_declared -= counted_declared
           # A picture and its dump are one piece of evidence, so a picture whose dump is counted is
           # counted. The audit names the file it read a number from - the dump - and the picture of the
           # same screen is the same state; run 53148356779 counted `frame=frames/ui-chat-drawer__after_reply.xml`
@@ -494,6 +499,7 @@ jobs:
                   stem not in ALLOWED_STEMS and not is_anr and not is_claim_evidence
                   and not is_probe_evidence and not is_redump_evidence
                   and rel.rsplit("/", 1)[-1] not in counted_declared
+                  and rel.rsplit("/", 1)[-1] not in evidence_declared
               ):
                   blocked.append((rel, "not counted, not working"))
                   p.unlink()
@@ -602,7 +608,7 @@ jobs:
               counted_missing = sorted(n for n in counted_declared if n not in present_names)
           except Exception:
               counted_missing = []
-          print(f"guard: counted={len(counted_declared)} working={len(working_declared)} "
+          print(f"guard: counted={len(counted_declared)} evidence={len(evidence_declared)} working={len(working_declared)} "
                 f"counted_missing={len(counted_missing)} counted_list={bool(counted_file_seen)}")
           for n in counted_missing:
               print(f"::error::the audit counts a state whose file {n} is not in the artifact at all - a number with no evidence, and nothing for a reader to open")
