@@ -127,10 +127,13 @@ RENAME_MAP = {
 # which frame is not captured and which item will capture it, and the line prints on every run: an
 # excusal that stops printing is an excusal nobody remembers to remove. When the tracked frame comes
 # back, the entry must go - an excusal that outlives its reason is the fault it was written for.
-EXCUSED_LOST = {
-    "ui-before-7-drawer.xml": "drawer__after_reply not captured - opened 1 Jan 2027",
-    "ui-before-8-drawer.xml": "drawer__after_reply not captured - opened 1 Jan 2027",
-}
+# Empty on purpose, and it stays empty until a named reason puts something in it. The two entries
+# that were here (ui-before-7-drawer.xml, ui-before-8-drawer.xml, excused 1 Jan 2027 because
+# drawer__after_reply had never been captured) were removed on 1 Jan 2027 when run 53148356779
+# published ui-chat-drawer__after_reply.xml: the gate then read text_lost=0 files, 0 texts with 0
+# excused and 0 unexplained, so the excusal had outlived its reason. An excusal that outlives its
+# reason hides the next loss under an old sentence.
+EXCUSED_LOST = {}
 
 
 def main():
