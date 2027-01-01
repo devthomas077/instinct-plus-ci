@@ -38,6 +38,10 @@ on:
         description: 'cut a new text baseline from this run, with nothing to compare against (true/false)'
         required: false
         default: 'false'
+      in_run:
+        description: 'called from inside the run being published (true/false)'
+        required: false
+        default: 'false'
   # Called by v1-build as soon as an audit passes, so a green run publishes without anyone
   # remembering to dispatch it. Run 53140203241 is why: lint, build, emulator, audit and gate all
   # succeeded, and the run had no folder on the frames branch at all, because publishing was a
@@ -66,6 +70,16 @@ on:
         type: string
       cut_baseline:
         description: 'cut a new text baseline from this run (true/false)'
+        required: false
+        default: 'false'
+        type: string
+      in_run:
+        # Called by v1-build from inside the run it is publishing, the run has not concluded yet:
+        # status is in_progress and conclusion is null, so the "must be completed and green" rule
+        # refused every automatic publish (run 53159715995: the publish job failed at its first step
+        # while the audit job that produced the frames had passed). The caller's job carries
+        # `if: needs.audit.result == 'success'`, and that is the green this path is checked against.
+        description: 'called from inside the run being published (true/false)'
         required: false
         default: 'false'
         type: string
@@ -101,6 +115,12 @@ jobs:
             python3 -c "import json,sys;d=json.load(open('/tmp/run.json'));sys.exit(0 if d.get('status')=='completed' else 1)" \
               || { echo "::error::that run has not finished, so there is nothing to diagnose yet"; exit 1; }
             echo "red run: published for diagnosis into ${{ inputs.folder }}, and nothing reads it as a reference"
+          elif [ "${{ inputs.in_run }}" = "true" ]; then
+            # Inside the run, the audit job is the green: the caller's job condition is
+            # `needs.audit.result == 'success'`, and this workflow only runs when that holds. The
+            # run's own conclusion is null until every job finishes, so it cannot be asked here.
+            python3 -c "import json,sys;d=json.load(open('/tmp/run.json'));print('run',d.get('id'),'status',d.get('status'),'conclusion',d.get('conclusion'),'- in_run, so the audit job is the green')"
+            echo "in_run: the audit job passed, which is the condition this workflow was called under"
           else
             python3 -c "import json,sys;d=json.load(open('/tmp/run.json'));sys.exit(0 if (d.get('status')=='completed' and d.get('conclusion')=='success') else 1)" \
               || { echo "::error::that run is not green; frames from a run that did not pass are published"; exit 1; }

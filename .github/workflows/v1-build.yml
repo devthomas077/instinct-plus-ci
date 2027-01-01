@@ -2315,6 +2315,7 @@ jobs:
       artifact: audit-frames
       red: 'false'
       cut_baseline: 'false'
+      in_run: 'true'
 
   # And the folder is checked afterwards, because "the publish job succeeded" and "the folder is
   # there" are also two different facts. A green run whose folder is missing after this check is a
