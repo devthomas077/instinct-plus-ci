@@ -1,0 +1,19 @@
+  V| tap | FAIL | cover-quick-messages: 'رسائل سريعة' is not on the screen in front any more, so this tap is not taken - the screen says: Create new Agent Skills or upd
+  V| SeedNames | FAIL | named=2 of 3 named_missing=Seed1 - a model the seed added is not a text node in the sheet's dump, so the sheet either did not draw it or drew it a
+  V| CoverWalk | PASS | opened=3 empty=1 of 4 rows behind the extensions page (frames v1-quick-messages.png, v1-prompts.png, v1-skills.png, v1-workspaces.png)
+  V| ModelListSearch | PASS | evidence=ui-models.xml 28395B
+  V| AssistantSearch | PASS | evidence=ui-assistant-settings.xml 11832B
+  V| ExtensionsTitle | PASS | evidence=ui-extensions.xml 11798B
+  V| DrawerSort | PASS | evidence=ui-drawer__empty.xml 17833B
+  V| NewChatFab | PASS | evidence=ui-open.xml 14486B
+  V| NewChatTop | PASS | evidence=ui-open.xml 14486B
+  V| FavoriteEmpty | PASS | evidence=ui-favorite__empty.xml 5948B
+  V| StatsHeatmap | PASS | evidence=ui-stats__empty.xml 59694B
+  V| ColorMode | PASS | evidence=ui-settings.xml 15984B
+  V| PrefsTheme | PASS | evidence=ui-prefs.xml 12815B
+  V| ThemePrefsTheme | PASS | evidence=ui-theme.xml 11042B
+  V| ThemeDynamicColor | PASS | evidence=ui-theme.xml 11042B
+  V| ProviderSearch | PASS | evidence=ui-models.xml 28395B
+  V| ProviderAddModel | PASS | evidence=ui-provider.xml 21841B
+  V| PermissionNotification | NOT_MEASURED | no frame (frames/ui-permission.xml)
+  V| AttachmentTile | PASS | evidence=ui-composer-menu.xml 10860B

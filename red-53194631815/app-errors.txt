@@ -1,0 +1,1 @@
+[tap] cover-quick-messages: 'رسائل سريعة' is not on the screen in front any more, so this tap is not taken - the screen says: Create new Agent Skills or update existing ones. Use when the user wants to make a skill, turn a workflow, prompt, or set of instructions into a reusable skill, or improve a 
