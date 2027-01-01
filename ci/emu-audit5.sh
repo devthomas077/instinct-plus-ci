@@ -1000,6 +1000,12 @@ fi
 probe_accessibility
 
 LAST_PNG=""
+# Exemptions from the tap_observed rule are NAMED WITH THE DATE, never silent - the same shape as
+# noop_by_design[drawer__empty], which carries its date and its md5 evidence. An entry is
+# "<label-pattern>:<YYYY-MM-DD>:<why>", and a label that is not in this list is not exempt.
+# It is empty on purpose: the first run has to print the labels before one is added, and an exemption
+# nobody wrote down is a hole in the measurement, not a policy.
+TAP_OBSERVED_EXEMPT=""
 LAST_CONTENT=""
 LAST_NAME=""
 R_NOOP=0
@@ -5171,6 +5177,7 @@ verdict_block() {
 # the three questions.
 echo "claims: proved=$CLAIMS_PROVED withdrawn=$CLAIMS_WITHDRAWN evidence_dumps=${CLAIM_EVIDENCE# }" | tee -a frames/summary.txt
 echo "tap_refused=$TAP_REFUSED tap_missing=$TAP_MISSING point_reuse=$POINT_REUSE not_attempted=$NOT_ATTEMPTED approx=$APPROX_TAPS no_point=$NO_POINT_TAPS" | tee -a frames/summary.txt
+echo "tap_observed_exempt: count=$(printf '%s' "$TAP_OBSERVED_EXEMPT" | wc -w) named='${TAP_OBSERVED_EXEMPT:-none}' - an exemption from the tap_observed rule is a name, a date and a reason; an unnamed exemption is a hole, so the list is printed on every run even when it is empty" | tee -a frames/summary.txt
 echo "probe_late_draws=$PROBE_LATE_DRAWS - probes whose first dump was unreadable and whose second dump carried the tab: the screen was still drawing, so the first verdict was about the read and not about the app" | tee -a frames/summary.txt
 colour_line "$ERRORS" "$APP_DEFECTS" "$AUDIT_ERRORS" "$AUDIT_DEFECTS" "$UNATTR_ERRORS" "$BLOCKED_EXTERNAL" | tee -a frames/summary.txt
 # One line a reader can act on. `only_failure=relay_503` means the run is red for the relay's own
