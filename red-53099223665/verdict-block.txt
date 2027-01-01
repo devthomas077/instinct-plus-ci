@@ -1,0 +1,21 @@
+  V| theme-live | FAIL | the settings page moved 7.7 in luma after the dark tap (light=232.2 dark=239.9, the threshold is at least 100) - the tap did not change the colour; ta
+  V| dark | FAIL | mean_luma=248.1 is not a dark screen (the threshold is below 60) - the mode was chosen and the screen did not go dark; the dark tap itself read tap_ru
+  V| probe | FAIL | the tab 'النماذج' is not in frames/ui-seeded-provider.xml
+  V| seeded | FAIL | the models tab could not be opened after the seed
+  V| run | FAIL | VERDICT: 1 of 6 destinations have no dump at all ( favorite__empty(frames/ui-favorite__empty.xml)) - the flow never attempted them, and a destination 
+  V| ModelListSearch | PASS | evidence=ui-models.xml 28395B
+  V| AssistantSearch | PASS | evidence=ui-assistant-settings.xml 11832B
+  V| ExtensionsTitle | PASS | evidence=ui-extensions.xml 11798B
+  V| DrawerSort | PASS | evidence=ui-drawer__empty.xml 17833B
+  V| NewChatFab | PASS | evidence=ui-open.xml 14486B
+  V| NewChatTop | PASS | evidence=ui-open.xml 14486B
+  V| FavoriteEmpty | NOT_MEASURED | no frame (frames/ui-favorite__empty.xml)
+  V| StatsHeatmap | PASS | evidence=ui-stats__empty.xml 59694B
+  V| ColorMode | PASS | evidence=ui-settings.xml 15984B
+  V| PrefsTheme | PASS | evidence=ui-prefs.xml 12815B
+  V| ThemePrefsTheme | PASS | evidence=ui-theme.xml 11042B
+  V| ThemeDynamicColor | PASS | evidence=ui-theme.xml 11042B
+  V| ProviderSearch | PASS | evidence=ui-models.xml 28395B
+  V| ProviderAddModel | PASS | evidence=ui-provider.xml 21841B
+  V| PermissionNotification | NOT_MEASURED | no frame (frames/ui-permission.xml)
+  V| AttachmentTile | PASS | evidence=ui-composer-menu.xml 10860B

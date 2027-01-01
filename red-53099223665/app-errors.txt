@@ -1,0 +1,5 @@
+[theme-live] the settings page moved 7.7 in luma after the dark tap (light=232.2 dark=239.9, the threshold is at least 100) - the tap did not change the colour; tap_rule=none tap_changed=yes says whether it landed and whether the tree moved, so 'landed=yes changed=no' is the app ignoring a press it 
+[dark] mean_luma=248.1 is not a dark screen (the threshold is below 60) - the mode was chosen and the screen did not go dark; the dark tap itself read tap_rule=none tap_changed=yes
+[probe] the tab 'النماذج' is not in frames/ui-seeded-provider.xml
+[seeded] the models tab could not be opened after the seed
+VERDICT: 1 of 6 destinations have no dump at all ( favorite__empty(frames/ui-favorite__empty.xml)) - the flow never attempted them, and a destination nobody attempted cannot be reported as reached
