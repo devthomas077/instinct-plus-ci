@@ -1,4 +1,4 @@
-# baseline: run 53148356779, folder green-53148356779, 125 files, 1141 texts
+# baseline: run 53166964214, folder green-53166964214, 293 files, 2623 texts
 # written by the step that judges the run, and only when the diff was clean
 # the finish note (الرد اتقطع) is not in this file on purpose - note_after, note_order and note_value_scan judge it
 ui-advanced-tab.xml	OpenAI
@@ -6,8 +6,727 @@ ui-advanced-tab.xml	إعدادات متقدمة
 ui-advanced-tab.xml	التكوين
 ui-advanced-tab.xml	النماذج
 ui-advanced-tab.xml	ترويسات مخصصة
+ui-after-1.xml	إنشاء الوسائط
+ui-after-1.xml	المساعد الافتراضي
+ui-after-1.xml	المستخدم
+ui-after-1.xml	جديد
+ui-after-1.xml	سجل المحادثات
+ui-after-1.xml	صباح الخير&#128075;
+ui-after-1.xml	لا توجد محادثات
+ui-after-1.xml	مترجم الذكاء الاصطناعي
+ui-after-1.xml	محادثة
+ui-after-10.xml	A
+ui-after-10.xml	APIMart
+ui-after-10.xml	DeepSeek
+ui-after-10.xml	Gemini
+ui-after-10.xml	Moonshot
+ui-after-10.xml	OpenAI
+ui-after-10.xml	SiliconFlow
+ui-after-10.xml	البحث عن المزوّدين
+ui-after-10.xml	المزوّدون
+ui-after-10.xml	مفعّل
+ui-after-10.xml	٠ نماذج
+ui-after-11.xml	OpenAI
+ui-after-11.xml	https://audit.local
+ui-after-11.xml	إعدادات متقدمة
+ui-after-11.xml	الاسم
+ui-after-11.xml	التكوين
+ui-after-11.xml	النماذج
+ui-after-11.xml	تفعيل
+ui-after-11.xml	حفظ
+ui-after-11.xml	عنوان URL الأساسي لـ API
+ui-after-11.xml	مسار API
+ui-after-11.xml	مفتاح API
+ui-after-12.xml	OpenAI
+ui-after-12.xml	إضافة نموذج جديد
+ui-after-12.xml	إعدادات متقدمة
+ui-after-12.xml	التكوين
+ui-after-12.xml	النماذج
+ui-after-12.xml	انقر على الزر أدناه لإضافة نماذج
+ui-after-12.xml	لا توجد نماذج
+ui-after-13.xml	OpenAI
+ui-after-13.xml	إعدادات متقدمة
+ui-after-13.xml	التكوين
+ui-after-13.xml	النماذج
+ui-after-13.xml	ترويسات مخصصة
+ui-after-14.xml	OpenAI
+ui-after-14.xml	إضافة نموذج جديد
+ui-after-14.xml	إعدادات متقدمة
+ui-after-14.xml	التكوين
+ui-after-14.xml	النماذج
+ui-after-14.xml	انقر على الزر أدناه لإضافة نماذج
+ui-after-14.xml	لا توجد نماذج
+ui-after-15.xml	إضافة
+ui-after-15.xml	إضافة نموذج
+ui-after-15.xml	إعدادات متقدمة
+ui-after-15.xml	إلغاء
+ui-after-15.xml	الإعدادات الأساسية
+ui-after-15.xml	الاسم المعروض للنموذج
+ui-after-15.xml	التضمين
+ui-after-15.xml	صورة
+ui-after-15.xml	محادثة
+ui-after-15.xml	معرّف النموذج
+ui-after-15.xml	نص
+ui-after-15.xml	نوع النموذج
+ui-after-15.xml	وسائط الإدخال
+ui-after-16.xml	إضافة
+ui-after-16.xml	إضافة نموذج
+ui-after-16.xml	إعدادات متقدمة
+ui-after-16.xml	إلغاء
+ui-after-16.xml	الإعدادات الأساسية
+ui-after-16.xml	الاسم المعروض للنموذج
+ui-after-16.xml	مثال: gpt-3.5-turbo
+ui-after-16.xml	معرّف النموذج
+ui-after-17.xml	OpenAI
+ui-after-17.xml	S
+ui-after-17.xml	seed-1
+ui-after-17.xml	إضافة نموذج جديد
+ui-after-17.xml	إعدادات متقدمة
+ui-after-17.xml	التكوين
+ui-after-17.xml	النماذج
+ui-after-17.xml	محادثة
+ui-after-18.xml	إضافة
+ui-after-18.xml	إضافة نموذج
+ui-after-18.xml	إعدادات متقدمة
+ui-after-18.xml	إلغاء
+ui-after-18.xml	الإعدادات الأساسية
+ui-after-18.xml	الاسم المعروض للنموذج
+ui-after-18.xml	التضمين
+ui-after-18.xml	صورة
+ui-after-18.xml	محادثة
+ui-after-18.xml	معرّف النموذج
+ui-after-18.xml	نص
+ui-after-18.xml	نوع النموذج
+ui-after-18.xml	وسائط الإدخال
+ui-after-19.xml	إضافة
+ui-after-19.xml	إضافة نموذج
+ui-after-19.xml	إعدادات متقدمة
+ui-after-19.xml	إلغاء
+ui-after-19.xml	الإعدادات الأساسية
+ui-after-19.xml	الاسم المعروض للنموذج
+ui-after-19.xml	مثال: gpt-3.5-turbo
+ui-after-19.xml	معرّف النموذج
+ui-after-2.xml	إعداد مساعدين مخصصين (وكلاء)
+ui-after-2.xml	اسمح بالإشعارات لرؤية تقدم المهام في الخلفية مثل توليد الذكاء الاصطناعي وخادم الويب
+ui-after-2.xml	الإشعارات
+ui-after-2.xml	الإضافات
+ui-after-2.xml	الإعدادات
+ui-after-2.xml	الإعدادات العامة
+ui-after-2.xml	التفضيلات
+ui-after-2.xml	المساعد
+ui-after-2.xml	المظهر والإشعارات وواجهة المستخدم والإعدادات العامة
+ui-after-2.xml	النظام
+ui-after-2.xml	داكن
+ui-after-2.xml	فاتح
+ui-after-2.xml	وضع الألوان
+ui-after-20.xml	OpenAI
+ui-after-20.xml	S
+ui-after-20.xml	seed-1
+ui-after-20.xml	seed-2
+ui-after-20.xml	إضافة نموذج جديد
+ui-after-20.xml	إعدادات متقدمة
+ui-after-20.xml	التكوين
+ui-after-20.xml	النماذج
+ui-after-20.xml	محادثة
+ui-after-21.xml	إضافة
+ui-after-21.xml	إضافة نموذج
+ui-after-21.xml	إعدادات متقدمة
+ui-after-21.xml	إلغاء
+ui-after-21.xml	الإعدادات الأساسية
+ui-after-21.xml	الاسم المعروض للنموذج
+ui-after-21.xml	التضمين
+ui-after-21.xml	صورة
+ui-after-21.xml	محادثة
+ui-after-21.xml	معرّف النموذج
+ui-after-21.xml	نص
+ui-after-21.xml	نوع النموذج
+ui-after-21.xml	وسائط الإدخال
+ui-after-22.xml	إضافة
+ui-after-22.xml	إضافة نموذج
+ui-after-22.xml	إعدادات متقدمة
+ui-after-22.xml	إلغاء
+ui-after-22.xml	الإعدادات الأساسية
+ui-after-22.xml	الاسم المعروض للنموذج
+ui-after-22.xml	مثال: gpt-3.5-turbo
+ui-after-22.xml	معرّف النموذج
+ui-after-23.xml	OpenAI
+ui-after-23.xml	S
+ui-after-23.xml	seed-1
+ui-after-23.xml	seed-2
+ui-after-23.xml	seed-3
+ui-after-23.xml	إضافة نموذج جديد
+ui-after-23.xml	إعدادات متقدمة
+ui-after-23.xml	التكوين
+ui-after-23.xml	النماذج
+ui-after-23.xml	محادثة
+ui-after-24.xml	إضافة
+ui-after-24.xml	إضافة نموذج
+ui-after-24.xml	إعدادات متقدمة
+ui-after-24.xml	إلغاء
+ui-after-24.xml	الإعدادات الأساسية
+ui-after-24.xml	الاسم المعروض للنموذج
+ui-after-24.xml	التضمين
+ui-after-24.xml	صورة
+ui-after-24.xml	محادثة
+ui-after-24.xml	معرّف النموذج
+ui-after-24.xml	نص
+ui-after-24.xml	نوع النموذج
+ui-after-24.xml	وسائط الإدخال
+ui-after-25.xml	إنشاء الوسائط
+ui-after-25.xml	المساعد الافتراضي
+ui-after-25.xml	المستخدم
+ui-after-25.xml	جديد
+ui-after-25.xml	سجل المحادثات
+ui-after-25.xml	صباح الخير&#128075;
+ui-after-25.xml	لا توجد محادثات
+ui-after-25.xml	مترجم الذكاء الاصطناعي
+ui-after-25.xml	محادثة
+ui-after-26.xml	إنشاء الوسائط
+ui-after-26.xml	المساعد الافتراضي
+ui-after-26.xml	المستخدم
+ui-after-26.xml	جديد
+ui-after-26.xml	سجل المحادثات
+ui-after-26.xml	صباح الخير&#128075;
+ui-after-26.xml	لا توجد محادثات
+ui-after-26.xml	مترجم الذكاء الاصطناعي
+ui-after-26.xml	محادثة
+ui-after-27.xml	إعدادات المساعد
+ui-after-27.xml	البحث عن المساعدين
+ui-after-27.xml	المساعد الافتراضي
+ui-after-28.xml	إنشاء الوسائط
+ui-after-28.xml	المساعد الافتراضي
+ui-after-28.xml	المستخدم
+ui-after-28.xml	جديد
+ui-after-28.xml	سجل المحادثات
+ui-after-28.xml	صباح الخير&#128075;
+ui-after-28.xml	لا توجد محادثات
+ui-after-28.xml	مترجم الذكاء الاصطناعي
+ui-after-28.xml	محادثة
+ui-after-29.xml	المفضلة
+ui-after-29.xml	لا توجد مفضلات بعد
+ui-after-3.xml	إعدادات User-Agent وطلبات الشبكة
+ui-after-3.xml	الألوان الديناميكية، السمة، وضع AMOLED الداكن
+ui-after-3.xml	الإشعارات
+ui-after-3.xml	التفضيلات
+ui-after-3.xml	الشبكة
+ui-after-3.xml	المظهر
+ui-after-3.xml	تفضيلات واجهة المستخدم
+ui-after-3.xml	تنبيهات التحديث، إشعارات توليد الرسائل، النافذة العائمة في الخلفية
+ui-after-3.xml	سلوك التفاعل، التمرير، إعدادات الإدخال
+ui-after-3.xml	عام
+ui-after-3.xml	عرض الرسائل، الخطوط، كتل التعليمات البرمجية
+ui-after-30.xml	إنشاء الوسائط
+ui-after-30.xml	المساعد الافتراضي
+ui-after-30.xml	المستخدم
+ui-after-30.xml	جديد
+ui-after-30.xml	سجل المحادثات
+ui-after-30.xml	صباح الخير&#128075;
+ui-after-30.xml	لا توجد محادثات
+ui-after-30.xml	مترجم الذكاء الاصطناعي
+ui-after-30.xml	محادثة
+ui-after-31.xml	0
+ui-after-31.xml	2027
+ui-after-31.xml	5
+ui-after-31.xml	أقل
+ui-after-31.xml	أكتوبر
+ui-after-31.xml	أكثر
+ui-after-31.xml	إجمالي الرسائل
+ui-after-31.xml	إجمالي المحادثات
+ui-after-31.xml	استخدام Token
+ui-after-31.xml	الأربعاء
+ui-after-31.xml	الإحصائيات
+ui-after-31.xml	الاثنين
+ui-after-31.xml	الجمعة
+ui-after-31.xml	الخريطة الحرارية للدردشة
+ui-after-31.xml	ديسمبر
+ui-after-31.xml	سبتمبر
+ui-after-31.xml	عدد مرات تشغيل التطبيق
+ui-after-31.xml	نوفمبر
+ui-after-32.xml	إنشاء الوسائط
+ui-after-32.xml	المساعد الافتراضي
+ui-after-32.xml	المستخدم
+ui-after-32.xml	جديد
+ui-after-32.xml	سجل المحادثات
+ui-after-32.xml	صباح الخير&#128075;
+ui-after-32.xml	لا توجد محادثات
+ui-after-32.xml	مترجم الذكاء الاصطناعي
+ui-after-32.xml	محادثة
+ui-after-33.xml	أدخل كلمات مفتاحية واضغط على بحث للعثور على الرسائل
+ui-after-33.xml	ابحث في محتوى الرسائل...
+ui-after-33.xml	البحث في الرسائل
+ui-after-33.xml	المساعد الحالي
+ui-after-33.xml	جميع المساعدين
+ui-after-34.xml	إنشاء الوسائط
+ui-after-34.xml	المساعد الافتراضي
+ui-after-34.xml	المستخدم
+ui-after-34.xml	جديد
+ui-after-34.xml	سجل المحادثات
+ui-after-34.xml	صباح الخير&#128075;
+ui-after-34.xml	لا توجد محادثات
+ui-after-34.xml	مترجم الذكاء الاصطناعي
+ui-after-34.xml	محادثة
+ui-after-35.xml	حسب آخر تحديث
+ui-after-35.xml	حسب تاريخ الإنشاء
+ui-after-36.xml	إنشاء الوسائط
+ui-after-36.xml	المساعد الافتراضي
+ui-after-36.xml	المستخدم
+ui-after-36.xml	جديد
+ui-after-36.xml	سجل المحادثات
+ui-after-36.xml	صباح الخير&#128075;
+ui-after-36.xml	لا توجد محادثات
+ui-after-36.xml	مترجم الذكاء الاصطناعي
+ui-after-36.xml	محادثة
+ui-after-37.xml	إعداد مساعدين مخصصين (وكلاء)
+ui-after-37.xml	اسمح بالإشعارات لرؤية تقدم المهام في الخلفية مثل توليد الذكاء الاصطناعي وخادم الويب
+ui-after-37.xml	الإشعارات
+ui-after-37.xml	الإضافات
+ui-after-37.xml	الإعدادات
+ui-after-37.xml	الإعدادات العامة
+ui-after-37.xml	التفضيلات
+ui-after-37.xml	المساعد
+ui-after-37.xml	المظهر والإشعارات وواجهة المستخدم والإعدادات العامة
+ui-after-37.xml	النظام
+ui-after-37.xml	داكن
+ui-after-37.xml	فاتح
+ui-after-37.xml	وضع الألوان
+ui-after-38.xml	إدارة المطالبات المخصصة واستخدامها
+ui-after-38.xml	إدارة حزم المهارات ليحمّلها الذكاء الاصطناعي عند الطلب
+ui-after-38.xml	إدارة قوالب الرسائل السريعة المشتركة
+ui-after-38.xml	إدارة مجلدات العمل المحلية التي يمكن للوكيل الوصول إليها
+ui-after-38.xml	الإضافات
+ui-after-38.xml	المطالبات
+ui-after-38.xml	رسائل سريعة
+ui-after-38.xml	مساحة العمل
+ui-after-38.xml	مهارات الوكيل
+ui-after-39.xml	Use when adding or reviewing an API route: what it accepts, what it returns, and which error it sends when it cannot.
+ui-after-39.xml	Use when building or reviewing a screen: spacing, type sizes, tap targets, right-to-left layout.
+ui-after-39.xml	Use when the person writes in Arabic, or asks for an answer in Arabic. Not for translating a document.
+ui-after-39.xml	Use when writing or checking a query, a migration or a schema, and when a number in a report has to name the query it came from.
+ui-after-39.xml	arabic-reply
+ui-after-39.xml	backend-api
+ui-after-39.xml	database-sql
+ui-after-39.xml	frontend-ui
+ui-after-39.xml	البحث في المهارات
+ui-after-39.xml	مدمج
+ui-after-39.xml	مهارات الوكيل
+ui-after-4.xml	استخدام خلفية سوداء نقية في السمة الداكنة، مناسب لشاشات AMOLED
+ui-after-4.xml	الألوان الديناميكية
+ui-after-4.xml	السمة
+ui-after-4.xml	المظهر
+ui-after-4.xml	الوضع الداكن AMOLED
+ui-after-4.xml	تخصيص نظام ألوان التطبيق
+ui-after-4.xml	توليد ألوان سمة التطبيق ديناميكيًا من خلفية الشاشة
+ui-after-40.xml	الإضافات
+ui-after-40.xml	البحث في الويب
+ui-after-40.xml	تم الإيقاف
+ui-after-40.xml	رسم
+ui-after-40.xml	رفع ملف
+ui-after-40.xml	صورة
+ui-after-40.xml	ضغط السجل
+ui-after-40.xml	كاميرا
+ui-after-41.xml	A
+ui-after-41.xml	Audit
+ui-after-41.xml	OpenAI
+ui-after-41.xml	S
+ui-after-41.xml	audit-1
+ui-after-41.xml	seed-2
+ui-after-41.xml	seed-3
+ui-after-41.xml	أدخل اسم النموذج للبحث
+ui-after-41.xml	محادثة
+ui-after-42.xml	A
+ui-after-42.xml	audit-1
+ui-after-42.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-42.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-42.xml	دردشة جديدة
+ui-after-43.xml	A
+ui-after-43.xml	MODE1
+ui-after-43.xml	audit-1
+ui-after-43.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-43.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-after-43.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-43.xml	المستخدم
+ui-after-43.xml	عنوان تجريبي
+ui-after-44.xml	A
+ui-after-44.xml	MODE1
+ui-after-44.xml	audit-1
+ui-after-44.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-44.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-after-44.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-44.xml	المستخدم
+ui-after-44.xml	عنوان تجريبي
+ui-after-45.xml	A
+ui-after-45.xml	MODE1
+ui-after-45.xml	MODE2
+ui-after-45.xml	audit-1
+ui-after-45.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-45.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-after-45.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-45.xml	المستخدم
+ui-after-45.xml	عنوان تجريبي
+ui-after-46.xml	A
+ui-after-46.xml	MODE1
+ui-after-46.xml	audit-1
+ui-after-46.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-46.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-after-46.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-46.xml	المستخدم
+ui-after-46.xml	عنوان تجريبي
+ui-after-47.xml	A
+ui-after-47.xml	MODE2
+ui-after-47.xml	MODE3
+ui-after-47.xml	audit-1
+ui-after-47.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-47.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-after-47.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-47.xml	المستخدم
+ui-after-47.xml	عنوان تجريبي
+ui-after-48.xml	A
+ui-after-48.xml	MODE2
+ui-after-48.xml	audit-1
+ui-after-48.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-48.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-after-48.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-48.xml	المستخدم
+ui-after-48.xml	عنوان تجريبي
+ui-after-49.xml	A
+ui-after-49.xml	MODE3
+ui-after-49.xml	MODE5
+ui-after-49.xml	audit-1
+ui-after-49.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-49.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-after-49.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-49.xml	المستخدم
+ui-after-49.xml	بيحاول يرد…
+ui-after-49.xml	عنوان تجريبي
+ui-after-5.xml	السمة
+ui-after-5.xml	اللون الديناميكي مُفعّل. قم بتعطيله في التفضيلات &gt; السمة لاستخدام سمات مخصصة.
+ui-after-50.xml	A
+ui-after-50.xml	MODE3
+ui-after-50.xml	audit-1
+ui-after-50.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-50.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-after-50.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-50.xml	المستخدم
+ui-after-50.xml	عنوان تجريبي
+ui-after-51.xml	A
+ui-after-51.xml	MODE4
+ui-after-51.xml	MODE5
+ui-after-51.xml	audit-1
+ui-after-51.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-51.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-after-51.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-51.xml	المستخدم
+ui-after-51.xml	بيحاول يرد…
+ui-after-51.xml	رد متأخر — المزوّد كان بيفكر.
+ui-after-51.xml	عنوان تجريبي
+ui-after-52.xml	إنشاء الوسائط
+ui-after-52.xml	المساعد الافتراضي
+ui-after-52.xml	المستخدم
+ui-after-52.xml	اليوم
+ui-after-52.xml	جديد
+ui-after-52.xml	سجل المحادثات
+ui-after-52.xml	صباح الخير&#128075;
+ui-after-52.xml	عنوان تجريبي
+ui-after-52.xml	مترجم الذكاء الاصطناعي
+ui-after-52.xml	محادثة
+ui-after-53.xml	1
+ui-after-53.xml	10
+ui-after-53.xml	2027
+ui-after-53.xml	9
+ui-after-53.xml	أقل
+ui-after-53.xml	أكتوبر
+ui-after-53.xml	أكثر
+ui-after-53.xml	إجمالي الرسائل
+ui-after-53.xml	إجمالي المحادثات
+ui-after-53.xml	استخدام Token
+ui-after-53.xml	الأربعاء
+ui-after-53.xml	الإحصائيات
+ui-after-53.xml	الاثنين
+ui-after-53.xml	الجمعة
+ui-after-53.xml	الخريطة الحرارية للدردشة
+ui-after-53.xml	ديسمبر
+ui-after-53.xml	سبتمبر
+ui-after-53.xml	عدد مرات تشغيل التطبيق
+ui-after-53.xml	نوفمبر
+ui-after-54.xml	إنشاء الوسائط
+ui-after-54.xml	المساعد الافتراضي
+ui-after-54.xml	المستخدم
+ui-after-54.xml	اليوم
+ui-after-54.xml	جديد
+ui-after-54.xml	سجل المحادثات
+ui-after-54.xml	صباح الخير&#128075;
+ui-after-54.xml	عنوان تجريبي
+ui-after-54.xml	مترجم الذكاء الاصطناعي
+ui-after-54.xml	محادثة
+ui-after-55.xml	إعداد مساعدين مخصصين (وكلاء)
+ui-after-55.xml	اسمح بالإشعارات لرؤية تقدم المهام في الخلفية مثل توليد الذكاء الاصطناعي وخادم الويب
+ui-after-55.xml	الإشعارات
+ui-after-55.xml	الإضافات
+ui-after-55.xml	الإعدادات
+ui-after-55.xml	الإعدادات العامة
+ui-after-55.xml	التفضيلات
+ui-after-55.xml	المساعد
+ui-after-55.xml	المظهر والإشعارات وواجهة المستخدم والإعدادات العامة
+ui-after-55.xml	النظام
+ui-after-55.xml	داكن
+ui-after-55.xml	فاتح
+ui-after-55.xml	وضع الألوان
+ui-after-56.xml	A
+ui-after-56.xml	APIMart
+ui-after-56.xml	DeepSeek
+ui-after-56.xml	Gemini
+ui-after-56.xml	Moonshot
+ui-after-56.xml	OpenAI
+ui-after-56.xml	SiliconFlow
+ui-after-56.xml	البحث عن المزوّدين
+ui-after-56.xml	المزوّدون
+ui-after-56.xml	مفعّل
+ui-after-56.xml	٠ نماذج
+ui-after-56.xml	٣ نماذج
+ui-after-57.xml	OpenAI
+ui-after-57.xml	https://audit.local
+ui-after-57.xml	إعدادات متقدمة
+ui-after-57.xml	الاسم
+ui-after-57.xml	التكوين
+ui-after-57.xml	النماذج
+ui-after-57.xml	تفعيل
+ui-after-57.xml	حفظ
+ui-after-57.xml	عنوان URL الأساسي لـ API
+ui-after-57.xml	مسار API
+ui-after-57.xml	مفتاح API
+ui-after-58.xml	OpenAI
+ui-after-58.xml	S
+ui-after-58.xml	seed-1
+ui-after-58.xml	seed-2
+ui-after-58.xml	seed-3
+ui-after-58.xml	إضافة نموذج جديد
+ui-after-58.xml	إعدادات متقدمة
+ui-after-58.xml	التكوين
+ui-after-58.xml	النماذج
+ui-after-58.xml	محادثة
+ui-after-59.xml	إنشاء الوسائط
+ui-after-59.xml	المساعد الافتراضي
+ui-after-59.xml	المستخدم
+ui-after-59.xml	اليوم
+ui-after-59.xml	جديد
+ui-after-59.xml	سجل المحادثات
+ui-after-59.xml	صباح الخير&#128075;
+ui-after-59.xml	عنوان تجريبي
+ui-after-59.xml	مترجم الذكاء الاصطناعي
+ui-after-59.xml	محادثة
+ui-after-6.xml	استخدام خلفية سوداء نقية في السمة الداكنة، مناسب لشاشات AMOLED
+ui-after-6.xml	الألوان الديناميكية
+ui-after-6.xml	السمة
+ui-after-6.xml	المظهر
+ui-after-6.xml	الوضع الداكن AMOLED
+ui-after-6.xml	تخصيص نظام ألوان التطبيق
+ui-after-6.xml	توليد ألوان سمة التطبيق ديناميكيًا من خلفية الشاشة
+ui-after-60.xml	A
+ui-after-60.xml	audit-1
+ui-after-60.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-60.xml	يرجى بدء محادثة أولاً قبل تعديل العنوان
+ui-after-61.xml	A
+ui-after-61.xml	audit-1
+ui-after-61.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-61.xml	يرجى بدء محادثة أولاً قبل تعديل العنوان
+ui-after-62.xml	إنشاء الوسائط
+ui-after-62.xml	المساعد الافتراضي
+ui-after-62.xml	المستخدم
+ui-after-62.xml	اليوم
+ui-after-62.xml	جديد
+ui-after-62.xml	سجل المحادثات
+ui-after-62.xml	صباح الخير&#128075;
+ui-after-62.xml	عنوان تجريبي
+ui-after-62.xml	مترجم الذكاء الاصطناعي
+ui-after-62.xml	محادثة
+ui-after-63.xml	إنشاء الوسائط
+ui-after-63.xml	المساعد الافتراضي
+ui-after-63.xml	المستخدم
+ui-after-63.xml	اليوم
+ui-after-63.xml	جديد
+ui-after-63.xml	سجل المحادثات
+ui-after-63.xml	صباح الخير&#128075;
+ui-after-63.xml	عنوان تجريبي
+ui-after-63.xml	مترجم الذكاء الاصطناعي
+ui-after-63.xml	محادثة
+ui-after-64.xml	المفضلة
+ui-after-64.xml	لا توجد مفضلات بعد
+ui-after-65.xml	إنشاء الوسائط
+ui-after-65.xml	المساعد الافتراضي
+ui-after-65.xml	المستخدم
+ui-after-65.xml	اليوم
+ui-after-65.xml	جديد
+ui-after-65.xml	سجل المحادثات
+ui-after-65.xml	صباح الخير&#128075;
+ui-after-65.xml	عنوان تجريبي
+ui-after-65.xml	مترجم الذكاء الاصطناعي
+ui-after-65.xml	محادثة
+ui-after-66.xml	1
+ui-after-66.xml	14
+ui-after-66.xml	2027
+ui-after-66.xml	9
+ui-after-66.xml	أقل
+ui-after-66.xml	أكتوبر
+ui-after-66.xml	أكثر
+ui-after-66.xml	إجمالي الرسائل
+ui-after-66.xml	إجمالي المحادثات
+ui-after-66.xml	استخدام Token
+ui-after-66.xml	الأربعاء
+ui-after-66.xml	الإحصائيات
+ui-after-66.xml	الاثنين
+ui-after-66.xml	الجمعة
+ui-after-66.xml	الخريطة الحرارية للدردشة
+ui-after-66.xml	ديسمبر
+ui-after-66.xml	سبتمبر
+ui-after-66.xml	عدد مرات تشغيل التطبيق
+ui-after-66.xml	نوفمبر
+ui-after-67.xml	A
+ui-after-67.xml	audit-1
+ui-after-67.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-67.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-67.xml	دردشة جديدة
+ui-after-68.xml	A
+ui-after-68.xml	NEWCHAT1
+ui-after-68.xml	audit-1
+ui-after-68.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-68.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-after-68.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-68.xml	المستخدم
+ui-after-68.xml	عنوان تجريبي
+ui-after-69.xml	إنشاء الوسائط
+ui-after-69.xml	المساعد الافتراضي
+ui-after-69.xml	المستخدم
+ui-after-69.xml	اليوم
+ui-after-69.xml	جديد
+ui-after-69.xml	سجل المحادثات
+ui-after-69.xml	صباح الخير&#128075;
+ui-after-69.xml	عنوان تجريبي
+ui-after-69.xml	مترجم الذكاء الاصطناعي
+ui-after-69.xml	محادثة
+ui-after-7.xml	Claude
+ui-after-7.xml	أبيض بسيط
+ui-after-7.xml	أخضر المرج
+ui-after-7.xml	أزرق المحيط
+ui-after-7.xml	أسود محايد
+ui-after-7.xml	أصفر الخريف
+ui-after-7.xml	استيراد
+ui-after-7.xml	السمات الجاهزة
+ui-after-7.xml	السمات المخصصة
+ui-after-7.xml	السمة
+ui-after-7.xml	جديد
+ui-after-7.xml	زجاج
+ui-after-7.xml	صحراء
+ui-after-7.xml	ليل القاهرة
+ui-after-7.xml	مرجان
+ui-after-7.xml	نيل
+ui-after-7.xml	وردي ساكورا
+ui-after-8.xml	Claude
+ui-after-8.xml	أبيض بسيط
+ui-after-8.xml	أخضر المرج
+ui-after-8.xml	أزرق المحيط
+ui-after-8.xml	أسود محايد
+ui-after-8.xml	أصفر الخريف
+ui-after-8.xml	استيراد
+ui-after-8.xml	السمات الجاهزة
+ui-after-8.xml	السمات المخصصة
+ui-after-8.xml	السمة
+ui-after-8.xml	جديد
+ui-after-8.xml	زجاج
+ui-after-8.xml	صحراء
+ui-after-8.xml	ليل القاهرة
+ui-after-8.xml	مرجان
+ui-after-8.xml	نيل
+ui-after-8.xml	وردي ساكورا
+ui-after-9.xml	إدارة حقن المطالبات والمهارات والمزيد
+ui-after-9.xml	إعداد مساعدين مخصصين (وكلاء)
+ui-after-9.xml	الإضافات
+ui-after-9.xml	الإعدادات
+ui-after-9.xml	التفضيلات
+ui-after-9.xml	المزوّدون
+ui-after-9.xml	المساعد
+ui-after-9.xml	المظهر والإشعارات وواجهة المستخدم والإعدادات العامة
+ui-after-9.xml	النظام
+ui-after-9.xml	النماذج والخدمات
+ui-after-9.xml	النموذج والمطالبة الافتراضيان
+ui-after-9.xml	تعيين النماذج الافتراضية لكل ميزة
+ui-after-9.xml	تكوين مزوّدي الذكاء الاصطناعي
+ui-after-9.xml	داكن
+ui-after-9.xml	غيّر لينك الغرفة اللي التطبيق بيتصل بيه
+ui-after-9.xml	فاتح
+ui-after-9.xml	لينك الغرفة
+ui-after-9.xml	وضع الألوان
+ui-after-assistant-settings.xml	إعدادات المساعد
+ui-after-assistant-settings.xml	البحث عن المساعدين
+ui-after-assistant-settings.xml	المساعد الافتراضي
+ui-after-chat-search.xml	أدخل كلمات مفتاحية واضغط على بحث للعثور على الرسائل
+ui-after-chat-search.xml	ابحث في محتوى الرسائل...
+ui-after-chat-search.xml	البحث في الرسائل
+ui-after-chat-search.xml	المساعد الحالي
+ui-after-chat-search.xml	جميع المساعدين
+ui-after-favorite__empty.xml	المفضلة
+ui-after-favorite__empty.xml	لا توجد مفضلات بعد
+ui-after-favorite__seeded.xml	المفضلة
+ui-after-favorite__seeded.xml	لا توجد مفضلات بعد
+ui-after-replies-drawer.xml	إنشاء الوسائط
+ui-after-replies-drawer.xml	المساعد الافتراضي
+ui-after-replies-drawer.xml	المستخدم
+ui-after-replies-drawer.xml	اليوم
+ui-after-replies-drawer.xml	جديد
+ui-after-replies-drawer.xml	سجل المحادثات
+ui-after-replies-drawer.xml	صباح الخير&#128075;
+ui-after-replies-drawer.xml	عنوان تجريبي
+ui-after-replies-drawer.xml	مترجم الذكاء الاصطناعي
+ui-after-replies-drawer.xml	محادثة
+ui-after-replies-late.xml	A
+ui-after-replies-late.xml	audit-1
+ui-after-replies-late.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-replies-late.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-replies-late.xml	دردشة جديدة
 ui-after-sort-order.xml	حسب آخر تحديث
 ui-after-sort-order.xml	حسب تاريخ الإنشاء
+ui-after-stats__empty.xml	1
+ui-after-stats__empty.xml	10
+ui-after-stats__empty.xml	2027
+ui-after-stats__empty.xml	9
+ui-after-stats__empty.xml	أقل
+ui-after-stats__empty.xml	أكتوبر
+ui-after-stats__empty.xml	أكثر
+ui-after-stats__empty.xml	إجمالي الرسائل
+ui-after-stats__empty.xml	إجمالي المحادثات
+ui-after-stats__empty.xml	استخدام Token
+ui-after-stats__empty.xml	الأربعاء
+ui-after-stats__empty.xml	الإحصائيات
+ui-after-stats__empty.xml	الاثنين
+ui-after-stats__empty.xml	الجمعة
+ui-after-stats__empty.xml	الخريطة الحرارية للدردشة
+ui-after-stats__empty.xml	ديسمبر
+ui-after-stats__empty.xml	سبتمبر
+ui-after-stats__empty.xml	عدد مرات تشغيل التطبيق
+ui-after-stats__empty.xml	نوفمبر
+ui-after-stats__seeded.xml	1
+ui-after-stats__seeded.xml	14
+ui-after-stats__seeded.xml	2027
+ui-after-stats__seeded.xml	9
+ui-after-stats__seeded.xml	أقل
+ui-after-stats__seeded.xml	أكتوبر
+ui-after-stats__seeded.xml	أكثر
+ui-after-stats__seeded.xml	إجمالي الرسائل
+ui-after-stats__seeded.xml	إجمالي المحادثات
+ui-after-stats__seeded.xml	استخدام Token
+ui-after-stats__seeded.xml	الأربعاء
+ui-after-stats__seeded.xml	الإحصائيات
+ui-after-stats__seeded.xml	الاثنين
+ui-after-stats__seeded.xml	الجمعة
+ui-after-stats__seeded.xml	الخريطة الحرارية للدردشة
+ui-after-stats__seeded.xml	ديسمبر
+ui-after-stats__seeded.xml	سبتمبر
+ui-after-stats__seeded.xml	عدد مرات تشغيل التطبيق
+ui-after-stats__seeded.xml	نوفمبر
+ui-after-visits.xml	A
+ui-after-visits.xml	audit-1
+ui-after-visits.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-after-visits.xml	الدردشة مع الذكاء الاصطناعي
+ui-after-visits.xml	دردشة جديدة
 ui-assistant-settings.xml	إعدادات المساعد
 ui-assistant-settings.xml	البحث عن المساعدين
 ui-assistant-settings.xml	المساعد الافتراضي
@@ -136,6 +855,11 @@ ui-before-1-models.xml	غيّر لينك الغرفة اللي التطبيق ب
 ui-before-1-models.xml	فاتح
 ui-before-1-models.xml	لينك الغرفة
 ui-before-1-models.xml	وضع الألوان
+ui-before-1-new-chat-input.xml	A
+ui-before-1-new-chat-input.xml	audit-1
+ui-before-1-new-chat-input.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-before-1-new-chat-input.xml	الدردشة مع الذكاء الاصطناعي
+ui-before-1-new-chat-input.xml	دردشة جديدة
 ui-before-1-newchat-1.xml	A
 ui-before-1-newchat-1.xml	audit-1
 ui-before-1-newchat-1.xml	audit-1 (Audit) / المساعد الافتراضي
@@ -455,6 +1179,19 @@ ui-before-13-tap.xml	audit-1
 ui-before-13-tap.xml	audit-1 (Audit) / المساعد الافتراضي
 ui-before-13-tap.xml	الدردشة مع الذكاء الاصطناعي
 ui-before-13-tap.xml	دردشة جديدة
+ui-before-14-tap.xml	A
+ui-before-14-tap.xml	NEWCHAT1
+ui-before-14-tap.xml	audit-1
+ui-before-14-tap.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-before-14-tap.xml	دردشة جديدة
+ui-before-15-tap.xml	A
+ui-before-15-tap.xml	NEWCHAT1
+ui-before-15-tap.xml	audit-1
+ui-before-15-tap.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-before-15-tap.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-before-15-tap.xml	الدردشة مع الذكاء الاصطناعي
+ui-before-15-tap.xml	المستخدم
+ui-before-15-tap.xml	عنوان تجريبي
 ui-before-2-drawer-empty.xml	A
 ui-before-2-drawer-empty.xml	audit-1
 ui-before-2-drawer-empty.xml	audit-1 (Audit) / المساعد الافتراضي
@@ -608,6 +1345,16 @@ ui-chat-drawer.xml	صباح الخير&#128075;
 ui-chat-drawer.xml	لا توجد محادثات
 ui-chat-drawer.xml	مترجم الذكاء الاصطناعي
 ui-chat-drawer.xml	محادثة
+ui-chat-drawer__after_message.xml	إنشاء الوسائط
+ui-chat-drawer__after_message.xml	المساعد الافتراضي
+ui-chat-drawer__after_message.xml	المستخدم
+ui-chat-drawer__after_message.xml	اليوم
+ui-chat-drawer__after_message.xml	جديد
+ui-chat-drawer__after_message.xml	سجل المحادثات
+ui-chat-drawer__after_message.xml	صباح الخير&#128075;
+ui-chat-drawer__after_message.xml	عنوان تجريبي
+ui-chat-drawer__after_message.xml	مترجم الذكاء الاصطناعي
+ui-chat-drawer__after_message.xml	محادثة
 ui-chat-drawer__after_reply.xml	إنشاء الوسائط
 ui-chat-drawer__after_reply.xml	المساعد الافتراضي
 ui-chat-drawer__after_reply.xml	المستخدم
@@ -638,8 +1385,415 @@ ui-chat.xml	audit-1
 ui-chat.xml	audit-1 (Audit) / المساعد الافتراضي
 ui-chat.xml	الدردشة مع الذكاء الاصطناعي
 ui-chat.xml	دردشة جديدة
+ui-check-advanced-tab.xml	OpenAI
+ui-check-advanced-tab.xml	إعدادات متقدمة
+ui-check-advanced-tab.xml	التكوين
+ui-check-advanced-tab.xml	النماذج
+ui-check-advanced-tab.xml	ترويسات مخصصة
+ui-check-assistant-settings.xml	إعدادات المساعد
+ui-check-assistant-settings.xml	البحث عن المساعدين
+ui-check-assistant-settings.xml	المساعد الافتراضي
+ui-check-before-drawer-open.xml	إنشاء الوسائط
+ui-check-before-drawer-open.xml	المساعد الافتراضي
+ui-check-before-drawer-open.xml	المستخدم
+ui-check-before-drawer-open.xml	اليوم
+ui-check-before-drawer-open.xml	جديد
+ui-check-before-drawer-open.xml	سجل المحادثات
+ui-check-before-drawer-open.xml	صباح الخير&#128075;
+ui-check-before-drawer-open.xml	عنوان تجريبي
+ui-check-before-drawer-open.xml	مترجم الذكاء الاصطناعي
+ui-check-before-drawer-open.xml	محادثة
+ui-check-chat-chip.xml	A
+ui-check-chat-chip.xml	Audit
+ui-check-chat-chip.xml	OpenAI
+ui-check-chat-chip.xml	S
+ui-check-chat-chip.xml	audit-1
+ui-check-chat-chip.xml	seed-2
+ui-check-chat-chip.xml	seed-3
+ui-check-chat-chip.xml	أدخل اسم النموذج للبحث
+ui-check-chat-chip.xml	محادثة
+ui-check-chat-drawer.xml	إنشاء الوسائط
+ui-check-chat-drawer.xml	المساعد الافتراضي
+ui-check-chat-drawer.xml	المستخدم
+ui-check-chat-drawer.xml	جديد
+ui-check-chat-drawer.xml	سجل المحادثات
+ui-check-chat-drawer.xml	صباح الخير&#128075;
+ui-check-chat-drawer.xml	لا توجد محادثات
+ui-check-chat-drawer.xml	مترجم الذكاء الاصطناعي
+ui-check-chat-drawer.xml	محادثة
+ui-check-chat-drawer__after_message.xml	إنشاء الوسائط
+ui-check-chat-drawer__after_message.xml	المساعد الافتراضي
+ui-check-chat-drawer__after_message.xml	المستخدم
+ui-check-chat-drawer__after_message.xml	اليوم
+ui-check-chat-drawer__after_message.xml	جديد
+ui-check-chat-drawer__after_message.xml	سجل المحادثات
+ui-check-chat-drawer__after_message.xml	صباح الخير&#128075;
+ui-check-chat-drawer__after_message.xml	عنوان تجريبي
+ui-check-chat-drawer__after_message.xml	مترجم الذكاء الاصطناعي
+ui-check-chat-drawer__after_message.xml	محادثة
+ui-check-chat-drawer__after_reply.xml	إنشاء الوسائط
+ui-check-chat-drawer__after_reply.xml	المساعد الافتراضي
+ui-check-chat-drawer__after_reply.xml	المستخدم
+ui-check-chat-drawer__after_reply.xml	اليوم
+ui-check-chat-drawer__after_reply.xml	جديد
+ui-check-chat-drawer__after_reply.xml	سجل المحادثات
+ui-check-chat-drawer__after_reply.xml	صباح الخير&#128075;
+ui-check-chat-drawer__after_reply.xml	عنوان تجريبي
+ui-check-chat-drawer__after_reply.xml	مترجم الذكاء الاصطناعي
+ui-check-chat-drawer__after_reply.xml	محادثة
+ui-check-chat-drawer__seeded.xml	إنشاء الوسائط
+ui-check-chat-drawer__seeded.xml	المساعد الافتراضي
+ui-check-chat-drawer__seeded.xml	المستخدم
+ui-check-chat-drawer__seeded.xml	اليوم
+ui-check-chat-drawer__seeded.xml	جديد
+ui-check-chat-drawer__seeded.xml	سجل المحادثات
+ui-check-chat-drawer__seeded.xml	صباح الخير&#128075;
+ui-check-chat-drawer__seeded.xml	عنوان تجريبي
+ui-check-chat-drawer__seeded.xml	مترجم الذكاء الاصطناعي
+ui-check-chat-drawer__seeded.xml	محادثة
+ui-check-chat-search.xml	أدخل كلمات مفتاحية واضغط على بحث للعثور على الرسائل
+ui-check-chat-search.xml	ابحث في محتوى الرسائل...
+ui-check-chat-search.xml	البحث في الرسائل
+ui-check-chat-search.xml	المساعد الحالي
+ui-check-chat-search.xml	جميع المساعدين
+ui-check-composer-menu.xml	الإضافات
+ui-check-composer-menu.xml	البحث في الويب
+ui-check-composer-menu.xml	تم الإيقاف
+ui-check-composer-menu.xml	رسم
+ui-check-composer-menu.xml	رفع ملف
+ui-check-composer-menu.xml	صورة
+ui-check-composer-menu.xml	ضغط السجل
+ui-check-composer-menu.xml	كاميرا
+ui-check-dark.xml	A
+ui-check-dark.xml	audit-1
+ui-check-dark.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-check-dark.xml	الدردشة مع الذكاء الاصطناعي
+ui-check-dark.xml	دردشة جديدة
+ui-check-drawer__empty.xml	إنشاء الوسائط
+ui-check-drawer__empty.xml	المساعد الافتراضي
+ui-check-drawer__empty.xml	المستخدم
+ui-check-drawer__empty.xml	جديد
+ui-check-drawer__empty.xml	سجل المحادثات
+ui-check-drawer__empty.xml	صباح الخير&#128075;
+ui-check-drawer__empty.xml	لا توجد محادثات
+ui-check-drawer__empty.xml	مترجم الذكاء الاصطناعي
+ui-check-drawer__empty.xml	محادثة
+ui-check-drawer__seeded.xml	إنشاء الوسائط
+ui-check-drawer__seeded.xml	المساعد الافتراضي
+ui-check-drawer__seeded.xml	المستخدم
+ui-check-drawer__seeded.xml	اليوم
+ui-check-drawer__seeded.xml	جديد
+ui-check-drawer__seeded.xml	سجل المحادثات
+ui-check-drawer__seeded.xml	صباح الخير&#128075;
+ui-check-drawer__seeded.xml	عنوان تجريبي
+ui-check-drawer__seeded.xml	مترجم الذكاء الاصطناعي
+ui-check-drawer__seeded.xml	محادثة
+ui-check-favorite__empty.xml	المفضلة
+ui-check-favorite__empty.xml	لا توجد مفضلات بعد
+ui-check-favorite__seeded.xml	المفضلة
+ui-check-favorite__seeded.xml	لا توجد مفضلات بعد
+ui-check-models-add.xml	إضافة
+ui-check-models-add.xml	إضافة نموذج
+ui-check-models-add.xml	إعدادات متقدمة
+ui-check-models-add.xml	إلغاء
+ui-check-models-add.xml	الإعدادات الأساسية
+ui-check-models-add.xml	الاسم المعروض للنموذج
+ui-check-models-add.xml	التضمين
+ui-check-models-add.xml	صورة
+ui-check-models-add.xml	محادثة
+ui-check-models-add.xml	معرّف النموذج
+ui-check-models-add.xml	نص
+ui-check-models-add.xml	نوع النموذج
+ui-check-models-add.xml	وسائط الإدخال
+ui-check-models-bottom__empty.xml	A
+ui-check-models-bottom__empty.xml	Alibaba Cloud
+ui-check-models-bottom__empty.xml	DeepSeek
+ui-check-models-bottom__empty.xml	Moonshot
+ui-check-models-bottom__empty.xml	OpenRouter
+ui-check-models-bottom__empty.xml	SiliconFlow
+ui-check-models-bottom__empty.xml	Vercel AI Gateway
+ui-check-models-bottom__empty.xml	Volcano Engine
+ui-check-models-bottom__empty.xml	البحث عن المزوّدين
+ui-check-models-bottom__empty.xml	المزوّدون
+ui-check-models-bottom__empty.xml	مفعّل
+ui-check-models-bottom__empty.xml	٠ نماذج
+ui-check-models-tab2.xml	OpenAI
+ui-check-models-tab2.xml	إضافة نموذج جديد
+ui-check-models-tab2.xml	إعدادات متقدمة
+ui-check-models-tab2.xml	التكوين
+ui-check-models-tab2.xml	النماذج
+ui-check-models-tab2.xml	انقر على الزر أدناه لإضافة نماذج
+ui-check-models-tab2.xml	لا توجد نماذج
+ui-check-models-tab__empty.xml	OpenAI
+ui-check-models-tab__empty.xml	إضافة نموذج جديد
+ui-check-models-tab__empty.xml	إعدادات متقدمة
+ui-check-models-tab__empty.xml	التكوين
+ui-check-models-tab__empty.xml	النماذج
+ui-check-models-tab__empty.xml	انقر على الزر أدناه لإضافة نماذج
+ui-check-models-tab__empty.xml	لا توجد نماذج
+ui-check-models-tab__seeded.xml	OpenAI
+ui-check-models-tab__seeded.xml	S
+ui-check-models-tab__seeded.xml	seed-1
+ui-check-models-tab__seeded.xml	seed-2
+ui-check-models-tab__seeded.xml	seed-3
+ui-check-models-tab__seeded.xml	إضافة نموذج جديد
+ui-check-models-tab__seeded.xml	إعدادات متقدمة
+ui-check-models-tab__seeded.xml	التكوين
+ui-check-models-tab__seeded.xml	النماذج
+ui-check-models-tab__seeded.xml	محادثة
+ui-check-models-top.xml	A
+ui-check-models-top.xml	APIMart
+ui-check-models-top.xml	DeepSeek
+ui-check-models-top.xml	Gemini
+ui-check-models-top.xml	Moonshot
+ui-check-models-top.xml	OpenAI
+ui-check-models-top.xml	SiliconFlow
+ui-check-models-top.xml	البحث عن المزوّدين
+ui-check-models-top.xml	المزوّدون
+ui-check-models-top.xml	مفعّل
+ui-check-models-top.xml	٠ نماذج
+ui-check-models.xml	A
+ui-check-models.xml	APIMart
+ui-check-models.xml	DeepSeek
+ui-check-models.xml	Gemini
+ui-check-models.xml	Moonshot
+ui-check-models.xml	OpenAI
+ui-check-models.xml	SiliconFlow
+ui-check-models.xml	البحث عن المزوّدين
+ui-check-models.xml	المزوّدون
+ui-check-models.xml	مفعّل
+ui-check-models.xml	٠ نماذج
+ui-check-models__seeded.xml	A
+ui-check-models__seeded.xml	APIMart
+ui-check-models__seeded.xml	DeepSeek
+ui-check-models__seeded.xml	Gemini
+ui-check-models__seeded.xml	Moonshot
+ui-check-models__seeded.xml	OpenAI
+ui-check-models__seeded.xml	SiliconFlow
+ui-check-models__seeded.xml	البحث عن المزوّدين
+ui-check-models__seeded.xml	المزوّدون
+ui-check-models__seeded.xml	مفعّل
+ui-check-models__seeded.xml	٠ نماذج
+ui-check-models__seeded.xml	٣ نماذج
+ui-check-open.xml	A
+ui-check-open.xml	audit-1
+ui-check-open.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-check-open.xml	الدردشة مع الذكاء الاصطناعي
+ui-check-open.xml	دردشة جديدة
+ui-check-prefs.xml	إعدادات User-Agent وطلبات الشبكة
+ui-check-prefs.xml	الألوان الديناميكية، السمة، وضع AMOLED الداكن
+ui-check-prefs.xml	الإشعارات
+ui-check-prefs.xml	التفضيلات
+ui-check-prefs.xml	الشبكة
+ui-check-prefs.xml	المظهر
+ui-check-prefs.xml	تفضيلات واجهة المستخدم
+ui-check-prefs.xml	تنبيهات التحديث، إشعارات توليد الرسائل، النافذة العائمة في الخلفية
+ui-check-prefs.xml	سلوك التفاعل، التمرير، إعدادات الإدخال
+ui-check-prefs.xml	عام
+ui-check-prefs.xml	عرض الرسائل، الخطوط، كتل التعليمات البرمجية
+ui-check-provider.xml	OpenAI
+ui-check-provider.xml	https://audit.local
+ui-check-provider.xml	إعدادات متقدمة
+ui-check-provider.xml	الاسم
+ui-check-provider.xml	التكوين
+ui-check-provider.xml	النماذج
+ui-check-provider.xml	تفعيل
+ui-check-provider.xml	حفظ
+ui-check-provider.xml	عنوان URL الأساسي لـ API
+ui-check-provider.xml	مسار API
+ui-check-provider.xml	مفتاح API
+ui-check-reply-error.xml	A
+ui-check-reply-error.xml	MODE1
+ui-check-reply-error.xml	MODE2
+ui-check-reply-error.xml	audit-1
+ui-check-reply-error.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-check-reply-error.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-check-reply-error.xml	الدردشة مع الذكاء الاصطناعي
+ui-check-reply-error.xml	المستخدم
+ui-check-reply-error.xml	عنوان تجريبي
+ui-check-reply-hang-late.xml	A
+ui-check-reply-hang-late.xml	MODE4
+ui-check-reply-hang-late.xml	MODE5
+ui-check-reply-hang-late.xml	audit-1
+ui-check-reply-hang-late.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-check-reply-hang-late.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-check-reply-hang-late.xml	الدردشة مع الذكاء الاصطناعي
+ui-check-reply-hang-late.xml	المستخدم
+ui-check-reply-hang-late.xml	الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+ui-check-reply-hang-late.xml	رد متأخر — المزوّد كان بيفكر.
+ui-check-reply-hang-late.xml	عنوان تجريبي
+ui-check-reply-hang.xml	A
+ui-check-reply-hang.xml	MODE4
+ui-check-reply-hang.xml	MODE5
+ui-check-reply-hang.xml	audit-1
+ui-check-reply-hang.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-check-reply-hang.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-check-reply-hang.xml	الدردشة مع الذكاء الاصطناعي
+ui-check-reply-hang.xml	المستخدم
+ui-check-reply-hang.xml	الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+ui-check-reply-hang.xml	رد متأخر — المزوّد كان بيفكر.
+ui-check-reply-hang.xml	عنوان تجريبي
+ui-check-reply-retry.xml	A
+ui-check-reply-retry.xml	MODE4
+ui-check-reply-retry.xml	MODE5
+ui-check-reply-retry.xml	audit-1
+ui-check-reply-retry.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-check-reply-retry.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-check-reply-retry.xml	الدردشة مع الذكاء الاصطناعي
+ui-check-reply-retry.xml	المستخدم
+ui-check-reply-retry.xml	الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+ui-check-reply-retry.xml	رد متأخر — المزوّد كان بيفكر.
+ui-check-reply-retry.xml	عنوان تجريبي
+ui-check-reply-slow.xml	A
+ui-check-reply-slow.xml	MODE3
+ui-check-reply-slow.xml	MODE5
+ui-check-reply-slow.xml	audit-1
+ui-check-reply-slow.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-check-reply-slow.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-check-reply-slow.xml	الدردشة مع الذكاء الاصطناعي
+ui-check-reply-slow.xml	المستخدم
+ui-check-reply-slow.xml	رد متأخر — المزوّد كان بيفكر.
+ui-check-reply-slow.xml	عنوان تجريبي
+ui-check-reply-tool.xml	A
+ui-check-reply-tool.xml	MODE2
+ui-check-reply-tool.xml	MODE3
+ui-check-reply-tool.xml	audit-1
+ui-check-reply-tool.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-check-reply-tool.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-check-reply-tool.xml	الدردشة مع الذكاء الاصطناعي
+ui-check-reply-tool.xml	المستخدم
+ui-check-reply-tool.xml	عنوان تجريبي
+ui-check-reply-wait.xml	A
+ui-check-reply-wait.xml	MODE3
+ui-check-reply-wait.xml	MODE5
+ui-check-reply-wait.xml	audit-1
+ui-check-reply-wait.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-check-reply-wait.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-check-reply-wait.xml	الدردشة مع الذكاء الاصطناعي
+ui-check-reply-wait.xml	المستخدم
+ui-check-reply-wait.xml	رد متأخر — المزوّد كان بيفكر.
+ui-check-reply-wait.xml	عنوان تجريبي
+ui-check-reply.xml	A
+ui-check-reply.xml	MODE1
+ui-check-reply.xml	audit-1
+ui-check-reply.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-check-reply.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-check-reply.xml	الدردشة مع الذكاء الاصطناعي
+ui-check-reply.xml	المستخدم
+ui-check-reply.xml	عنوان تجريبي
+ui-check-settings-bottom.xml	إدارة حقن المطالبات والمهارات والمزيد
+ui-check-settings-bottom.xml	إعداد مساعدين مخصصين (وكلاء)
+ui-check-settings-bottom.xml	الإضافات
+ui-check-settings-bottom.xml	الإعدادات
+ui-check-settings-bottom.xml	التفضيلات
+ui-check-settings-bottom.xml	المزوّدون
+ui-check-settings-bottom.xml	المساعد
+ui-check-settings-bottom.xml	المظهر والإشعارات وواجهة المستخدم والإعدادات العامة
+ui-check-settings-bottom.xml	النظام
+ui-check-settings-bottom.xml	النماذج والخدمات
+ui-check-settings-bottom.xml	النموذج والمطالبة الافتراضيان
+ui-check-settings-bottom.xml	تعيين النماذج الافتراضية لكل ميزة
+ui-check-settings-bottom.xml	تكوين مزوّدي الذكاء الاصطناعي
+ui-check-settings-bottom.xml	داكن
+ui-check-settings-bottom.xml	غيّر لينك الغرفة اللي التطبيق بيتصل بيه
+ui-check-settings-bottom.xml	فاتح
+ui-check-settings-bottom.xml	لينك الغرفة
+ui-check-settings-bottom.xml	وضع الألوان
+ui-check-settings-dark.xml	إدارة حقن المطالبات والمهارات والمزيد
+ui-check-settings-dark.xml	إعداد مساعدين مخصصين (وكلاء)
+ui-check-settings-dark.xml	الإضافات
+ui-check-settings-dark.xml	الإعدادات
+ui-check-settings-dark.xml	التفضيلات
+ui-check-settings-dark.xml	المزوّدون
+ui-check-settings-dark.xml	المساعد
+ui-check-settings-dark.xml	المظهر والإشعارات وواجهة المستخدم والإعدادات العامة
+ui-check-settings-dark.xml	النظام
+ui-check-settings-dark.xml	النماذج والخدمات
+ui-check-settings-dark.xml	النموذج والمطالبة الافتراضيان
+ui-check-settings-dark.xml	تعيين النماذج الافتراضية لكل ميزة
+ui-check-settings-dark.xml	تكوين مزوّدي الذكاء الاصطناعي
+ui-check-settings-dark.xml	داكن
+ui-check-settings-dark.xml	غيّر لينك الغرفة اللي التطبيق بيتصل بيه
+ui-check-settings-dark.xml	فاتح
+ui-check-settings-dark.xml	لينك الغرفة
+ui-check-settings-dark.xml	وضع الألوان
+ui-check-settings.xml	إعداد مساعدين مخصصين (وكلاء)
+ui-check-settings.xml	اسمح بالإشعارات لرؤية تقدم المهام في الخلفية مثل توليد الذكاء الاصطناعي وخادم الويب
+ui-check-settings.xml	الإشعارات
+ui-check-settings.xml	الإضافات
+ui-check-settings.xml	الإعدادات
+ui-check-settings.xml	الإعدادات العامة
+ui-check-settings.xml	التفضيلات
+ui-check-settings.xml	المساعد
+ui-check-settings.xml	المظهر والإشعارات وواجهة المستخدم والإعدادات العامة
+ui-check-settings.xml	النظام
+ui-check-settings.xml	داكن
+ui-check-settings.xml	فاتح
+ui-check-settings.xml	وضع الألوان
 ui-check-sort-order.xml	حسب آخر تحديث
 ui-check-sort-order.xml	حسب تاريخ الإنشاء
+ui-check-stats__empty.xml	1
+ui-check-stats__empty.xml	10
+ui-check-stats__empty.xml	2027
+ui-check-stats__empty.xml	9
+ui-check-stats__empty.xml	أقل
+ui-check-stats__empty.xml	أكتوبر
+ui-check-stats__empty.xml	أكثر
+ui-check-stats__empty.xml	إجمالي الرسائل
+ui-check-stats__empty.xml	إجمالي المحادثات
+ui-check-stats__empty.xml	استخدام Token
+ui-check-stats__empty.xml	الأربعاء
+ui-check-stats__empty.xml	الإحصائيات
+ui-check-stats__empty.xml	الاثنين
+ui-check-stats__empty.xml	الجمعة
+ui-check-stats__empty.xml	الخريطة الحرارية للدردشة
+ui-check-stats__empty.xml	ديسمبر
+ui-check-stats__empty.xml	سبتمبر
+ui-check-stats__empty.xml	عدد مرات تشغيل التطبيق
+ui-check-stats__empty.xml	نوفمبر
+ui-check-stats__seeded.xml	1
+ui-check-stats__seeded.xml	14
+ui-check-stats__seeded.xml	2027
+ui-check-stats__seeded.xml	9
+ui-check-stats__seeded.xml	أقل
+ui-check-stats__seeded.xml	أكتوبر
+ui-check-stats__seeded.xml	أكثر
+ui-check-stats__seeded.xml	إجمالي الرسائل
+ui-check-stats__seeded.xml	إجمالي المحادثات
+ui-check-stats__seeded.xml	استخدام Token
+ui-check-stats__seeded.xml	الأربعاء
+ui-check-stats__seeded.xml	الإحصائيات
+ui-check-stats__seeded.xml	الاثنين
+ui-check-stats__seeded.xml	الجمعة
+ui-check-stats__seeded.xml	الخريطة الحرارية للدردشة
+ui-check-stats__seeded.xml	ديسمبر
+ui-check-stats__seeded.xml	سبتمبر
+ui-check-stats__seeded.xml	عدد مرات تشغيل التطبيق
+ui-check-stats__seeded.xml	نوفمبر
+ui-check-theme-after.xml	استخدام خلفية سوداء نقية في السمة الداكنة، مناسب لشاشات AMOLED
+ui-check-theme-after.xml	الألوان الديناميكية
+ui-check-theme-after.xml	السمة
+ui-check-theme-after.xml	المظهر
+ui-check-theme-after.xml	الوضع الداكن AMOLED
+ui-check-theme-after.xml	تخصيص نظام ألوان التطبيق
+ui-check-theme-after.xml	توليد ألوان سمة التطبيق ديناميكيًا من خلفية الشاشة
+ui-check-theme.xml	استخدام خلفية سوداء نقية في السمة الداكنة، مناسب لشاشات AMOLED
+ui-check-theme.xml	الألوان الديناميكية
+ui-check-theme.xml	السمة
+ui-check-theme.xml	المظهر
+ui-check-theme.xml	الوضع الداكن AMOLED
+ui-check-theme.xml	تخصيص نظام ألوان التطبيق
+ui-check-theme.xml	توليد ألوان سمة التطبيق ديناميكيًا من خلفية الشاشة
+ui-composer-menu-before.xml	A
+ui-composer-menu-before.xml	audit-1
+ui-composer-menu-before.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-composer-menu-before.xml	الدردشة مع الذكاء الاصطناعي
+ui-composer-menu-before.xml	دردشة جديدة
+ui-composer-menu-closed.xml	A
+ui-composer-menu-closed.xml	audit-1
+ui-composer-menu-closed.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-composer-menu-closed.xml	الدردشة مع الذكاء الاصطناعي
+ui-composer-menu-closed.xml	دردشة جديدة
 ui-composer-menu.xml	الإضافات
 ui-composer-menu.xml	البحث في الويب
 ui-composer-menu.xml	تم الإيقاف
@@ -653,6 +1807,11 @@ ui-dark.xml	audit-1
 ui-dark.xml	audit-1 (Audit) / المساعد الافتراضي
 ui-dark.xml	الدردشة مع الذكاء الاصطناعي
 ui-dark.xml	دردشة جديدة
+ui-drawer-before-newchat.xml	A
+ui-drawer-before-newchat.xml	audit-1
+ui-drawer-before-newchat.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-drawer-before-newchat.xml	الدردشة مع الذكاء الاصطناعي
+ui-drawer-before-newchat.xml	دردشة جديدة
 ui-drawer__empty.xml	إنشاء الوسائط
 ui-drawer__empty.xml	المساعد الافتراضي
 ui-drawer__empty.xml	المستخدم
@@ -685,6 +1844,29 @@ ui-favorite__empty.xml	المفضلة
 ui-favorite__empty.xml	لا توجد مفضلات بعد
 ui-favorite__seeded.xml	المفضلة
 ui-favorite__seeded.xml	لا توجد مفضلات بعد
+ui-favourite-menu.xml	إنشاء الوسائط
+ui-favourite-menu.xml	اضغط على زر + لبدء توليد الصور أو الفيديوهات
+ui-favourite-menu.xml	لا توجد جلسات بعد
+ui-hang-before.xml	A
+ui-hang-before.xml	MODE3
+ui-hang-before.xml	MODE4
+ui-hang-before.xml	audit-1
+ui-hang-before.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-hang-before.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-hang-before.xml	المستخدم
+ui-hang-before.xml	عنوان تجريبي
+ui-home.xml	A
+ui-home.xml	audit-1
+ui-home.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-home.xml	الدردشة مع الذكاء الاصطناعي
+ui-home.xml	دردشة جديدة
+ui-instrument.xml	A
+ui-instrument.xml	audit-1
+ui-instrument.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-instrument.xml	الدردشة مع الذكاء الاصطناعي
+ui-instrument.xml	دردشة جديدة
+ui-learn-favorite__seeded.xml	المفضلة
+ui-learn-favorite__seeded.xml	لا توجد مفضلات بعد
 ui-models-add.xml	إضافة
 ui-models-add.xml	إضافة نموذج
 ui-models-add.xml	إعدادات متقدمة
@@ -710,6 +1892,16 @@ ui-models-bottom__empty.xml	البحث عن المزوّدين
 ui-models-bottom__empty.xml	المزوّدون
 ui-models-bottom__empty.xml	مفعّل
 ui-models-bottom__empty.xml	٠ نماذج
+ui-models-seeded.xml	OpenAI
+ui-models-seeded.xml	S
+ui-models-seeded.xml	seed-1
+ui-models-seeded.xml	seed-2
+ui-models-seeded.xml	seed-3
+ui-models-seeded.xml	إضافة نموذج جديد
+ui-models-seeded.xml	إعدادات متقدمة
+ui-models-seeded.xml	التكوين
+ui-models-seeded.xml	النماذج
+ui-models-seeded.xml	محادثة
 ui-models-tab2.xml	OpenAI
 ui-models-tab2.xml	إضافة نموذج جديد
 ui-models-tab2.xml	إعدادات متقدمة
@@ -779,6 +1971,36 @@ ui-models__seeded.xml	المزوّدون
 ui-models__seeded.xml	مفعّل
 ui-models__seeded.xml	٠ نماذج
 ui-models__seeded.xml	٣ نماذج
+ui-newchat-1-after.xml	A
+ui-newchat-1-after.xml	audit-1
+ui-newchat-1-after.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-newchat-1-after.xml	الدردشة مع الذكاء الاصطناعي
+ui-newchat-1-after.xml	دردشة جديدة
+ui-newchat-1-before.xml	A
+ui-newchat-1-before.xml	audit-1
+ui-newchat-1-before.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-newchat-1-before.xml	الدردشة مع الذكاء الاصطناعي
+ui-newchat-1-before.xml	دردشة جديدة
+ui-newchat-2-after.xml	A
+ui-newchat-2-after.xml	audit-1
+ui-newchat-2-after.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-newchat-2-after.xml	الدردشة مع الذكاء الاصطناعي
+ui-newchat-2-after.xml	دردشة جديدة
+ui-newchat-2-before.xml	A
+ui-newchat-2-before.xml	audit-1
+ui-newchat-2-before.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-newchat-2-before.xml	الدردشة مع الذكاء الاصطناعي
+ui-newchat-2-before.xml	دردشة جديدة
+ui-newchat-send-before-typing.xml	A
+ui-newchat-send-before-typing.xml	audit-1
+ui-newchat-send-before-typing.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-newchat-send-before-typing.xml	الدردشة مع الذكاء الاصطناعي
+ui-newchat-send-before-typing.xml	دردشة جديدة
+ui-newchat-send-typed.xml	A
+ui-newchat-send-typed.xml	NEWCHAT1
+ui-newchat-send-typed.xml	audit-1
+ui-newchat-send-typed.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-newchat-send-typed.xml	دردشة جديدة
 ui-open.xml	A
 ui-open.xml	audit-1
 ui-open.xml	audit-1 (Audit) / المساعد الافتراضي
@@ -795,6 +2017,29 @@ ui-prefs.xml	تنبيهات التحديث، إشعارات توليد الرس�
 ui-prefs.xml	سلوك التفاعل، التمرير، إعدادات الإدخال
 ui-prefs.xml	عام
 ui-prefs.xml	عرض الرسائل، الخطوط، كتل التعليمات البرمجية
+ui-probe-hang.xml	A
+ui-probe-hang.xml	MODE4
+ui-probe-hang.xml	MODE5
+ui-probe-hang.xml	audit-1
+ui-probe-hang.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-probe-hang.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-probe-hang.xml	الدردشة مع الذكاء الاصطناعي
+ui-probe-hang.xml	المستخدم
+ui-probe-hang.xml	الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+ui-probe-hang.xml	رد متأخر — المزوّد كان بيفكر.
+ui-probe-hang.xml	عنوان تجريبي
+ui-probe-hang.xml	فشل توليد الرسالة
+ui-probe-settle.xml	A
+ui-probe-settle.xml	MODE4
+ui-probe-settle.xml	MODE5
+ui-probe-settle.xml	audit-1
+ui-probe-settle.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-probe-settle.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-probe-settle.xml	الدردشة مع الذكاء الاصطناعي
+ui-probe-settle.xml	المستخدم
+ui-probe-settle.xml	الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
+ui-probe-settle.xml	رد متأخر — المزوّد كان بيفكر.
+ui-probe-settle.xml	عنوان تجريبي
 ui-probe-slow.xml	A
 ui-probe-slow.xml	MODE3
 ui-probe-slow.xml	MODE5
@@ -805,6 +2050,14 @@ ui-probe-slow.xml	الدردشة مع الذكاء الاصطناعي
 ui-probe-slow.xml	المستخدم
 ui-probe-slow.xml	رد متأخر — المزوّد كان بيفكر.
 ui-probe-slow.xml	عنوان تجريبي
+ui-probe.xml	A
+ui-probe.xml	NEWCHAT1
+ui-probe.xml	audit-1
+ui-probe.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-probe.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-probe.xml	الدردشة مع الذكاء الاصطناعي
+ui-probe.xml	المستخدم
+ui-probe.xml	عنوان تجريبي
 ui-provider.xml	OpenAI
 ui-provider.xml	https://audit.local
 ui-provider.xml	إعدادات متقدمة
@@ -816,6 +2069,56 @@ ui-provider.xml	حفظ
 ui-provider.xml	عنوان URL الأساسي لـ API
 ui-provider.xml	مسار API
 ui-provider.xml	مفتاح API
+ui-reach-chat-drawer.xml	إنشاء الوسائط
+ui-reach-chat-drawer.xml	المساعد الافتراضي
+ui-reach-chat-drawer.xml	المستخدم
+ui-reach-chat-drawer.xml	جديد
+ui-reach-chat-drawer.xml	سجل المحادثات
+ui-reach-chat-drawer.xml	صباح الخير&#128075;
+ui-reach-chat-drawer.xml	لا توجد محادثات
+ui-reach-chat-drawer.xml	مترجم الذكاء الاصطناعي
+ui-reach-chat-drawer.xml	محادثة
+ui-reach-chat-drawer__after_message.xml	A
+ui-reach-chat-drawer__after_message.xml	NEWCHAT1
+ui-reach-chat-drawer__after_message.xml	audit-1
+ui-reach-chat-drawer__after_message.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-reach-chat-drawer__after_message.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-reach-chat-drawer__after_message.xml	الدردشة مع الذكاء الاصطناعي
+ui-reach-chat-drawer__after_message.xml	المستخدم
+ui-reach-chat-drawer__after_message.xml	عنوان تجريبي
+ui-reach-chat-drawer__after_reply.xml	A
+ui-reach-chat-drawer__after_reply.xml	audit-1
+ui-reach-chat-drawer__after_reply.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-reach-chat-drawer__after_reply.xml	الدردشة مع الذكاء الاصطناعي
+ui-reach-chat-drawer__after_reply.xml	دردشة جديدة
+ui-reach-chat-drawer__seeded.xml	A
+ui-reach-chat-drawer__seeded.xml	audit-1
+ui-reach-chat-drawer__seeded.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-reach-chat-drawer__seeded.xml	الدردشة مع الذكاء الاصطناعي
+ui-reach-chat-drawer__seeded.xml	دردشة جديدة
+ui-reach-stats__empty.xml	إنشاء الوسائط
+ui-reach-stats__empty.xml	المساعد الافتراضي
+ui-reach-stats__empty.xml	المستخدم
+ui-reach-stats__empty.xml	اليوم
+ui-reach-stats__empty.xml	جديد
+ui-reach-stats__empty.xml	سجل المحادثات
+ui-reach-stats__empty.xml	صباح الخير&#128075;
+ui-reach-stats__empty.xml	عنوان تجريبي
+ui-reach-stats__empty.xml	مترجم الذكاء الاصطناعي
+ui-reach-stats__empty.xml	محادثة
+ui-reply-before-typing.xml	A
+ui-reply-before-typing.xml	audit-1
+ui-reply-before-typing.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-reply-before-typing.xml	الدردشة مع الذكاء الاصطناعي
+ui-reply-before-typing.xml	دردشة جديدة
+ui-reply-error-before-typing.xml	A
+ui-reply-error-before-typing.xml	MODE1
+ui-reply-error-before-typing.xml	audit-1
+ui-reply-error-before-typing.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-reply-error-before-typing.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-reply-error-before-typing.xml	الدردشة مع الذكاء الاصطناعي
+ui-reply-error-before-typing.xml	المستخدم
+ui-reply-error-before-typing.xml	عنوان تجريبي
 ui-reply-error-typed.xml	A
 ui-reply-error-typed.xml	MODE1
 ui-reply-error-typed.xml	MODE2
@@ -833,6 +2136,14 @@ ui-reply-error.xml	أهلًا بك — ده رد من جوه التطبيق.
 ui-reply-error.xml	الدردشة مع الذكاء الاصطناعي
 ui-reply-error.xml	المستخدم
 ui-reply-error.xml	عنوان تجريبي
+ui-reply-hang-before-typing.xml	A
+ui-reply-hang-before-typing.xml	MODE3
+ui-reply-hang-before-typing.xml	audit-1
+ui-reply-hang-before-typing.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-reply-hang-before-typing.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-reply-hang-before-typing.xml	الدردشة مع الذكاء الاصطناعي
+ui-reply-hang-before-typing.xml	المستخدم
+ui-reply-hang-before-typing.xml	عنوان تجريبي
 ui-reply-hang-late.xml	A
 ui-reply-hang-late.xml	MODE4
 ui-reply-hang-late.xml	MODE5
@@ -874,6 +2185,14 @@ ui-reply-retry.xml	المستخدم
 ui-reply-retry.xml	الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.
 ui-reply-retry.xml	رد متأخر — المزوّد كان بيفكر.
 ui-reply-retry.xml	عنوان تجريبي
+ui-reply-slow-before-typing.xml	A
+ui-reply-slow-before-typing.xml	MODE2
+ui-reply-slow-before-typing.xml	audit-1
+ui-reply-slow-before-typing.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-reply-slow-before-typing.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-reply-slow-before-typing.xml	الدردشة مع الذكاء الاصطناعي
+ui-reply-slow-before-typing.xml	المستخدم
+ui-reply-slow-before-typing.xml	عنوان تجريبي
 ui-reply-slow-typed.xml	A
 ui-reply-slow-typed.xml	MODE2
 ui-reply-slow-typed.xml	MODE5
@@ -892,6 +2211,14 @@ ui-reply-slow.xml	الدردشة مع الذكاء الاصطناعي
 ui-reply-slow.xml	المستخدم
 ui-reply-slow.xml	رد متأخر — المزوّد كان بيفكر.
 ui-reply-slow.xml	عنوان تجريبي
+ui-reply-tool-before-typing.xml	A
+ui-reply-tool-before-typing.xml	MODE1
+ui-reply-tool-before-typing.xml	audit-1
+ui-reply-tool-before-typing.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-reply-tool-before-typing.xml	أهلًا بك — ده رد من جوه التطبيق.
+ui-reply-tool-before-typing.xml	الدردشة مع الذكاء الاصطناعي
+ui-reply-tool-before-typing.xml	المستخدم
+ui-reply-tool-before-typing.xml	عنوان تجريبي
 ui-reply-tool-typed.xml	A
 ui-reply-tool-typed.xml	MODE1
 ui-reply-tool-typed.xml	MODE3
@@ -932,6 +2259,19 @@ ui-reply.xml	أهلًا بك — ده رد من جوه التطبيق.
 ui-reply.xml	الدردشة مع الذكاء الاصطناعي
 ui-reply.xml	المستخدم
 ui-reply.xml	عنوان تجريبي
+ui-seed-filled.xml	seed-3
+ui-seed-filled.xml	إضافة
+ui-seed-filled.xml	إضافة نموذج
+ui-seed-filled.xml	إعدادات متقدمة
+ui-seed-filled.xml	إلغاء
+ui-seed-filled.xml	الإعدادات الأساسية
+ui-seed-filled.xml	الاسم المعروض للنموذج
+ui-seed-filled.xml	معرّف النموذج
+ui-seeded-open.xml	A
+ui-seeded-open.xml	audit-1
+ui-seeded-open.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-seeded-open.xml	الدردشة مع الذكاء الاصطناعي
+ui-seeded-open.xml	دردشة جديدة
 ui-seeded-settings.xml	إدارة حقن المطالبات والمهارات والمزيد
 ui-seeded-settings.xml	إعداد مساعدين مخصصين (وكلاء)
 ui-seeded-settings.xml	الإضافات
@@ -1017,6 +2357,15 @@ ui-settings2.xml	غيّر لينك الغرفة اللي التطبيق بيتص
 ui-settings2.xml	فاتح
 ui-settings2.xml	لينك الغرفة
 ui-settings2.xml	وضع الألوان
+ui-settle.xml	A
+ui-settle.xml	Audit
+ui-settle.xml	OpenAI
+ui-settle.xml	S
+ui-settle.xml	audit-1
+ui-settle.xml	seed-2
+ui-settle.xml	seed-3
+ui-settle.xml	أدخل اسم النموذج للبحث
+ui-settle.xml	محادثة
 ui-skills-page-2.xml	Create new Agent Skills or update existing ones. Use when the user wants to make a skill, turn a workflow, prompt, or set of instructions into a reusable skill, or improve a skill in /skills.
 ui-skills-page-2.xml	Use when adding or reviewing an API route: what it accepts, what it returns, and which error it sends when it cannot.
 ui-skills-page-2.xml	Use when building or reviewing a screen: spacing, type sizes, tap targets, right-to-left layout.
@@ -1088,6 +2437,11 @@ ui-skills-settings-bottom.xml	لينك الغرفة
 ui-skills-settings-bottom.xml	وضع الألوان
 ui-sort-order.xml	حسب آخر تحديث
 ui-sort-order.xml	حسب تاريخ الإنشاء
+ui-startup.xml	A
+ui-startup.xml	audit-1
+ui-startup.xml	audit-1 (Audit) / المساعد الافتراضي
+ui-startup.xml	الدردشة مع الذكاء الاصطناعي
+ui-startup.xml	دردشة جديدة
 ui-stats__empty.xml	1
 ui-stats__empty.xml	10
 ui-stats__empty.xml	2027
@@ -1126,6 +2480,13 @@ ui-stats__seeded.xml	ديسمبر
 ui-stats__seeded.xml	سبتمبر
 ui-stats__seeded.xml	عدد مرات تشغيل التطبيق
 ui-stats__seeded.xml	نوفمبر
+ui-theme-after-dyn.xml	استخدام خلفية سوداء نقية في السمة الداكنة، مناسب لشاشات AMOLED
+ui-theme-after-dyn.xml	الألوان الديناميكية
+ui-theme-after-dyn.xml	السمة
+ui-theme-after-dyn.xml	المظهر
+ui-theme-after-dyn.xml	الوضع الداكن AMOLED
+ui-theme-after-dyn.xml	تخصيص نظام ألوان التطبيق
+ui-theme-after-dyn.xml	توليد ألوان سمة التطبيق ديناميكيًا من خلفية الشاشة
 ui-theme-after.xml	استخدام خلفية سوداء نقية في السمة الداكنة، مناسب لشاشات AMOLED
 ui-theme-after.xml	الألوان الديناميكية
 ui-theme-after.xml	السمة
@@ -1133,6 +2494,30 @@ ui-theme-after.xml	المظهر
 ui-theme-after.xml	الوضع الداكن AMOLED
 ui-theme-after.xml	تخصيص نظام ألوان التطبيق
 ui-theme-after.xml	توليد ألوان سمة التطبيق ديناميكيًا من خلفية الشاشة
+ui-theme-back.xml	استخدام خلفية سوداء نقية في السمة الداكنة، مناسب لشاشات AMOLED
+ui-theme-back.xml	الألوان الديناميكية
+ui-theme-back.xml	السمة
+ui-theme-back.xml	المظهر
+ui-theme-back.xml	الوضع الداكن AMOLED
+ui-theme-back.xml	تخصيص نظام ألوان التطبيق
+ui-theme-back.xml	توليد ألوان سمة التطبيق ديناميكيًا من خلفية الشاشة
+ui-theme-list.xml	Claude
+ui-theme-list.xml	أبيض بسيط
+ui-theme-list.xml	أخضر المرج
+ui-theme-list.xml	أزرق المحيط
+ui-theme-list.xml	أسود محايد
+ui-theme-list.xml	أصفر الخريف
+ui-theme-list.xml	استيراد
+ui-theme-list.xml	السمات الجاهزة
+ui-theme-list.xml	السمات المخصصة
+ui-theme-list.xml	السمة
+ui-theme-list.xml	جديد
+ui-theme-list.xml	زجاج
+ui-theme-list.xml	صحراء
+ui-theme-list.xml	ليل القاهرة
+ui-theme-list.xml	مرجان
+ui-theme-list.xml	نيل
+ui-theme-list.xml	وردي ساكورا
 ui-theme.xml	استخدام خلفية سوداء نقية في السمة الداكنة، مناسب لشاشات AMOLED
 ui-theme.xml	الألوان الديناميكية
 ui-theme.xml	السمة
@@ -1140,5 +2525,102 @@ ui-theme.xml	المظهر
 ui-theme.xml	الوضع الداكن AMOLED
 ui-theme.xml	تخصيص نظام ألوان التطبيق
 ui-theme.xml	توليد ألوان سمة التطبيق ديناميكيًا من خلفية الشاشة
+ui-wait-assistant-settings.xml	إعدادات المساعد
+ui-wait-assistant-settings.xml	البحث عن المساعدين
+ui-wait-assistant-settings.xml	المساعد الافتراضي
+ui-wait-before-drawer-open.xml	إنشاء الوسائط
+ui-wait-before-drawer-open.xml	المساعد الافتراضي
+ui-wait-before-drawer-open.xml	المستخدم
+ui-wait-before-drawer-open.xml	اليوم
+ui-wait-before-drawer-open.xml	جديد
+ui-wait-before-drawer-open.xml	سجل المحادثات
+ui-wait-before-drawer-open.xml	صباح الخير&#128075;
+ui-wait-before-drawer-open.xml	عنوان تجريبي
+ui-wait-before-drawer-open.xml	مترجم الذكاء الاصطناعي
+ui-wait-before-drawer-open.xml	محادثة
+ui-wait-chat-drawer.xml	إنشاء الوسائط
+ui-wait-chat-drawer.xml	المساعد الافتراضي
+ui-wait-chat-drawer.xml	المستخدم
+ui-wait-chat-drawer.xml	جديد
+ui-wait-chat-drawer.xml	سجل المحادثات
+ui-wait-chat-drawer.xml	صباح الخير&#128075;
+ui-wait-chat-drawer.xml	لا توجد محادثات
+ui-wait-chat-drawer.xml	مترجم الذكاء الاصطناعي
+ui-wait-chat-drawer.xml	محادثة
+ui-wait-chat-drawer__after_message.xml	إنشاء الوسائط
+ui-wait-chat-drawer__after_message.xml	المساعد الافتراضي
+ui-wait-chat-drawer__after_message.xml	المستخدم
+ui-wait-chat-drawer__after_message.xml	اليوم
+ui-wait-chat-drawer__after_message.xml	جديد
+ui-wait-chat-drawer__after_message.xml	سجل المحادثات
+ui-wait-chat-drawer__after_message.xml	صباح الخير&#128075;
+ui-wait-chat-drawer__after_message.xml	عنوان تجريبي
+ui-wait-chat-drawer__after_message.xml	مترجم الذكاء الاصطناعي
+ui-wait-chat-drawer__after_message.xml	محادثة
+ui-wait-chat-drawer__after_reply.xml	إنشاء الوسائط
+ui-wait-chat-drawer__after_reply.xml	المساعد الافتراضي
+ui-wait-chat-drawer__after_reply.xml	المستخدم
+ui-wait-chat-drawer__after_reply.xml	اليوم
+ui-wait-chat-drawer__after_reply.xml	جديد
+ui-wait-chat-drawer__after_reply.xml	سجل المحادثات
+ui-wait-chat-drawer__after_reply.xml	صباح الخير&#128075;
+ui-wait-chat-drawer__after_reply.xml	عنوان تجريبي
+ui-wait-chat-drawer__after_reply.xml	مترجم الذكاء الاصطناعي
+ui-wait-chat-drawer__after_reply.xml	محادثة
+ui-wait-chat-drawer__seeded.xml	إنشاء الوسائط
+ui-wait-chat-drawer__seeded.xml	المساعد الافتراضي
+ui-wait-chat-drawer__seeded.xml	المستخدم
+ui-wait-chat-drawer__seeded.xml	اليوم
+ui-wait-chat-drawer__seeded.xml	جديد
+ui-wait-chat-drawer__seeded.xml	سجل المحادثات
+ui-wait-chat-drawer__seeded.xml	صباح الخير&#128075;
+ui-wait-chat-drawer__seeded.xml	عنوان تجريبي
+ui-wait-chat-drawer__seeded.xml	مترجم الذكاء الاصطناعي
+ui-wait-chat-drawer__seeded.xml	محادثة
+ui-wait-chat-search.xml	أدخل كلمات مفتاحية واضغط على بحث للعثور على الرسائل
+ui-wait-chat-search.xml	ابحث في محتوى الرسائل...
+ui-wait-chat-search.xml	البحث في الرسائل
+ui-wait-chat-search.xml	المساعد الحالي
+ui-wait-chat-search.xml	جميع المساعدين
+ui-wait-favorite__empty.xml	المفضلة
+ui-wait-favorite__empty.xml	لا توجد مفضلات بعد
 ui-wait-sort-order.xml	حسب آخر تحديث
 ui-wait-sort-order.xml	حسب تاريخ الإنشاء
+ui-wait-stats__empty.xml	1
+ui-wait-stats__empty.xml	10
+ui-wait-stats__empty.xml	2027
+ui-wait-stats__empty.xml	9
+ui-wait-stats__empty.xml	أقل
+ui-wait-stats__empty.xml	أكتوبر
+ui-wait-stats__empty.xml	أكثر
+ui-wait-stats__empty.xml	إجمالي الرسائل
+ui-wait-stats__empty.xml	إجمالي المحادثات
+ui-wait-stats__empty.xml	استخدام Token
+ui-wait-stats__empty.xml	الأربعاء
+ui-wait-stats__empty.xml	الإحصائيات
+ui-wait-stats__empty.xml	الاثنين
+ui-wait-stats__empty.xml	الجمعة
+ui-wait-stats__empty.xml	الخريطة الحرارية للدردشة
+ui-wait-stats__empty.xml	ديسمبر
+ui-wait-stats__empty.xml	سبتمبر
+ui-wait-stats__empty.xml	عدد مرات تشغيل التطبيق
+ui-wait-stats__empty.xml	نوفمبر
+ui-wait-stats__seeded.xml	1
+ui-wait-stats__seeded.xml	14
+ui-wait-stats__seeded.xml	2027
+ui-wait-stats__seeded.xml	9
+ui-wait-stats__seeded.xml	أقل
+ui-wait-stats__seeded.xml	أكتوبر
+ui-wait-stats__seeded.xml	أكثر
+ui-wait-stats__seeded.xml	إجمالي الرسائل
+ui-wait-stats__seeded.xml	إجمالي المحادثات
+ui-wait-stats__seeded.xml	استخدام Token
+ui-wait-stats__seeded.xml	الأربعاء
+ui-wait-stats__seeded.xml	الإحصائيات
+ui-wait-stats__seeded.xml	الاثنين
+ui-wait-stats__seeded.xml	الجمعة
+ui-wait-stats__seeded.xml	الخريطة الحرارية للدردشة
+ui-wait-stats__seeded.xml	ديسمبر
+ui-wait-stats__seeded.xml	سبتمبر
+ui-wait-stats__seeded.xml	عدد مرات تشغيل التطبيق
+ui-wait-stats__seeded.xml	نوفمبر
