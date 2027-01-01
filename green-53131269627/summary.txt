@@ -493,19 +493,19 @@ text_added=ui-stats__empty.xml: (none) -> 1,10,2027,9,أقل,أكتوبر,أكث
 text_added=ui-stats__seeded.xml: (none) -> 1,14,2027,9,أقل,أكتوبر,أكثر,إجمالي الرسائل,إجمالي المحادثات,استخدام Token,الأربعاء,الإحصائيات,الاثنين,الجمعة,الخريطة الحرارية للدردشة,ديسمبر,سبتمبر,عدد مرات تشغيل التطبيق,نوفمبر
 text_added: 32 file(s), 290 text(s) - files the baseline never had, so coverage grew and nothing was lost
 text_changed: 0 file(s) - text changed inside a file both runs have
-text_lost=ui-before-1-favorite.xml: إنشاء الوسائط,المساعد الافتراضي,المستخدم,جديد,سجل المحادثات,صباح الخير&#128075;,لا توجد محادثات,مترجم الذكاء الاصطناعي,محادثة -> (none)
-text_lost=ui-before-1-stats.xml: إنشاء الوسائط,المساعد الافتراضي,المستخدم,جديد,سجل المحادثات,صباح الخير&#128075;,لا توجد محادثات,مترجم الذكاء الاصطناعي,محادثة -> (none)
-text_lost=ui-before-2-drawer.xml: A,audit-1,audit-1 (Audit) / المساعد الافتراضي,الدردشة مع الذكاء الاصطناعي,دردشة جديدة -> (none)
-text_lost=ui-before-3-drawer.xml: A,audit-1,audit-1 (Audit) / المساعد الافتراضي,الدردشة مع الذكاء الاصطناعي,دردشة جديدة -> (none)
-text_lost=ui-before-4-drawer.xml: A,audit-1,audit-1 (Audit) / المساعد الافتراضي,الدردشة مع الذكاء الاصطناعي,دردشة جديدة -> (none)
-text_lost=ui-before-5-drawer.xml: A,audit-1,audit-1 (Audit) / المساعد الافتراضي,الدردشة مع الذكاء الاصطناعي,دردشة جديدة -> (none)
-text_lost=ui-before-6-drawer.xml: A,audit-1,audit-1 (Audit) / المساعد الافتراضي,الدردشة مع الذكاء الاصطناعي,دردشة جديدة -> (none)
-text_lost=ui-before-7-drawer.xml: A,audit-1,audit-1 (Audit) / المساعد الافتراضي,الدردشة مع الذكاء الاصطناعي,دردشة جديدة -> (none)
-text_lost=ui-before-8-drawer.xml: A,MODE4,MODE5,audit-1,audit-1 (Audit) / المساعد الافتراضي,أهلًا بك — ده رد من جوه التطبيق.,الدردشة مع الذكاء الاصطناعي,المستخدم,الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.,رد متأخر — المزوّد كان بيفكر.,عنوان تجريبي -> (none)
-text_lost=ui-drawer.xml: إنشاء الوسائط,المساعد الافتراضي,المستخدم,جديد,سجل المحادثات,صباح الخير&#128075;,لا توجد محادثات,مترجم الذكاء الاصطناعي,محادثة -> (none)
-text_lost=ui-favorite.xml: المفضلة,لا توجد مفضلات بعد -> (none)
-text_lost=ui-models-bottom.xml: A,Alibaba Cloud,DeepSeek,Moonshot,OpenRouter,SiliconFlow,Vercel AI Gateway,Volcano Engine,البحث عن المزوّدين,المزوّدون,مفعّل,٠ نماذج -> (none)
-text_lost=ui-models-tab.xml: OpenAI,إضافة نموذج جديد,إعدادات متقدمة,التكوين,النماذج,انقر على الزر أدناه لإضافة نماذج,لا توجد نماذج -> (none)
-text_lost=ui-stats.xml: 1,10,2027,9,أقل,أكتوبر,أكثر,إجمالي الرسائل,إجمالي المحادثات,استخدام Token,الأربعاء,الإحصائيات,الاثنين,الجمعة,الخريطة الحرارية للدردشة,ديسمبر,سبتمبر,عدد مرات تشغيل التطبيق,نوفمبر -> (none)
-text_lost: 14 file(s), 108 text(s) - text that was on the screen and is not any more
-text_baseline: not advanced (lost=14 changed=0) - the reference stays at the last clean run
+text_renamed=ui-before-1-favorite.xml -> ui-before-1-favorite-empty.xml: 9 text(s), every one of them present in the new file
+text_renamed=ui-before-1-stats.xml -> ui-before-1-stats-empty.xml: 9 text(s), every one of them present in the new file
+text_renamed=ui-before-2-drawer.xml -> ui-before-2-drawer-empty.xml: 5 text(s), every one of them present in the new file
+text_renamed=ui-before-3-drawer.xml -> ui-before-3-drawer-empty.xml: 5 text(s), every one of them present in the new file
+text_renamed=ui-before-4-drawer.xml -> ui-before-4-drawer-empty.xml: 5 text(s), every one of them present in the new file
+text_renamed=ui-before-5-drawer.xml -> ui-before-5-drawer-empty.xml: 5 text(s), every one of them present in the new file
+text_renamed=ui-before-6-drawer.xml -> ui-before-6-drawer-empty.xml: 5 text(s), every one of them present in the new file
+text_renamed=ui-drawer.xml -> ui-drawer__empty.xml: 9 text(s), every one of them present in the new file
+text_renamed=ui-favorite.xml -> ui-favorite__empty.xml: 2 text(s), every one of them present in the new file
+text_renamed=ui-models-bottom.xml -> ui-models-bottom__empty.xml: 12 text(s), every one of them present in the new file
+text_renamed=ui-models-tab.xml -> ui-models-tab__empty.xml: 7 text(s), every one of them present in the new file
+text_renamed=ui-stats.xml -> ui-stats__empty.xml: 19 text(s), every one of them present in the new file
+text_lost=ui-before-7-drawer.xml: A,audit-1,audit-1 (Audit) / المساعد الافتراضي,الدردشة مع الذكاء الاصطناعي,دردشة جديدة -> (none) - mapped to ui-before-7-drawer-empty.xml but the old text is not all in it
+text_lost=ui-before-8-drawer.xml: A,MODE4,MODE5,audit-1,audit-1 (Audit) / المساعد الافتراضي,أهلًا بك — ده رد من جوه التطبيق.,الدردشة مع الذكاء الاصطناعي,المستخدم,الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني.,رد متأخر — المزوّد كان بيفكر.,عنوان تجريبي -> (none) - mapped to ui-before-8-drawer-empty.xml but the old text is not all in it
+text_lost: 14 file(s), 108 text(s) - 12 accounted by rename map, 2 unexplained
+text_baseline: not advanced (unexplained_lost=2 changed=0) - the reference stays at the last clean run
