@@ -1758,7 +1758,7 @@ tap_at() {                    # tap_at X Y label
   # "either it never landed or the app ignored it" while tapcheck[9] in timing.txt had already answered
   # the first half - the answer was one file away from the sentence that needed it. A verdict carries
   # the tap it judged from now, on its own line.
-  LAST_TAP_CHANGED=""; LAST_TAP_RULE=""
+  LAST_TAP_CHANGED=""; LAST_TAP_RULE=""; LAST_TAP_PIXELS=""
   if ! need_xy "tap_at '$label'" "$x" "$y"; then
     AUDIT_DEFECTS=$((AUDIT_DEFECTS + 1))
     echo "defect[tap:$label]: audit - the point handed to tap_at was not two numbers ('$x' '$y'), so the tap was not taken and nothing here says anything about the app" >> frames/summary.txt
@@ -1940,6 +1940,33 @@ tap_at() {                    # tap_at X Y label
     TAP_UNCLASS=0
   fi
   adbq shell input tap "$x" "$y"
+  # A picture of what this tap did, named for the tap. The published set carried one before/after pair
+  # (v1-theme.png -> v1-theme-after.png) and every other press had a single frame, so a press that
+  # changed no pixel could not be told from one that did: a dead tap and a working tap left the same
+  # folder behind. The dump answers "did the tree move"; this answers "did the screen move", and the
+  # two disagree exactly when a change is drawn and absent from the tree.
+  sleep 1
+  local after_png="frames/v1-${slug}-after.png"
+  if [ "$LABEL_N" -gt 1 ]; then after_png="frames/v1-${slug}-${LABEL_N}-after.png"; fi
+  adbq exec-out screencap -p > "$after_png" 2>/dev/null || true
+  if [ -s "$after_png" ] && [ "$(head -c 8 "$after_png" | od -An -tx1 | tr -d ' \n')" = "89504e470d0a1a0a" ]; then
+    echo "after_png[$STEP_N]: label='$label' file=$(basename "$after_png") bytes=$(wc -c < "$after_png") md5=$(md5sum "$after_png" | cut -d' ' -f1 | cut -c1-8)" | tee -a frames/timing.txt
+    local pre_png="frames/v1-${slug}.png" pxd=""
+    if [ -s "$pre_png" ]; then
+      pxd=$(python3 /tmp/g/pixels.py changed "$pre_png" "$after_png" 2>/dev/null || true)
+      case "$pxd" in
+        identical*) LAST_TAP_PIXELS=identical ;;
+        *changed*) LAST_TAP_PIXELS=changed ;;
+        *) LAST_TAP_PIXELS=not_measured ;;
+      esac
+      echo "tap_pixels[$STEP_N]: label='$label' ${pxd:-pixels=not_measured} - $(basename "$pre_png") -> $(basename "$after_png")" | tee -a frames/summary.txt
+    else
+      echo "tap_pixels[$STEP_N]: label='$label' pixels=not_measured - there is no $(basename "$pre_png") to compare with, so this tap has an after picture and no before one" | tee -a frames/summary.txt
+    fi
+  else
+    rm -f "$after_png"
+    echo "after_png[$STEP_N]: label='$label' file=none - the screencap wrote nothing usable, so this tap has no picture of what it did" | tee -a frames/timing.txt frames/summary.txt
+  fi
   # The patterns belong to THIS tap. Left behind, a coordinate tap inherited the previous step's names
   # and was judged by a rule that never applied to it - the same inheritance that pressed the drawer
   # button twice in run #124, one layer down.
@@ -1985,6 +2012,11 @@ tap_at() {                    # tap_at X Y label
   if [ -f "$d" ]; then
     echo "after[$STEP_N] md5=$after_md5 first words: $(python3 /tmp/g/node_info.py --texts "$d" 2>/dev/null)"
   fi
+  # The two answers side by side, because the rule needs both: a press that moves neither the tree nor
+  # a pixel is either a dead control or a blind check, and that pair is the only place the difference
+  # can be argued. It is a measurement this run, not yet a verdict: a tap that only focuses a text
+  # field moves neither, and it is a correct tap - so the gate needs the labels before it can be one.
+  echo "tap_observed[$STEP_N]: label='$label' tree_changed=${LAST_TAP_CHANGED:-unknown} pixels=${LAST_TAP_PIXELS:-not_measured}" | tee -a frames/summary.txt
 }
 
 # What the screen says, so a failed check reports what it found instead of only what it wanted.
@@ -2483,6 +2515,7 @@ seed_models() {
     echo "seed: the add-model screen is not in front, so no model was added - the frames show the empty state" | tee -a frames/summary.txt
     return 0
   fi
+  SEED_NAMES_SET=yes
   for i in 1 2 3; do
     id="seed-$i"
     if ! tap_class frames/ui-models-add.xml "android.widget.EditText" "seed id $i"; then
@@ -2493,11 +2526,16 @@ seed_models() {
     adbq shell input text "$id" >/dev/null 2>&1 || true
     sleep 1
     fresh_dump seed-filled >/dev/null 2>&1 || true
-    # The display name, in its own field. Seeding only the id left three models whose name IS their
-    # id, and the app draws that name - so the audit measured a state no person has. The name is
-    # deliberately different from the id ("Seed1" against "seed-1"): if the app ever mixes the two,
-    # the frame and the dump show which one it drew.
-    xy_name=$(python3 - frames/ui-seed-filled.xml <<'PYNM'
+    # The display name, in its own field, as a string that is NOT the id.
+    # Two things had to change here. First, the field is not empty when the name goes in: the app fills
+    # the display name from the id as the id is typed - ui-before-1-seed-add.xml carries text='seed-1'
+    # in BOTH fields - so the seed has to clear it. Second, the name must differ from the id. With the
+    # two identical, a screen that draws the id where the name belongs cannot be told from a correct
+    # one: the test was blind by construction, not by accident.
+    # Arabic would test RTL as well, and it is out of reach: `adb shell input text` carries ASCII only,
+    # and this emulator has no ADB keyboard that could inject anything else. Seed1 against seed-1 is a
+    # difference the dump, the picture and the text gate can all read.
+    NB=$(python3 - frames/ui-seed-filled.xml <<'PYNM'
 import re, sys, xml.etree.ElementTree as ET
 try:
     root = ET.parse(sys.argv[1]).getroot()
@@ -2508,18 +2546,40 @@ if len(edits) < 2:
     raise SystemExit
 b = re.findall(r"-?\d+", edits[1].get("bounds", ""))
 if len(b) == 4:
-    print(f"{(int(b[0]) + int(b[2])) // 2} {(int(b[1]) + int(b[3])) // 2}")
+    print(f"{(int(b[0]) + int(b[2])) // 2} {(int(b[1]) + int(b[3])) // 2} {b[0]} {b[1]} {b[2]} {b[3]}")
 PYNM
 )
-    if [ -n "$xy_name" ]; then
-      tap_at $xy_name "seed name $i" || true
+    if [ -n "$NB" ]; then
+      # A coordinate tap that carries a class claim: the field at these bounds holds the point, and the
+      # claim is proved against the dump taken just before the tap - the same rule every other
+      # coordinate tap in this file is held to.
+      LAST_PATS=()
+      CLAIM_KIND=class; CLAIM_CLASS=android.widget.EditText; CLAIM_BOUNDS=$(printf '%s' "$NB" | cut -d' ' -f3-6); CLAIM_POINT=""
+      tap_at $(printf '%s' "$NB" | cut -d' ' -f1,2) "seed name $i" || true
+      sleep 1
+      adbq shell input keyevent 123 >/dev/null 2>&1 || true
+      for _del in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do adbq shell input keyevent 67 >/dev/null 2>&1 || true; done
       sleep 1
       adbq shell input text "Seed$i" >/dev/null 2>&1 || true
       sleep 1
       fresh_dump seed-filled >/dev/null 2>&1 || true
-      echo "seed: name_filled=Seed$i in the display-name field at $xy_name for $id" | tee -a frames/summary.txt
+      FIELDS_NOW=$(python3 - frames/ui-seed-filled.xml <<'PYNV'
+import sys, xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    raise SystemExit
+print("|".join(((n.get("text") or "").strip()) for n in root.iter("node") if n.get("class") == "android.widget.EditText"))
+PYNV
+)
+      case "$FIELDS_NOW" in
+        *"Seed$i"*) : ;;
+        *) SEED_NAMES_SET=no ;;
+      esac
+      echo "seed: fields='${FIELDS_NOW:-<no text field>}' want='seed-$i|Seed$i' - the id and the display name are different strings, so a screen that draws the id where the name belongs is now visible instead of correct by accident" | tee -a frames/summary.txt
     else
-      echo "seed: name_filled=none - the add-model screen carries one text field only, so $id keeps its id as its name and the frames show a state a person cannot make" | tee -a frames/summary.txt
+      SEED_NAMES_SET=no
+      echo "seed: name_filled=none - the add-model screen carries one text field only, so $id keeps its id as its name and the sheet cannot be asked for a name it was never given" | tee -a frames/summary.txt
     fi
     if ! resolve_tap frames/ui-seed-filled.xml "إضافة" "seed add $i" > /tmp/xy 2>/dev/null; then
       echo "seed: no 'إضافة' button on the screen after typing $id - stopping after $added" | tee -a frames/summary.txt
@@ -3965,9 +4025,27 @@ if grep -q '^tap ' /tmp/chip.txt; then
       # What the sheet draws, read from the sheet: every seeded model has to be a text node here. The
       # dump carried seed-2 and seed-3 and not seed-1 while the picture drew all three, the first one
       # under the provider's name - a drawn name that is not in the tree is the fault this counts.
-      SEED_NAMES="seed-1 seed-2 seed-3 audit-1"
+      # The sheet is asked for the DISPLAY names, not the ids: with a name that differs from its id,
+      # a sheet that draws the id where the name belongs is a failure the frame can show. When the seed
+      # could not put a different name in, the question cannot be put at all - that is NOT_MEASURED,
+      # and the reason is printed instead of a pass on names the app was never given.
+      if [ "${SEED_NAMES_SET:-no}" = "yes" ]; then SEED_NAMES="Seed1 Seed2 Seed3"; else SEED_NAMES="seed-1 seed-2 seed-3"; fi
       if NAMED_LINE=$(python3 /tmp/g/check_seed_names.py frames/ui-chat-chip.xml $SEED_NAMES 2>&1); then NAMED_RC=0; else NAMED_RC=$?; fi
-      echo "seed_names[chat-chip]: $NAMED_LINE" | tee -a frames/summary.txt
+      echo "seed_names[chat-chip]: $NAMED_LINE want='$SEED_NAMES' seed_names_set=${SEED_NAMES_SET:-no}" | tee -a frames/summary.txt
+      # What the sheet draws beside the name: the ids. An id where the name belongs is the fault this
+      # pair exists to catch, and it is printed whether or not the names were set.
+      ID_NODES=$(python3 - frames/ui-chat-chip.xml <<'PYID'
+import sys, xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    raise SystemExit
+hits = sorted({(n.get("text") or "").strip() for n in root.iter("node")} & {"seed-1", "seed-2", "seed-3"})
+print(",".join(hits) if hits else "none")
+PYID
+)
+      echo "seed_ids[chat-chip]: the sheet draws the ids '$ID_NODES' - with display names set, an id here is a row drawn under its id and not its name" | tee -a frames/summary.txt
+      if [ "${SEED_NAMES_SET:-no}" != "yes" ]; then NAMED_RC=3; NAMED_LINE="$NAMED_LINE (the seed could not set a display name different from the id, so the sheet was asked for the ids)"; fi
       # One file, read by verdict_block when the block is built: the block is rebuilt from scratch
       # there, so a line appended to it here would be wiped before anyone saw it.
       case "$NAMED_RC" in
