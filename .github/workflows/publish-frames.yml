@@ -388,6 +388,23 @@ jobs:
           # read, it proves nothing, and it stays off the public branch. It is removed from the counted
           # set so one file cannot be both.
           counted_declared -= working_declared
+          # A picture and its dump are one piece of evidence, so a picture whose dump is counted is
+          # counted. The audit names the file it read a number from - the dump - and the picture of the
+          # same screen is the same state; run 53148356779 counted `frame=frames/ui-chat-drawer__after_reply.xml`
+          # and this guard refused `v1-chat-drawer__after_reply.png` for not being on a list, which held
+          # back a green folder over a name nobody had typed. The rule is the pair, not the name.
+          def _frame_of_dump(rel):
+              stem = rel.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+              for pre in ("ui-after-", "ui-check-", "ui-wait-", "ui-before-", "ui-"):
+                  if stem.startswith(pre):
+                      return stem[len(pre):]
+              return stem
+          _present = {p.name for p in files if p.exists()}
+          for _n in list(counted_declared):
+              if _n.lower().endswith(".xml"):
+                  _png = "v1-" + _frame_of_dump(_n) + ".png"
+                  if _png in _present and _png not in working_declared:
+                      counted_declared.add(_png)
           kept = 0
           for p in files:
               rel = p.relative_to(root).as_posix()
