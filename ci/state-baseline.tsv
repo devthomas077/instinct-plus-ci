@@ -1,0 +1,14 @@
+# state-baseline.tsv - the word that proves each screen, written by a run that saw it.
+# name<TAB>word. A state with no line here records one from its own dump and is compared from the
+# next run on; the audit prints STATE_BASELINE_ENTRY for each one it records.
+settings-quick-start	البدء السريع
+settings-donate	طرق التبرع
+settings-qq	RikkaHub
+settings-storage	إدارة التخزين
+settings-migrate	إعدادات المساعد
+prefs-drawer	إعدادات المساعد
+prefs-settings	الإضافات
+quick-messages	رسائل سريعة
+prompts	حقن المطالبات
+skills	Use when
+workspaces	مساحة العمل
