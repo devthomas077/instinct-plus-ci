@@ -1,0 +1,31 @@
+# A fourth field is the line the audit prints when it exits before computing that line (a barrier):
+# <needle>|<readers>|<why>|<placeholder>. The placeholder is not a measurement: it carries the word
+# 'unknown' (or 'partial(early_exit)') and the marker fallback=early_exit, so the gate reads it as a
+# blocker rather than a value, and gate_contract counts it under fallbacks=, never under present=.
+# Its job is to make the refusal precise, not to make a stopped run publishable: a run that printed a
+# fallback stays unpublished, and the refusal can name the line instead of saying 'unknown'.
+# The lines of frames/summary.txt that the publish side parses, in one list.
+# One line per required line: <needle>|<readers>|<why>.
+# readers: gate (the publish guard in .github/workflows/publish-frames.yml), audit (the run's own
+# script, ci/emu-audit5.sh, which checks the list on every exit path), or both.
+# Both sides read this one file, so a line added here is required on both sides in the same commit,
+# and a line that goes missing is named by whichever side notices - not described as "was not found".
+Not counted here:|gate|the audit's count of working files it left out of its own count; the gate compares its blocked_png against this number|unchecked_frames=unknown names=[none] - pictures with no check behind them of any kind: the tour stopped at a barrier before this counter was computed, so this run claims no number. Not counted here: unknown working file(s) (none declared on this path) fallback=early_exit
+counted_frames:|gate|counted, evidence and working - the list the guard builds its allow-list from|counted_frames: counted=unknown evidence=unknown working=unknown attachments=unknown - the tour stopped at a barrier before the frames were counted, so this run claims no count fallback=early_exit
+colour:|gate|the four colours and the total, the line a reader checks the verdict against|colour: unknown - the tour stopped at a barrier before the verdicts were counted, so this run claims no colour at all: not zero, unknown fallback=early_exit
+frames_on_disk=|gate|the directory listed once, beside frames_expected|frames_on_disk=unknown frames_expected=unknown - the tour stopped at a barrier before the directory was listed, so no frame is claimed fallback=early_exit
+unchecked_frames=|both|the pictures with no check behind them, carrying its 'Not counted here: N working file(s)' tail (the number the gate compares)|unchecked_frames=unknown names=[none] - pictures with no check behind them of any kind: the tour stopped at a barrier before this counter was computed, so this run claims no number. Not counted here: unknown working file(s) (none declared on this path) fallback=early_exit
+summary: complete|both|the line that says the summary did not stop early|summary: complete=partial(early_exit) - the tour stopped at a barrier, so this summary is not complete and nothing below it was computed; 'summary: complete' is deliberately absent so the gate reads this run as stopped early fallback=early_exit
+attachments=|both|the count of files the contract calls attachments, with their names - published and counted apart, never as coverage|attachments=unknown names=[none] - the tour stopped at a barrier before the files were classified fallback=early_exit
+unclassified=|both|the count of files in neither kind in this file; anything above zero is an error in the audit and a refusal in the gate, because an unknown state is not published|unclassified=unknown names=[none] - the tour stopped at a barrier before the files were classified fallback=early_exit
+# --- evidence types ---
+# One line per kind of file the artifact carries: type <kind>: <pattern>, <pattern> | <why>.
+# A pattern is a file's base name or a glob over it. The suffix carries the kind: a screen is a picture
+# or a dump, a record is text - so the list does not fall behind every time the audit writes a new record. The audit classifies every file it wrote with
+# this list and the guard admits every file by it, so a file that is one side's evidence is the other
+# side's evidence too. A file in neither kind is not "something else": it is a file whose state
+# nobody declared, and both sides stop on it (unclassified>0 is an error, not a warning).
+type attachment: *.txt, *.tsv, *.log, ui-instrument.xml | the run's own records and its evidence about itself - timing, install, start, the summary, the two lists, provider-block, tap-pixels, seed-names, frames-expected, activity, package, device and the instrument output. A text record is never a picture of a screen, the guard still scans every one of them for secrets and redacts the line rather than the file, and they are counted apart so they can never be coverage. A file that is neither a picture, a dump nor one of these stops the publish: an unknown state is not published
+# The FIRST type line that matches wins, so a specific name comes before a glob: ui-instrument.xml is an
+# attachment even though ui-*.xml would make it a screen. Both sides walk this list top to bottom.
+type screen: *.png, ui-*.xml | a frame and its dump: the picture a reader opens and the tree a verdict was read from
