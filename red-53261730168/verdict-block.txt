@@ -1,0 +1,76 @@
+# redacted: 1 line(s) (matched: long hex) - see the step summary for the full value
+  V| settings | FAIL | the end of the settings page does not carry 'حول'; it carries: إعداد مساعدين مخصصين (وكلاء)|اسمح بالإشعارات لرؤية تقدم المهام في الخلفية مثل توليد الذ
+  V| settings-about | FAIL | neither 'حول' nor 'about' is on the screen
+  V| after-4-settings-docs | FAIL | the screen is not the app: it carries package="com.android.chrome"  and the app is me.rerere.rikkahub
+  V| settings-docs | FAIL | the screen is not the app: it carries package="com.android.chrome"  and the app is me.rerere.rikkahub
+  V| settings-docs | FAIL | the frame is rejected: package_mismatch - it is not a picture of this app's screen
+  V| check-settings-docs | FAIL | the screen is not the app: it carries package="com.android.chrome"  and the app is me.rerere.rikkahub
+  V| after-6-settings-discord | FAIL | the screen is not the app: it carries package="com.android.chrome"  and the app is me.rerere.rikkahub
+  V| settings-discord | FAIL | the screen is not the app: it carries package="com.android.chrome"  and the app is me.rerere.rikkahub
+  V| settings-discord | FAIL | the frame is rejected: package_mismatch - it is not a picture of this app's screen
+  V| check-settings-discord | FAIL | the screen is not the app: it carries package="com.android.chrome"  and the app is me.rerere.rikkahub
+  V| tap | FAIL | settings-migrate: 'الترحيل من DeepSeek migrate' is not on the screen in front any more, so this tap is not taken - the screen says: إعدادات المساعد|إغ
+  V| prefs | FAIL | neither 'التفضيلات' nor 'preferences' is on the screen
+  V| prefs | FAIL | the preferences row is not on settings
+  V| run | FAIL | state=prefs expect_failed - its own dump does not carry 'المظهر'
+  V| prefs | FAIL | المظهر is not in the preferences page
+  V| theme | FAIL | neither 'المظهر' nor 'appearance' is on the screen
+  V| theme | FAIL | the appearance row is not in the preferences page
+  V| run | FAIL | state=theme expect_failed - its own dump does not carry 'الألوان الديناميكية'
+  V| theme is the appearance page | FAIL | expected 'الألوان الديناميكية', the screen says: قائمة المحادثات | دردشة جديدة | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | 
+  V| theme-list | FAIL | neither 'السمة' nor 'theme' is on the screen
+  V| themes | FAIL | the theme row is not on the appearance page
+  V| themes | FAIL | 'نيل' is not on the theme list
+  V| themes | FAIL | 'صحراء' is not on the theme list
+  V| themes | FAIL | 'مرجان' is not on the theme list
+  V| themes | FAIL | 'ليل القاهرة' is not on the theme list
+  V| themes | FAIL | 'زجاج' is not on the theme list
+  V| theme-nile | FAIL | neither 'نيل' nor 'nile' is on the screen
+  V| themes | FAIL | 'نيل' could not be tapped on the theme list, so no theme was applied
+  V| settings | FAIL | could not get back to the settings page after the theme probe
+  V| settings again | FAIL | expected 'وضع الألوان', the screen says: قائمة المحادثات | دردشة جديدة | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة 
+  V| darkmode | FAIL | neither 'داكن' nor 'dark' is on the screen
+  V| theme | FAIL | the dark choice is not in the colour-mode row
+  V| the dark choice is on the settings page | FAIL | expected 'وضع الألوان', the screen says: قائمة المحادثات | دردشة جديدة | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة 
+  V| run | FAIL | state=settings-dark expect_failed - its own dump does not carry 'وضع الألوان'
+  V| models | FAIL | neither 'تكوين' nor 'configure' is on the screen
+  V| models | FAIL | the configure button is not on settings
+  V| run | FAIL | state=models expect_failed - its own dump does not carry 'البحث عن المزوّدين'
+  V| models is the providers screen | FAIL | expected 'المزوّدون', the screen says: قائمة المحادثات | دردشة جديدة | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة مع
+  V| run | FAIL | state=models-bottom__empty expect_failed - its own dump does not carry 'SiliconFlow'
+# redacted: this line matched a long hex and is not published
+  V| models-top | FAIL | the OpenAI row is in no dump after 6 scrolls
+  V| run | FAIL | state=provider expect_failed - its own dump does not carry 'إعدادات متقدمة'
+  V| probe | FAIL | the tab 'النماذج' is not in frames/ui-models-tab__empty-redump.xml (that dump carries 10 words; the first carried 10)
+  V| probe | FAIL | the tab 'إعدادات متقدمة' is not in frames/ui-advanced-tab-redump.xml (that dump carries 10 words; the first carried 0)
+  V| probe | FAIL | the tab 'النماذج' is not in frames/ui-models-tab2-redump.xml (that dump carries 10 words; the first carried 0)
+  V| probe | FAIL | the models tab has no point that could be tapped for 'إضافة نموذج جديد' - the words may be on the screen and the tap refused (see defect[tap:...] in s
+  V| run | FAIL | VERDICT: 43 of 126 frames have no dump behind them, so they are photographs, not proofs
+  V| run | FAIL | state=models-tab__seeded expect_failed - its own dump does not carry 'seed-1' or any of 'Seed1 Seed2 Seed3'
+  V| seeded | FAIL | the seeded models tab carries none of the three seed ids, so the seeded evidence is empty and the tour's __empty frames are the only ones that describ
+  V| theme | FAIL | the screen did not change from the one before it: png_md5=e0c4351e (both) dump_md5=377fcb07 before=db740199 after=db740199 anr=frames/anr-theme.txt(45
+  V| models-bottom__empty | FAIL | the screen did not change from the one before it: png_md5=60715ce3 (both) dump_md5=377fcb07 before=db740199 after=db740199 anr=frames/anr-models-botto
+  V| provider | FAIL | the screen did not change from the one before it: png_md5=60715ce3 (both) dump_md5=377fcb07 before=db740199 after=db740199 anr=frames/anr-provider.txt
+  V| tap:حول about | DEFECT | audit - the point 287 124 lands on static text (text 275 114 300 134 class=TextView text='حول' desc='') with no control above it, so this ta
+  V| SeedNames | NOT_MEASURED | named=0 of 3 named_missing=seed-1,seed-2,seed-3 (the seed could not set a display name different from the id, so the sheet was asked for t
+  V| CoverWalk | PASS | opened=2 empty=2 of 4 rows behind the extensions page (frames v1-quick-messages.png, v1-prompts.png, v1-skills.png, v1-workspaces.png)
+  V| TapPixels | PASS | all 66 taps had their screen compared before and after
+  V| SortOrder | NOT_MEASURED | both options were pressed and the rows came back in the SAME order (rows=18, order=0cc187e1) - with this data the two keys agree, so this 
+  V| FramesExpected | FAIL | 14 expected frame(s) are neither on disk nor explained: theme-applied models-tab__empty advanced-tab models-tab2 models-add models-add-refres
+  V| FrameNames | PASS | no frame name collision in 12 repeat(s): every one was the same step asking again for a marker-time frame
+  V| ModelListSearch | PASS | evidence=ui-models.xml 14486B
+  V| AssistantSearch | PASS | evidence=ui-assistant-settings.xml 11832B
+  V| ExtensionsTitle | PASS | evidence=ui-extensions.xml 11798B
+  V| DrawerSort | PASS | evidence=ui-drawer__empty.xml 17833B
+  V| NewChatFab | PASS | evidence=ui-open.xml 14486B
+  V| NewChatTop | PASS | evidence=ui-open.xml 14486B
+  V| FavoriteEmpty | PASS | evidence=ui-favorite__empty.xml 5948B
+  V| StatsHeatmap | PASS | evidence=ui-stats__empty.xml 59694B
+  V| ColorMode | PASS | evidence=ui-settings.xml 15984B
+  V| PrefsTheme | PASS | evidence=ui-prefs.xml 14486B
+  V| ThemePrefsTheme | PASS | evidence=ui-theme.xml 14486B
+  V| ThemeDynamicColor | PASS | evidence=ui-theme.xml 14486B
+  V| ProviderSearch | PASS | evidence=ui-models.xml 14486B
+  V| ProviderAddModel | PASS | evidence=ui-provider.xml 14486B
+  V| PermissionNotification | NOT_MEASURED | no frame (frames/ui-permission.xml)
+  V| AttachmentTile | PASS | evidence=ui-composer-menu.xml 10860B
