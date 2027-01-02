@@ -1,0 +1,1215 @@
+known_signatures: runs_with_artifacts=2 window=5 signatures=0
+0 - read from the published folders of the last completed runs; nothing is stored and nothing is relayed by hand
+frames_at_start=0
+boot: sys.boot_completed=1 init.svc.bootanim=stopped after 162ms (1 check(s))
+apk: file=rikkahub-v1-7043e55-app-github-x86_64-release.apk bytes=17349290 sha256=3cc7b3741e38… (full hash in the step summary)
+relay-host: apk=rikkahub-v1-7043e55-app-github-x86_64-release.apk asset_rc=0 asset_bytes=69 asset_host=relay.thomas0maged.workers.dev unzip_rc=0 dex_bytes=21277284 strings_lines=128585 workers_dev_matches=0 host=relay.thomas0maged.workers.dev
+apk_sizes: abi=arm64-v8a bytes=62380695 name=rikkahub-v1-7043e55-app-github-arm64-v8a-debug.apk
+apk_sizes: abi=arm64-v8a bytes=17261469 name=rikkahub-v1-7043e55-app-github-arm64-v8a-release.apk
+apk_sizes: abi=universal bytes=65521443 name=rikkahub-v1-7043e55-app-github-universal-debug.apk
+apk_sizes: abi=universal bytes=20139857 name=rikkahub-v1-7043e55-app-github-universal-release.apk
+apk_sizes: abi=x86_64 bytes=62496160 name=rikkahub-v1-7043e55-app-github-x86_64-debug.apk
+apk_sizes: abi=x86_64 bytes=17349290 name=rikkahub-v1-7043e55-app-github-x86_64-release.apk
+apk_sizes: count=6 files in apk
+skills-apk: found=7 names=arabic-reply,backend-api,database-sql,frontend-ui,security-audit,skill-creator,study-plan
+animations: 0 0 0
+textoverflow probe: log.tag.TextOverflow=DEBUG
+pre-launch dump: rc=0 out=UI hierchary dumped to: /sdcard/u-first-3181-15172.xml bytes=5910
+dumpguard[startup]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+startup: the app is on the screen after 2s (pid=6314, dump_bytes=14486, dump_says=[none])
+probe[services]: null
+probe[accessibility]:     IdOfLastServiceToMagnify=-1
+probe[accessibility]:      attributes:{id=0, touchExplorationEnabled=false, serviceHandlesDoubleTap=false, requestMultiFingerGestures=false, requestTwoFingerPassthrough=false, sendMotionEventsEnabledfalse, displayMagnificationEnabled=false, autoclickEnabled=false, nonInteractiveUiTimeout=0, interactiveUiTimeout=0, installedServiceCount=4, magnificationModes={0=1}, magnificationCapabilities=3, audioDescriptionByDefaultEnabled=false, magnificationFollowTypingEnabled=true}
+probe[accessibility]:      Bound services:{}
+probe[accessibility]:      Enabled services:{}
+probe[accessibility]:      Binding services:{}
+probe[accessibility]:      Crashed services:{}
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=true isReadyForDisplay()=true mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[window]:     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+probe[secure]:       secure=false
+probe[secure]:         mSimSecure=false
+probe[compressed]: out=UI hierchary dumped to: /sdcard/u-probe-3181-16476.xml bytes=13813
+probe[plain]: out=UI hierchary dumped to: /sdcard/u-probe2-3181-22268.xml bytes=14486
+dumpguard[instrument]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+instrument: ready=1 after=2s cap=90s tries=1 bytes=14486 last_out=[none]
+dumpguard[open]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[check-open]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+texts[open]: قائمة المحادثات | دردشة جديدة | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة مع الذكاء الاصطناعي | موديل الدردشة: audit-1 | A | audit-1 | خيارات إضافية | إرسال
+dumpguard[before-1-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[1]: label='drawer' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[1]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[1]: label='drawer' file=v1-drawer-after.png bytes=29986 md5=5e496b24
+dumpguard[after-1-drawer]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+tapcheck[1]: label='drawer' at 284 56 before=377fcb07 after=48408d43 changed=yes
+dumpguard[drawer__empty]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+dumpguard[check-drawer__empty]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+texts[drawer__empty]: إغلاق قائمة التنقل | تعديل | المستخدم | تعديل | صباح الخير👋 | سجل المحادثات | البحث في الرسائل | إنشاء الوسائط | مترجم الذكاء الاصطناعي | محادثة | جديد | ترتيب المحادثات | لا توجد محادثات | المساعد الافتراضي | إعدادات المساعد | المفضلة | الإحصائيات | الإعدادات
+dumpguard[before-1-settings]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+resolved: text '' (20x20) -> clickable ancestor class=android.view.View id='' bounds=(36, 584, 84, 632)
+point[2]: label='settings' at 60 608 rule=exact+holds_point under='button 50 598 70 618 class=View text='' desc='الإعدادات''
+match[2]: rule=exact+holds_point pattern='الإعدادات' text='' desc='الإعدادات' id='' bounds=(50, 598, 70, 618) class=android.view.View clickable=False candidates=1 point=60,608 target_bounds=(36, 584, 84, 632) target_class=android.view.View target_id=''
+after_png[2]: label='settings' file=v1-settings-after.png bytes=38784 md5=18a57f8d
+dumpguard[after-2-settings]: attempt=1 rc=0 device_bytes=15984 copy_bytes=15984
+tapcheck[2]: label='settings' at 60 608 before=48408d43 after=02ca68f9 changed=yes
+dumpguard[settings]: attempt=1 rc=0 device_bytes=15984 copy_bytes=15984
+dumpguard[check-settings]: attempt=1 rc=0 device_bytes=15984 copy_bytes=15984
+texts[settings]: الإشعارات | اسمح بالإشعارات لرؤية تقدم المهام في الخلفية مثل توليد الذكاء الاصطناعي وخادم الويب | الإعدادات العامة | وضع الألوان | النظام | فاتح | داكن | التفضيلات | المظهر والإشعارات وواجهة المستخدم والإعدادات العامة | المساعد | إعداد مساعدين مخصصين (وكلاء) | الإضافات | رجوع | الإعدادات
+dumpguard[settings-bottom]: attempt=1 rc=0 device_bytes=18709 copy_bytes=18709
+dumpguard[check-settings-bottom]: attempt=1 rc=0 device_bytes=18709 copy_bytes=18709
+texts[settings-bottom]: وضع الألوان | النظام | فاتح | داكن | التفضيلات | المظهر والإشعارات وواجهة المستخدم والإعدادات العامة | المساعد | إعداد مساعدين مخصصين (وكلاء) | الإضافات | إدارة حقن المطالبات والمهارات والمزيد | النماذج والخدمات | لينك الغرفة | غيّر لينك الغرفة اللي التطبيق بيتصل بيه | النموذج والمطالبة الافتراضيان | تعيين النماذج الافتراضية لكل ميزة | المزوّدون | تكوين مزوّدي الذكاء الاصطناعي | رجوع | الإعدادات
+dumpguard[before-1-prefs]: attempt=1 rc=0 device_bytes=18709 copy_bytes=18709
+resolved: text 'التفضيلات' (60x24) -> clickable ancestor class=android.view.View id='' bounds=(16, 131, 304, 219)
+point[3]: label='prefs' at 160 175 rule=exact+holds_point under='button 32 167 232 207 class=TextView text='المظهر والإشعارات وواجهة' desc='''
+match[3]: rule=exact+holds_point pattern='التفضيلات' text='التفضيلات' desc='' id='' bounds=(172, 143, 232, 167) class=android.widget.TextView clickable=False candidates=1 point=160,175 target_bounds=(16, 131, 304, 219) target_class=android.view.View target_id=''
+after_png[3]: label='prefs' file=v1-prefs-after.png bytes=41255 md5=93021b11
+dumpguard[after-3-prefs]: attempt=1 rc=0 device_bytes=12815 copy_bytes=12815
+tapcheck[3]: label='prefs' at 160 175 before=f74b3e46 after=8bfecbfd changed=yes
+dumpguard[prefs]: attempt=1 rc=0 device_bytes=12815 copy_bytes=12815
+dumpguard[check-prefs]: attempt=1 rc=0 device_bytes=12815 copy_bytes=12815
+texts[prefs]: المظهر | الألوان الديناميكية، السمة، وضع AMOLED الداكن | الإشعارات | تنبيهات التحديث، إشعارات توليد الرسائل، النافذة العائمة في الخلفية | عام | سلوك التفاعل، التمرير، إعدادات الإدخال | تفضيلات واجهة المستخدم | عرض الرسائل، الخطوط، كتل التعليمات البرمجية | الشبكة | إعدادات User-Agent وطلبات الشبكة | رجوع | التفضيلات
+dumpguard[before-1-theme]: attempt=1 rc=0 device_bytes=12815 copy_bytes=12815
+resolved: text 'المظهر' (37x24) -> clickable ancestor class=android.view.View id='' bounds=(16, 152, 304, 240)
+point[4]: label='theme' at 160 196 rule=exact+holds_point under='button 32 188 232 228 class=TextView text='الألوان الديناميكية، الس' desc='''
+match[4]: rule=exact+holds_point pattern='المظهر' text='المظهر' desc='' id='' bounds=(195, 164, 232, 188) class=android.widget.TextView clickable=False candidates=1 point=160,196 target_bounds=(16, 152, 304, 240) target_class=android.view.View target_id=''
+after_png[4]: label='theme' file=v1-theme-after.png bytes=28762 md5=a764752c
+dumpguard[after-4-theme]: attempt=1 rc=0 device_bytes=11042 copy_bytes=11042
+tapcheck[4]: label='theme' at 160 196 before=8bfecbfd after=9ca85594 changed=yes
+dumpguard[theme]: attempt=1 rc=0 device_bytes=11042 copy_bytes=11042
+dumpguard[check-theme]: attempt=1 rc=0 device_bytes=11042 copy_bytes=11042
+texts[theme]: الألوان الديناميكية | توليد ألوان سمة التطبيق ديناميكيًا من خلفية الشاشة | السمة | تخصيص نظام ألوان التطبيق | الوضع الداكن AMOLED | استخدام خلفية سوداء نقية في السمة الداكنة، مناسب لشاشات AMOLED | رجوع | المظهر
+dumpguard[before-1-theme-list]: attempt=1 rc=0 device_bytes=11042 copy_bytes=11042
+resolved: text 'السمة' (33x24) -> clickable ancestor class=android.view.View id='' bounds=(16, 242, 304, 314)
+point[5]: label='theme-list' at 160 278 rule=exact+holds_point under='button 16 242 304 314 class=View text='' desc='''
+match[5]: rule=exact+holds_point pattern='السمة' text='السمة' desc='' id='' bounds=(255, 256, 288, 280) class=android.widget.TextView clickable=False candidates=1 point=160,278 target_bounds=(16, 242, 304, 314) target_class=android.view.View target_id=''
+after_png[5]: label='theme-list' file=v1-theme-list-after.png bytes=13232 md5=e92fb425
+dumpguard[after-5-theme-list]: attempt=1 rc=0 device_bytes=6371 copy_bytes=6371
+tapcheck[5]: label='theme-list' at 160 278 before=9ca85594 after=22647e1c changed=yes
+theme-dyn: the theme page says the dynamic colour is on and hides the list, so it is switched off on the appearance page and the theme page is opened again
+dumpguard[before-1-dyn-off]: attempt=1 rc=0 device_bytes=11042 copy_bytes=11042
+resolved: text 'الألوان الديناميكية' (105x24) -> clickable ancestor class=android.view.View id='' bounds=(16, 152, 304, 240)
+point[6]: label='dyn-off' at 160 196 rule=exact+holds_point under='button 100 188 288 228 class=TextView text='توليد ألوان سمة التطبيق ' desc='''
+match[6]: rule=exact+holds_point pattern='الألوان الديناميكية' text='الألوان الديناميكية' desc='' id='' bounds=(183, 164, 288, 188) class=android.widget.TextView clickable=False candidates=1 point=160,196 target_bounds=(16, 152, 304, 240) target_class=android.view.View target_id=''
+after_png[6]: label='dyn-off' file=v1-dyn-off-after.png bytes=28829 md5=a050f27c
+dumpguard[after-6-dyn-off]: attempt=1 rc=0 device_bytes=11043 copy_bytes=11043
+tapcheck[6]: label='dyn-off' at 160 196 before=9ca85594 after=f8c298d6 changed=yes
+theme-dyn: the appearance page after the switch carries: استخدام خلفية سوداء نقية في السمة الداكنة، مناسب لشاشات AMOLED الألوان الديناميكية السمة المظهر الوضع الداكن AMOLED تخصيص نظام ألوان التطبيق توليد ألوان سمة التطبيق ديناميكيًا من خلفية الشاشة رجوع 
+dumpguard[before-1-theme-list2]: attempt=1 rc=0 device_bytes=11043 copy_bytes=11043
+resolved: text 'السمة' (33x24) -> clickable ancestor class=android.view.View id='' bounds=(16, 242, 304, 314)
+point[7]: label='theme-list2' at 160 278 rule=exact+holds_point under='button 16 242 304 314 class=View text='' desc='''
+match[7]: rule=exact+holds_point pattern='السمة' text='السمة' desc='' id='' bounds=(255, 256, 288, 280) class=android.widget.TextView clickable=False candidates=1 point=160,278 target_bounds=(16, 242, 304, 314) target_class=android.view.View target_id=''
+after_png[7]: label='theme-list2' file=v1-theme-list2-after.png bytes=35229 md5=c7ecf9f0
+dumpguard[after-7-theme-list2]: attempt=1 rc=0 device_bytes=20551 copy_bytes=20551
+tapcheck[7]: label='theme-list2' at 160 278 before=f8c298d6 after=56ccf2e3 changed=yes
+theme-dyn: the theme page no longer says the dynamic colour is on, so the list is readable
+theme-list: Claude
+theme-list: أبيض بسيط
+theme-list: أخضر المرج
+theme-list: أزرق المحيط
+theme-list: أسود محايد
+theme-list: أصفر الخريف
+theme-list: استيراد
+theme-list: السمات الجاهزة
+theme-list: السمات المخصصة
+theme-list: السمة
+theme-list: جديد
+theme-list: رجوع
+theme-list: زجاج
+theme-list: صحراء
+theme-list: ليل القاهرة
+theme-list: مرجان
+theme-list: نيل
+theme-list: وردي ساكورا
+dumpguard[before-1-theme-nile]: attempt=1 rc=0 device_bytes=20551 copy_bytes=20551
+resolved: text 'نيل' (15x17) -> clickable ancestor class=android.view.View id='' bounds=(117, 386, 202, 471)
+point[8]: label='theme-nile' at 159 428 rule=exact+holds_point under='button 136 394 184 442 class=View text='' desc='''
+match[8]: rule=exact+holds_point pattern='نيل' text='نيل' desc='' id='' bounds=(152, 446, 167, 463) class=android.widget.TextView clickable=False candidates=1 point=159,428 target_bounds=(117, 386, 202, 471) target_class=android.view.View target_id=''
+after_png[8]: label='theme-nile' file=v1-theme-nile-after.png bytes=35310 md5=56cb5c78
+dumpguard[after-8-theme-nile]: attempt=1 rc=0 device_bytes=20551 copy_bytes=20551
+tapcheck[8]: label='theme-nile' at 159 428 before=56ccf2e3 after=56ccf2e3 changed=no colour_only=yes - a tree dump carries no colour, so an unchanged dump is what a working theme tap looks like too; the pixel line is the only verdict here and this line is not one
+dumpguard[theme-applied]: attempt=1 rc=0 device_bytes=11043 copy_bytes=11043
+state=theme-applied expect_pixels - no word can prove it and the picture does: the pixel line further down is the verdict, so this state is counted as proved by its pixels and not as skipped
+dumpguard[check-theme-applied]: attempt=1 rc=0 device_bytes=11043 copy_bytes=11043
+texts[theme-applied]: الألوان الديناميكية | توليد ألوان سمة التطبيق ديناميكيًا من خلفية الشاشة | السمة | تخصيص نظام ألوان التطبيق | الوضع الداكن AMOLED | استخدام خلفية سوداء نقية في السمة الداكنة، مناسب لشاشات AMOLED | رجوع | المظهر
+dumpguard[before-1-darkmode]: attempt=1 rc=0 device_bytes=18709 copy_bytes=18709
+resolved: text 'داكن' (24x20) -> clickable ancestor class=android.widget.RadioButton id='' bounds=(32, 69, 108, 117)
+point[9]: label='darkmode' at 70 93 rule=exact+holds_point under='button 58 83 82 103 class=TextView text='داكن' desc='''
+match[9]: rule=exact+holds_point pattern='داكن' text='داكن' desc='' id='' bounds=(58, 83, 82, 103) class=android.widget.TextView clickable=False candidates=1 point=70,93 target_bounds=(32, 69, 108, 117) target_class=android.widget.RadioButton target_id=''
+after_png[9]: label='darkmode' file=v1-darkmode-after.png bytes=48510 md5=2528de4e
+dumpguard[after-9-darkmode]: attempt=1 rc=0 device_bytes=18708 copy_bytes=18708
+tapcheck[9]: label='darkmode' at 70 93 before=f74b3e46 after=046010fc changed=yes
+dumpguard[settings-dark]: attempt=1 rc=0 device_bytes=18708 copy_bytes=18708
+dumpguard[check-settings-dark]: attempt=1 rc=0 device_bytes=18708 copy_bytes=18708
+texts[settings-dark]: وضع الألوان | النظام | فاتح | داكن | التفضيلات | المظهر والإشعارات وواجهة المستخدم والإعدادات العامة | المساعد | إعداد مساعدين مخصصين (وكلاء) | الإضافات | إدارة حقن المطالبات والمهارات والمزيد | النماذج والخدمات | لينك الغرفة | غيّر لينك الغرفة اللي التطبيق بيتصل بيه | النموذج والمطالبة الافتراضيان | تعيين النماذج الافتراضية لكل ميزة | المزوّدون | تكوين مزوّدي الذكاء الاصطناعي | رجوع | الإعدادات
+dumpguard[before-1-models]: attempt=1 rc=0 device_bytes=18708 copy_bytes=18708
+resolved: text 'تكوين مزوّدي الذكاء الاصطناعي' (158x20) -> clickable ancestor class=android.view.View id='' bounds=(16, 567, 304, 639)
+point[10]: label='models' at 160 603 rule=contains+holds_point under='button 16 567 304 639 class=View text='' desc='''
+match[10]: rule=contains+holds_point pattern='تكوين' text='تكوين مزوّدي الذكاء الاصطناعي' desc='' id='' bounds=(74, 605, 232, 625) class=android.widget.TextView clickable=False candidates=1 point=160,603 target_bounds=(16, 567, 304, 639) target_class=android.view.View target_id=''
+after_png[10]: label='models' file=v1-models-after.png bytes=39674 md5=02b0d94d
+dumpguard[after-10-models]: attempt=1 rc=0 device_bytes=28395 copy_bytes=28395
+tapcheck[10]: label='models' at 160 603 before=046010fc after=b78fbe32 changed=yes
+dumpguard[models]: attempt=1 rc=0 device_bytes=28395 copy_bytes=28395
+dumpguard[check-models]: attempt=1 rc=0 device_bytes=28395 copy_bytes=28395
+texts[models]: البحث عن المزوّدين | OpenAI | OpenAI | مفعّل | ٠ نماذج | خيارات إضافية | Gemini | Gemini | مفعّل | ٠ نماذج | خيارات إضافية | A | APIMart | مفعّل | ٠ نماذج | خيارات إضافية | SiliconFlow | SiliconFlow | مفعّل | ٠ نماذج | خيارات إضافية | DeepSeek | DeepSeek | مفعّل | ٠ نماذج | خيارات إضافية | Moonshot | رجوع | المزوّدون الموصى بهم | إضافة | المزوّدون
+dumpguard[models-bottom__empty]: attempt=1 rc=0 device_bytes=32016 copy_bytes=32016
+dumpguard[check-models-bottom__empty]: attempt=1 rc=0 device_bytes=32016 copy_bytes=32016
+texts[models-bottom__empty]: البحث عن المزوّدين | SiliconFlow | SiliconFlow | مفعّل | ٠ نماذج | خيارات إضافية | DeepSeek | DeepSeek | مفعّل | ٠ نماذج | خيارات إضافية | Moonshot | Moonshot | مفعّل | ٠ نماذج | خيارات إضافية | OpenRouter | OpenRouter | مفعّل | ٠ نماذج | خيارات إضافية | Vercel AI Gateway | Vercel AI Gateway | مفعّل | ٠ نماذج | خيارات إضافية | A | Alibaba Cloud | مفعّل | ٠ نماذج | خيارات إضافية | Volcano Engine | رجوع | المزوّدون | المزوّدون الموصى بهم | إضافة
+dumpguard[models-top]: attempt=1 rc=0 device_bytes=32016 copy_bytes=32016
+dumpguard[models-top]: attempt=1 rc=0 device_bytes=28395 copy_bytes=28395
+dumpguard[models-top]: attempt=1 rc=0 device_bytes=28395 copy_bytes=28395
+dumpguard[check-models-top]: attempt=1 rc=0 device_bytes=28395 copy_bytes=28395
+texts[models-top]: البحث عن المزوّدين | OpenAI | OpenAI | مفعّل | ٠ نماذج | خيارات إضافية | Gemini | Gemini | مفعّل | ٠ نماذج | خيارات إضافية | A | APIMart | مفعّل | ٠ نماذج | خيارات إضافية | SiliconFlow | SiliconFlow | مفعّل | ٠ نماذج | خيارات إضافية | DeepSeek | DeepSeek | مفعّل | ٠ نماذج | خيارات إضافية | Moonshot | رجوع | المزوّدون الموصى بهم | إضافة | المزوّدون
+dumpguard[before-1-provider]: attempt=1 rc=0 device_bytes=28395 copy_bytes=28395
+resolved: text '' (32x32) -> clickable ancestor class=android.view.View id='' bounds=(16, 224, 304, 296)
+point[11]: label='provider' at 160 260 rule=exact+holds_point under='button 149 250 197 298 class=View text='' desc='''
+match[11]: rule=exact+holds_point pattern='OpenAI' text='' desc='OpenAI' id='' bounds=(252, 244, 284, 276) class=android.view.View clickable=False candidates=2 point=160,260 target_bounds=(16, 224, 304, 296) target_class=android.view.View target_id=''
+after_png[11]: label='provider' file=v1-provider-after.png bytes=33328 md5=e833bdd7
+dumpguard[after-11-provider]: attempt=1 rc=0 device_bytes=21841 copy_bytes=21841
+tapcheck[11]: label='provider' at 160 260 before=b78fbe32 after=438beffb changed=yes
+dumpguard[provider]: attempt=1 rc=0 device_bytes=21841 copy_bytes=21841
+dumpguard[check-provider]: attempt=1 rc=0 device_bytes=21841 copy_bytes=21841
+texts[provider]: التكوين | النماذج | إعدادات متقدمة | تفعيل | الاسم | OpenAI | مفتاح API | عنوان URL الأساسي لـ API | https://audit.local | إعادة التعيين إلى الافتراضي | مسار API | حفظ | حفظ | رجوع | OpenAI | OpenAI
+dumpguard[before-1-tap]: attempt=1 rc=0 device_bytes=21841 copy_bytes=21841
+resolved: text 'النماذج' (36x20) -> clickable ancestor class=android.view.View id='' bounds=(130, 92, 198, 140)
+point[12]: label='tap' at 164 116 rule=exact+holds_point under='button 146 106 182 126 class=TextView text='النماذج' desc='''
+match[12]: rule=exact+holds_point pattern='النماذج' text='النماذج' desc='' id='' bounds=(146, 106, 182, 126) class=android.widget.TextView clickable=False candidates=1 point=164,116 target_bounds=(130, 92, 198, 140) target_class=android.view.View target_id=''
+after_png[12]: label='tap' file=v1-tap-after.png bytes=24865 md5=48a3f6b3
+dumpguard[after-12-tap]: attempt=1 rc=0 device_bytes=13460 copy_bytes=13460
+tapcheck[12]: label='tap' at 164 116 before=438beffb after=00c8e448 changed=yes
+dumpguard[models-tab__empty]: attempt=1 rc=0 device_bytes=13460 copy_bytes=13460
+dumpguard[check-models-tab__empty]: attempt=1 rc=0 device_bytes=13460 copy_bytes=13460
+texts[models-tab__empty]: التكوين | النماذج | إعدادات متقدمة | لا توجد نماذج | انقر على الزر أدناه لإضافة نماذج | إضافة نموذج | إضافة نموذج جديد | رجوع | OpenAI | OpenAI
+dumpguard[models-tab__empty]: attempt=1 rc=0 device_bytes=13460 copy_bytes=13460
+dumpguard[before-2-tap]: attempt=1 rc=0 device_bytes=13460 copy_bytes=13460
+resolved: text 'إعدادات متقدمة' (82x20) -> clickable ancestor class=android.view.View id='' bounds=(8, 92, 122, 140)
+point[13]: label='tap' at 65 116 rule=exact+holds_point under='button 24 106 106 126 class=TextView text='إعدادات متقدمة' desc='''
+match[13]: rule=exact+holds_point pattern='إعدادات متقدمة' text='إعدادات متقدمة' desc='' id='' bounds=(24, 106, 106, 126) class=android.widget.TextView clickable=False candidates=1 point=65,116 target_bounds=(8, 92, 122, 140) target_class=android.view.View target_id=''
+after_png[13]: label='tap' file=v1-tap-2-after.png bytes=17075 md5=5858bb75
+dumpguard[after-13-tap]: attempt=1 rc=0 device_bytes=11443 copy_bytes=11443
+tapcheck[13]: label='tap' at 65 116 before=00c8e448 after=0a7b8159 changed=yes
+dumpguard[advanced-tab]: attempt=1 rc=0 device_bytes=11443 copy_bytes=11443
+dumpguard[check-advanced-tab]: attempt=1 rc=0 device_bytes=11443 copy_bytes=11443
+texts[advanced-tab]: التكوين | النماذج | إعدادات متقدمة | ترويسات مخصصة | إضافة ترويسة | رجوع | OpenAI | OpenAI
+dumpguard[advanced-tab]: attempt=1 rc=0 device_bytes=11443 copy_bytes=11443
+dumpguard[before-3-tap]: attempt=1 rc=0 device_bytes=11443 copy_bytes=11443
+resolved: text 'النماذج' (36x20) -> clickable ancestor class=android.view.View id='' bounds=(158, 92, 226, 140)
+point[14]: label='tap' at 192 116 rule=exact+holds_point under='button 174 106 210 126 class=TextView text='النماذج' desc='''
+match[14]: rule=exact+holds_point pattern='النماذج' text='النماذج' desc='' id='' bounds=(174, 106, 210, 126) class=android.widget.TextView clickable=False candidates=1 point=192,116 target_bounds=(158, 92, 226, 140) target_class=android.view.View target_id=''
+after_png[14]: label='tap' file=v1-tap-3-after.png bytes=24821 md5=e508a4a2
+dumpguard[after-14-tap]: attempt=1 rc=0 device_bytes=13460 copy_bytes=13460
+tapcheck[14]: label='tap' at 192 116 before=0a7b8159 after=00c8e448 changed=yes
+dumpguard[models-tab2]: attempt=1 rc=0 device_bytes=13460 copy_bytes=13460
+dumpguard[check-models-tab2]: attempt=1 rc=0 device_bytes=13460 copy_bytes=13460
+texts[models-tab2]: التكوين | النماذج | إعدادات متقدمة | لا توجد نماذج | انقر على الزر أدناه لإضافة نماذج | إضافة نموذج | إضافة نموذج جديد | رجوع | OpenAI | OpenAI
+dumpguard[models-tab2]: attempt=1 rc=0 device_bytes=13460 copy_bytes=13460
+dumpguard[before-1-models-add]: attempt=1 rc=0 device_bytes=13460 copy_bytes=13460
+resolved: text 'إضافة نموذج جديد' (100x20) -> clickable ancestor class=android.view.View id='' bounds=(38, 568, 218, 616)
+point[15]: label='models-add' at 128 592 rule=exact+holds_point under='button 62 582 162 602 class=TextView text='إضافة نموذج جديد' desc='''
+match[15]: rule=exact+holds_point pattern='إضافة نموذج جديد' text='إضافة نموذج جديد' desc='' id='' bounds=(62, 582, 162, 602) class=android.widget.TextView clickable=False candidates=1 point=128,592 target_bounds=(38, 568, 218, 616) target_class=android.view.View target_id=''
+after_png[15]: label='models-add' file=v1-models-add-after.png bytes=29361 md5=439f2c95
+dumpguard[after-15-models-add]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+tapcheck[15]: label='models-add' at 128 592 before=00c8e448 after=ae9dcabe changed=yes
+dumpguard[settle]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+dumpguard[settle]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+settle[models-add]: 11947 ms
+dumpguard[models-add]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+dumpguard[check-models-add]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+texts[models-add]: إغلاق الورقة | إضافة نموذج | الإعدادات الأساسية | إعدادات متقدمة | معرّف النموذج | الاسم المعروض للنموذج | نوع النموذج | محادثة | صورة | التضمين | وسائط الإدخال | نص | صورة | إلغاء | إضافة
+dumpguard[models-add]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+dumpguard[before-1-seed-id-1]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+point[16]: label='seed id 1' at 160 236 rule=claim_class under='button 32 216 288 264 class=View text='' desc=''' evidence_dump=ui-before-1-seed-id-1.xml
+match[16]: rule=exact+holds_point pattern='إضافة نموذج جديد' text='إضافة نموذج جديد' desc='' id='' bounds=(62, 582, 162, 602) class=android.widget.TextView clickable=False candidates=1 point=128,592 target_bounds=(38, 568, 218, 616) target_class=android.view.View target_id=''
+after_png[16]: label='seed id 1' file=v1-seed-id-1-after.png bytes=30794 md5=c20f2f39
+dumpguard[after-16-seed-id-1]: attempt=1 rc=0 device_bytes=13141 copy_bytes=13141
+tapcheck[16]: label='seed id 1' at 160 236 before=ae9dcabe after=8c46d372 changed=yes
+dumpguard[seed-filled]: attempt=1 rc=0 device_bytes=12807 copy_bytes=12807
+dumpguard[before-1-seed-name-1]: attempt=1 rc=0 device_bytes=12807 copy_bytes=12807
+point[17]: label='seed name 1' at 160 302 rule=claim_class under='button 32 290 288 326 class=View text='' desc=''' evidence_dump=ui-before-1-seed-name-1.xml
+match[17]: rule=exact+holds_point pattern='إضافة نموذج جديد' text='إضافة نموذج جديد' desc='' id='' bounds=(62, 582, 162, 602) class=android.widget.TextView clickable=False candidates=1 point=128,592 target_bounds=(38, 568, 218, 616) target_class=android.view.View target_id=''
+after_png[17]: label='seed name 1' file=v1-seed-name-1-after.png bytes=38031 md5=d788440e
+dumpguard[after-17-seed-name-1]: attempt=1 rc=0 device_bytes=12459 copy_bytes=12459
+tapcheck[17]: label='seed name 1' at 160 302 before=1d93099c after=5f24263d changed=yes
+dumpguard[seed-filled]: attempt=1 rc=0 device_bytes=12458 copy_bytes=12458
+dumpguard[before-1-seed-add]: attempt=1 rc=0 device_bytes=12458 copy_bytes=12458
+resolved: text 'إضافة' (33x20) -> clickable ancestor class=android.view.View id='' bounds=(16, 341, 97, 389)
+point[18]: label='seed-add' at 56 365 rule=exact+holds_point under='button 40 355 73 375 class=TextView text='إضافة' desc='''
+match[18]: rule=exact+holds_point pattern='إضافة' text='إضافة' desc='' id='' bounds=(40, 355, 73, 375) class=android.widget.TextView clickable=False candidates=1 point=56,365 target_bounds=(16, 341, 97, 389) target_class=android.view.View target_id=''
+after_png[18]: label='seed-add' file=v1-seed-add-after.png bytes=23664 md5=d04e7844
+dumpguard[after-18-seed-add]: attempt=1 rc=0 device_bytes=16301 copy_bytes=16301
+tapcheck[18]: label='seed-add' at 56 365 before=2c54688f after=9e29cfe4 changed=yes
+dumpguard[models-seeded]: attempt=1 rc=0 device_bytes=16301 copy_bytes=16301
+dumpguard[before-1-seed-reopen]: attempt=1 rc=0 device_bytes=16301 copy_bytes=16301
+resolved: text 'إضافة نموذج جديد' (100x20) -> clickable ancestor class=android.view.View id='' bounds=(38, 568, 218, 616)
+point[19]: label='seed-reopen' at 128 592 rule=exact+holds_point under='button 62 582 162 602 class=TextView text='إضافة نموذج جديد' desc='''
+match[19]: rule=exact+holds_point pattern='إضافة نموذج جديد' text='إضافة نموذج جديد' desc='' id='' bounds=(62, 582, 162, 602) class=android.widget.TextView clickable=False candidates=1 point=128,592 target_bounds=(38, 568, 218, 616) target_class=android.view.View target_id=''
+after_png[19]: label='seed-reopen' file=v1-seed-reopen-after.png bytes=29382 md5=e5e49900
+dumpguard[after-19-seed-reopen]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+tapcheck[19]: label='seed-reopen' at 128 592 before=9e29cfe4 after=ae9dcabe changed=yes
+dumpguard[models-add]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+dumpguard[before-1-seed-id-2]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+point[20]: label='seed id 2' at 160 236 rule=claim_class under='button 32 216 288 264 class=View text='' desc=''' evidence_dump=ui-before-1-seed-id-2.xml
+match[20]: rule=exact+holds_point pattern='إضافة نموذج جديد' text='إضافة نموذج جديد' desc='' id='' bounds=(62, 582, 162, 602) class=android.widget.TextView clickable=False candidates=1 point=128,592 target_bounds=(38, 568, 218, 616) target_class=android.view.View target_id=''
+after_png[20]: label='seed id 2' file=v1-seed-id-2-after.png bytes=37964 md5=98dcc650
+dumpguard[after-20-seed-id-2]: attempt=1 rc=0 device_bytes=13141 copy_bytes=13141
+tapcheck[20]: label='seed id 2' at 160 236 before=ae9dcabe after=8c46d372 changed=yes
+dumpguard[seed-filled]: attempt=1 rc=0 device_bytes=12807 copy_bytes=12807
+dumpguard[before-1-seed-name-2]: attempt=1 rc=0 device_bytes=12807 copy_bytes=12807
+point[21]: label='seed name 2' at 160 302 rule=claim_class under='button 32 290 288 326 class=View text='' desc=''' evidence_dump=ui-before-1-seed-name-2.xml
+match[21]: rule=exact+holds_point pattern='إضافة نموذج جديد' text='إضافة نموذج جديد' desc='' id='' bounds=(62, 582, 162, 602) class=android.widget.TextView clickable=False candidates=1 point=128,592 target_bounds=(38, 568, 218, 616) target_class=android.view.View target_id=''
+after_png[21]: label='seed name 2' file=v1-seed-name-2-after.png bytes=37490 md5=8143361d
+dumpguard[after-21-seed-name-2]: attempt=1 rc=0 device_bytes=12459 copy_bytes=12459
+tapcheck[21]: label='seed name 2' at 160 302 before=69a8b663 after=36f8886d changed=yes
+dumpguard[seed-filled]: attempt=1 rc=0 device_bytes=12458 copy_bytes=12458
+dumpguard[before-2-seed-add]: attempt=1 rc=0 device_bytes=12458 copy_bytes=12458
+resolved: text 'إضافة' (33x20) -> clickable ancestor class=android.view.View id='' bounds=(16, 341, 97, 389)
+point[22]: label='seed-add' at 56 365 rule=exact+holds_point under='button 40 355 73 375 class=TextView text='إضافة' desc='''
+match[22]: rule=exact+holds_point pattern='إضافة' text='إضافة' desc='' id='' bounds=(40, 355, 73, 375) class=android.widget.TextView clickable=False candidates=1 point=56,365 target_bounds=(16, 341, 97, 389) target_class=android.view.View target_id=''
+after_png[22]: label='seed-add' file=v1-seed-add-2-after.png bytes=28126 md5=2dde66b2
+dumpguard[after-22-seed-add]: attempt=1 rc=0 device_bytes=19867 copy_bytes=19867
+tapcheck[22]: label='seed-add' at 56 365 before=fd7f043a after=10d360e9 changed=yes
+dumpguard[models-seeded]: attempt=1 rc=0 device_bytes=19867 copy_bytes=19867
+dumpguard[before-2-seed-reopen]: attempt=1 rc=0 device_bytes=19867 copy_bytes=19867
+resolved: text 'إضافة نموذج جديد' (100x20) -> clickable ancestor class=android.view.View id='' bounds=(38, 568, 218, 616)
+point[23]: label='seed-reopen' at 128 592 rule=exact+holds_point under='button 62 582 162 602 class=TextView text='إضافة نموذج جديد' desc='''
+match[23]: rule=exact+holds_point pattern='إضافة نموذج جديد' text='إضافة نموذج جديد' desc='' id='' bounds=(62, 582, 162, 602) class=android.widget.TextView clickable=False candidates=1 point=128,592 target_bounds=(38, 568, 218, 616) target_class=android.view.View target_id=''
+after_png[23]: label='seed-reopen' file=v1-seed-reopen-2-after.png bytes=29246 md5=0bbd60c6
+dumpguard[after-23-seed-reopen]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+tapcheck[23]: label='seed-reopen' at 128 592 before=10d360e9 after=ae9dcabe changed=yes
+dumpguard[models-add]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+dumpguard[before-1-seed-id-3]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+point[24]: label='seed id 3' at 160 236 rule=claim_class under='button 32 216 288 264 class=View text='' desc=''' evidence_dump=ui-before-1-seed-id-3.xml
+match[24]: rule=exact+holds_point pattern='إضافة نموذج جديد' text='إضافة نموذج جديد' desc='' id='' bounds=(62, 582, 162, 602) class=android.widget.TextView clickable=False candidates=1 point=128,592 target_bounds=(38, 568, 218, 616) target_class=android.view.View target_id=''
+after_png[24]: label='seed id 3' file=v1-seed-id-3-after.png bytes=37964 md5=98dcc650
+dumpguard[after-24-seed-id-3]: attempt=1 rc=0 device_bytes=13141 copy_bytes=13141
+tapcheck[24]: label='seed id 3' at 160 236 before=ae9dcabe after=8c46d372 changed=yes
+dumpguard[seed-filled]: attempt=1 rc=0 device_bytes=12807 copy_bytes=12807
+dumpguard[before-1-seed-name-3]: attempt=1 rc=0 device_bytes=12807 copy_bytes=12807
+point[25]: label='seed name 3' at 160 302 rule=claim_class under='button 32 290 288 326 class=View text='' desc=''' evidence_dump=ui-before-1-seed-name-3.xml
+match[25]: rule=exact+holds_point pattern='إضافة نموذج جديد' text='إضافة نموذج جديد' desc='' id='' bounds=(62, 582, 162, 602) class=android.widget.TextView clickable=False candidates=1 point=128,592 target_bounds=(38, 568, 218, 616) target_class=android.view.View target_id=''
+after_png[25]: label='seed name 3' file=v1-seed-name-3-after.png bytes=38485 md5=e0f6b3e6
+dumpguard[after-25-seed-name-3]: attempt=1 rc=0 device_bytes=12459 copy_bytes=12459
+tapcheck[25]: label='seed name 3' at 160 302 before=0f7b2857 after=6a2abfe1 changed=yes
+dumpguard[seed-filled]: attempt=1 rc=0 device_bytes=12458 copy_bytes=12458
+dumpguard[before-3-seed-add]: attempt=1 rc=0 device_bytes=12458 copy_bytes=12458
+resolved: text 'إضافة' (33x20) -> clickable ancestor class=android.view.View id='' bounds=(16, 341, 97, 389)
+point[26]: label='seed-add' at 56 365 rule=exact+holds_point under='button 40 355 73 375 class=TextView text='إضافة' desc='''
+match[26]: rule=exact+holds_point pattern='إضافة' text='إضافة' desc='' id='' bounds=(40, 355, 73, 375) class=android.widget.TextView clickable=False candidates=1 point=56,365 target_bounds=(16, 341, 97, 389) target_class=android.view.View target_id=''
+after_png[26]: label='seed-add' file=v1-seed-add-3-after.png bytes=32855 md5=10b24927
+dumpguard[after-26-seed-add]: attempt=1 rc=0 device_bytes=23433 copy_bytes=23433
+tapcheck[26]: label='seed-add' at 56 365 before=f4004d82 after=149048a8 changed=yes
+dumpguard[models-seeded]: attempt=1 rc=0 device_bytes=23433 copy_bytes=23433
+dumpguard[before-3-seed-reopen]: attempt=1 rc=0 device_bytes=23433 copy_bytes=23433
+resolved: text 'إضافة نموذج جديد' (100x20) -> clickable ancestor class=android.view.View id='' bounds=(38, 568, 218, 616)
+point[27]: label='seed-reopen' at 128 592 rule=exact+holds_point under='button 62 582 162 602 class=TextView text='إضافة نموذج جديد' desc='''
+match[27]: rule=exact+holds_point pattern='إضافة نموذج جديد' text='إضافة نموذج جديد' desc='' id='' bounds=(62, 582, 162, 602) class=android.widget.TextView clickable=False candidates=1 point=128,592 target_bounds=(38, 568, 218, 616) target_class=android.view.View target_id=''
+after_png[27]: label='seed-reopen' file=v1-seed-reopen-3-after.png bytes=29395 md5=abefa0bf
+dumpguard[after-27-seed-reopen]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+tapcheck[27]: label='seed-reopen' at 128 592 before=149048a8 after=ae9dcabe changed=yes
+dumpguard[models-add]: attempt=1 rc=0 device_bytes=18997 copy_bytes=18997
+dumpguard[dark]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+state=dark expect_pixels - no word can prove it and the picture does: the pixel line further down is the verdict, so this state is counted as proved by its pixels and not as skipped
+dumpguard[check-dark]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+texts[dark]: قائمة المحادثات | دردشة جديدة | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة مع الذكاء الاصطناعي | موديل الدردشة: audit-1 | A | audit-1 | خيارات إضافية | إرسال
+dumpguard[reach-chat-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-4-tap]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[28]: label='tap' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[28]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[28]: label='tap' file=v1-tap-4-after.png bytes=30317 md5=84303d43
+dumpguard[after-28-tap]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+tapcheck[28]: label='tap' at 284 56 before=377fcb07 after=48408d43 changed=yes
+dumpguard[wait-chat-drawer]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+drawer-dump: file=ui-chat-drawer.xml bytes=17833 md5=48408d43 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-chat-drawer]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+armed_at[chat-drawer]: NewChatTop NewChatTop ColorMode PrefsTheme ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor PrefsTheme ColorMode ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel NewChatTop NewChatTop
+timing[chat-drawer]: 8920ms from tap[28] 'tap' to 'سجل المحادثات'
+dumpguard[reach-chat-drawer]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+dumpguard[home]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+drawer-dump: file=ui-before-drawer.xml bytes=14486 md5=377fcb07 has=
+dumpguard[before-1-drawer-empty]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[29]: label='drawer__empty' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[29]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[29]: label='drawer__empty' file=v1-drawer-empty-after.png bytes=30361 md5=a29bc94a
+dumpguard[after-29-drawer-empty]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+tapcheck[29]: label='drawer__empty' at 284 56 before=377fcb07 after=48408d43 changed=yes
+dumpguard[wait-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+drawer-dump: file=ui-before-drawer-open.xml bytes=17833 md5=48408d43 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+armed_at[before-drawer-open]: NewChatTop NewChatTop ColorMode PrefsTheme ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor PrefsTheme ColorMode ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel NewChatTop NewChatTop NewChatTop NewChatTop
+timing[before-drawer-open]: 8874ms from tap[29] 'drawer__empty' to 'سجل المحادثات'
+reach[assistant-settings]: aimed at 'إعدادات المساعد' -> point 280 608 rule=exact
+dumpguard[before-1-assistant-settings]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+resolved: text '' (20x20) -> clickable ancestor class=android.view.View id='' bounds=(256, 584, 304, 632)
+point[30]: label='assistant-settings' at 280 608 rule=exact+holds_point under='button 270 598 290 618 class=View text='' desc='إعدادات المساعد''
+match[30]: rule=exact+holds_point pattern='إعدادات المساعد' text='' desc='إعدادات المساعد' id='' bounds=(270, 598, 290, 618) class=android.view.View clickable=False candidates=1 point=280,608 target_bounds=(256, 584, 304, 632) target_class=android.view.View target_id=''
+after_png[30]: label='assistant-settings' file=v1-assistant-settings-after.png bytes=21876 md5=a419844b
+dumpguard[after-30-assistant-settings]: attempt=1 rc=0 device_bytes=11832 copy_bytes=11832
+tapcheck[30]: label='assistant-settings' at 280 608 before=48408d43 after=be0aadd8 changed=yes
+dumpguard[after-assistant-settings]: attempt=1 rc=0 device_bytes=11832 copy_bytes=11832
+dumpguard[wait-assistant-settings]: attempt=1 rc=0 device_bytes=11832 copy_bytes=11832
+dumpguard[check-assistant-settings]: attempt=1 rc=0 device_bytes=11832 copy_bytes=11832
+armed_at[assistant-settings]: NewChatTop NewChatTop ColorMode PrefsTheme ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor PrefsTheme ColorMode ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel NewChatTop NewChatTop NewChatTop NewChatTop AssistantSearch
+timing[assistant-settings]: 11843ms from tap[30] 'assistant-settings' to 'البحث عن المساعدين'
+reach[assistant-settings]: frame frames/v1-assistant-settings.png, dump frames/ui-assistant-settings.xml, proved by 'البحث عن المساعدين'
+drawer-dump: file=ui-before-drawer-open.xml bytes=17833 md5=48408d43 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[home]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+drawer-dump: file=ui-before-drawer.xml bytes=14486 md5=377fcb07 has=
+dumpguard[before-2-drawer-empty]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[31]: label='drawer__empty' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[31]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[31]: label='drawer__empty' file=v1-drawer-empty-2-after.png bytes=30317 md5=84303d43
+dumpguard[after-31-drawer-empty]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+tapcheck[31]: label='drawer__empty' at 284 56 before=377fcb07 after=48408d43 changed=yes
+dumpguard[wait-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+drawer-dump: file=ui-before-drawer-open.xml bytes=17833 md5=48408d43 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+armed_at[before-drawer-open]: NewChatTop NewChatTop ColorMode PrefsTheme ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor PrefsTheme ColorMode ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel NewChatTop NewChatTop NewChatTop NewChatTop AssistantSearch NewChatTop NewChatTop NewChatTop
+timing[before-drawer-open]: 8865ms from tap[31] 'drawer__empty' to 'سجل المحادثات'
+reach[favorite__empty]: aimed at 'المفضلة' -> point 184 608 rule=exact
+dumpguard[before-1-favorite-empty]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+resolved: text '' (20x20) -> clickable ancestor class=android.view.View id='' bounds=(160, 584, 208, 632)
+point[32]: label='favorite__empty' at 184 608 rule=exact+holds_point under='button 174 598 194 618 class=View text='' desc='المفضلة''
+match[32]: rule=exact+holds_point pattern='المفضلة' text='' desc='المفضلة' id='' bounds=(174, 598, 194, 618) class=android.view.View clickable=False candidates=1 point=184,608 target_bounds=(160, 584, 208, 632) target_class=android.view.View target_id=''
+after_png[32]: label='favorite__empty' file=v1-favorite-empty-after.png bytes=10993 md5=7200516a
+dumpguard[after-32-favorite-empty]: attempt=1 rc=0 device_bytes=5948 copy_bytes=5948
+tapcheck[32]: label='favorite__empty' at 184 608 before=48408d43 after=c5fb6a61 changed=yes
+dumpguard[after-favorite__empty]: attempt=1 rc=0 device_bytes=5948 copy_bytes=5948
+dumpguard[wait-favorite__empty]: attempt=1 rc=0 device_bytes=5948 copy_bytes=5948
+dumpguard[check-favorite__empty]: attempt=1 rc=0 device_bytes=5948 copy_bytes=5948
+armed_at[favorite__empty]: NewChatTop NewChatTop ColorMode PrefsTheme ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor PrefsTheme ColorMode ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel NewChatTop NewChatTop NewChatTop NewChatTop AssistantSearch NewChatTop NewChatTop NewChatTop FavoriteEmpty
+timing[favorite__empty]: 10903ms from tap[32] 'favorite__empty' to 'لا توجد مفضلات بعد'
+reach[favorite__empty]: frame frames/v1-favorite__empty.png, dump frames/ui-favorite__empty.xml, proved by 'لا توجد مفضلات بعد'
+drawer-dump: file=ui-before-drawer-open.xml bytes=17833 md5=48408d43 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[home]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+drawer-dump: file=ui-before-drawer.xml bytes=14486 md5=377fcb07 has=
+dumpguard[before-3-drawer-empty]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[33]: label='drawer__empty' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[33]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[33]: label='drawer__empty' file=v1-drawer-empty-3-after.png bytes=30231 md5=6a997fe3
+dumpguard[after-33-drawer-empty]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+tapcheck[33]: label='drawer__empty' at 284 56 before=377fcb07 after=48408d43 changed=yes
+dumpguard[wait-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+drawer-dump: file=ui-before-drawer-open.xml bytes=17833 md5=48408d43 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+armed_at[before-drawer-open]: NewChatTop NewChatTop ColorMode PrefsTheme ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor PrefsTheme ColorMode ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel NewChatTop NewChatTop NewChatTop NewChatTop AssistantSearch NewChatTop NewChatTop NewChatTop FavoriteEmpty NewChatTop NewChatTop NewChatTop
+timing[before-drawer-open]: 8882ms from tap[33] 'drawer__empty' to 'سجل المحادثات'
+reach[stats__empty]: aimed at 'الإحصائيات' -> point 136 608 rule=exact
+dumpguard[before-1-stats-empty]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+resolved: text '' (20x20) -> clickable ancestor class=android.view.View id='' bounds=(112, 584, 160, 632)
+point[34]: label='stats__empty' at 136 608 rule=exact+holds_point under='button 126 598 146 618 class=View text='' desc='الإحصائيات''
+match[34]: rule=exact+holds_point pattern='الإحصائيات' text='' desc='الإحصائيات' id='' bounds=(126, 598, 146, 618) class=android.view.View clickable=False candidates=1 point=136,608 target_bounds=(112, 584, 160, 632) target_class=android.view.View target_id=''
+after_png[34]: label='stats__empty' file=v1-stats-empty-after.png bytes=23847 md5=932e8dcf
+dumpguard[after-34-stats-empty]: attempt=1 rc=0 device_bytes=59693 copy_bytes=59693
+tapcheck[34]: label='stats__empty' at 136 608 before=48408d43 after=e6abb7cf changed=yes
+dumpguard[after-stats__empty]: attempt=1 rc=0 device_bytes=59693 copy_bytes=59693
+dumpguard[wait-stats__empty]: attempt=1 rc=0 device_bytes=59693 copy_bytes=59693
+dumpguard[check-stats__empty]: attempt=1 rc=0 device_bytes=59693 copy_bytes=59693
+armed_at[stats__empty]: NewChatTop NewChatTop ColorMode PrefsTheme ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor PrefsTheme ColorMode ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel NewChatTop NewChatTop NewChatTop NewChatTop AssistantSearch NewChatTop NewChatTop NewChatTop FavoriteEmpty NewChatTop NewChatTop NewChatTop StatsHeatmap
+timing[stats__empty]: 11288ms from tap[34] 'stats__empty' to 'الخريطة الحرارية للدردشة'
+reach[stats__empty]: frame frames/v1-stats__empty.png, dump frames/ui-stats__empty.xml, proved by 'الخريطة الحرارية للدردشة'
+drawer-dump: file=ui-before-drawer-open.xml bytes=17833 md5=48408d43 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[home]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+drawer-dump: file=ui-before-drawer.xml bytes=14486 md5=377fcb07 has=
+dumpguard[before-4-drawer-empty]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[35]: label='drawer__empty' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[35]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[35]: label='drawer__empty' file=v1-drawer-empty-4-after.png bytes=30049 md5=f312de98
+dumpguard[after-35-drawer-empty]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+tapcheck[35]: label='drawer__empty' at 284 56 before=377fcb07 after=48408d43 changed=yes
+dumpguard[wait-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+drawer-dump: file=ui-before-drawer-open.xml bytes=17833 md5=48408d43 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+armed_at[before-drawer-open]: NewChatTop NewChatTop ColorMode PrefsTheme ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor PrefsTheme ColorMode ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel NewChatTop NewChatTop NewChatTop NewChatTop AssistantSearch NewChatTop NewChatTop NewChatTop FavoriteEmpty NewChatTop NewChatTop NewChatTop StatsHeatmap NewChatTop NewChatTop NewChatTop
+timing[before-drawer-open]: 8866ms from tap[35] 'drawer__empty' to 'سجل المحادثات'
+reach[chat-search]: aimed at 'البحث في الرسائل' -> point 52 130 rule=exact
+dumpguard[before-1-chat-search]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+resolved: text '' (18x18) -> clickable ancestor class=android.view.View id='' bounds=(28, 106, 76, 154)
+point[36]: label='chat-search' at 52 130 rule=exact+holds_point under='button 43 121 61 139 class=View text='' desc='البحث في الرسائل''
+match[36]: rule=exact+holds_point pattern='البحث في الرسائل' text='' desc='البحث في الرسائل' id='' bounds=(43, 121, 61, 139) class=android.view.View clickable=False candidates=1 point=52,130 target_bounds=(28, 106, 76, 154) target_class=android.view.View target_id=''
+after_png[36]: label='chat-search' file=v1-chat-search-after.png bytes=39240 md5=a603f90f
+dumpguard[after-36-chat-search]: attempt=1 rc=0 device_bytes=11900 copy_bytes=11900
+tapcheck[36]: label='chat-search' at 52 130 before=48408d43 after=b199577a changed=yes
+dumpguard[after-chat-search]: attempt=1 rc=0 device_bytes=11900 copy_bytes=11900
+dumpguard[wait-chat-search]: attempt=1 rc=0 device_bytes=11900 copy_bytes=11900
+dumpguard[check-chat-search]: attempt=1 rc=0 device_bytes=11900 copy_bytes=11900
+armed_at[chat-search]: NewChatTop NewChatTop ColorMode PrefsTheme ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor PrefsTheme ColorMode ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel NewChatTop NewChatTop NewChatTop NewChatTop AssistantSearch NewChatTop NewChatTop NewChatTop FavoriteEmpty NewChatTop NewChatTop NewChatTop StatsHeatmap NewChatTop NewChatTop NewChatTop
+timing[chat-search]: 10942ms from tap[36] 'chat-search' to 'جميع المساعدين'
+reach[chat-search]: frame frames/v1-chat-search.png, dump frames/ui-chat-search.xml, proved by 'جميع المساعدين'
+drawer-dump: file=ui-before-drawer-open.xml bytes=17833 md5=48408d43 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[home]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+drawer-dump: file=ui-before-drawer.xml bytes=14486 md5=377fcb07 has=
+dumpguard[before-5-drawer-empty]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[37]: label='drawer__empty' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[37]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[37]: label='drawer__empty' file=v1-drawer-empty-5-after.png bytes=30098 md5=4e0b3614
+dumpguard[after-37-drawer-empty]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+tapcheck[37]: label='drawer__empty' at 284 56 before=377fcb07 after=48408d43 changed=yes
+dumpguard[wait-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+drawer-dump: file=ui-before-drawer-open.xml bytes=17833 md5=48408d43 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+armed_at[before-drawer-open]: NewChatTop NewChatTop ColorMode PrefsTheme ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor PrefsTheme ColorMode ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel NewChatTop NewChatTop NewChatTop NewChatTop AssistantSearch NewChatTop NewChatTop NewChatTop FavoriteEmpty NewChatTop NewChatTop NewChatTop StatsHeatmap NewChatTop NewChatTop NewChatTop NewChatTop NewChatTop
+timing[before-drawer-open]: 8879ms from tap[37] 'drawer__empty' to 'سجل المحادثات'
+reach[sort-order]: aimed at 'ترتيب المحادثات' -> point 56 282 rule=exact
+dumpguard[before-1-sort-order]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+resolved: text '' (16x16) -> clickable ancestor class=android.view.View id='' bounds=(32, 258, 80, 306)
+point[38]: label='sort-order' at 56 282 rule=exact+holds_point under='button 48 274 64 290 class=View text='' desc='ترتيب المحادثات''
+match[38]: rule=exact+holds_point pattern='ترتيب المحادثات' text='' desc='ترتيب المحادثات' id='' bounds=(48, 274, 64, 290) class=android.view.View clickable=False candidates=1 point=56,282 target_bounds=(32, 258, 80, 306) target_class=android.view.View target_id=''
+after_png[38]: label='sort-order' file=v1-sort-order-after.png bytes=33695 md5=b9b3943a
+dumpguard[after-38-sort-order]: attempt=1 rc=0 device_bytes=3066 copy_bytes=3066
+tapcheck[38]: label='sort-order' at 56 282 before=48408d43 after=448379b8 changed=yes
+dumpguard[after-sort-order]: attempt=1 rc=0 device_bytes=3066 copy_bytes=3066
+dumpguard[wait-sort-order]: attempt=1 rc=0 device_bytes=3066 copy_bytes=3066
+dumpguard[check-sort-order]: attempt=1 rc=0 device_bytes=3066 copy_bytes=3066
+armed_at[sort-order]: NewChatTop NewChatTop ColorMode PrefsTheme ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor PrefsTheme ColorMode ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel NewChatTop NewChatTop NewChatTop NewChatTop AssistantSearch NewChatTop NewChatTop NewChatTop FavoriteEmpty NewChatTop NewChatTop NewChatTop StatsHeatmap NewChatTop NewChatTop NewChatTop NewChatTop NewChatTop DrawerSort DrawerSort
+timing[sort-order]: 10953ms from tap[38] 'sort-order' to 'حسب تاريخ الإنشاء'
+reach[sort-order]: frame frames/v1-sort-order.png, dump frames/ui-sort-order.xml, proved by 'حسب تاريخ الإنشاء'
+drawer-dump: file=ui-before-drawer-open.xml bytes=17833 md5=48408d43 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[home]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+drawer-dump: file=ui-before-drawer.xml bytes=14486 md5=377fcb07 has=
+dumpguard[before-6-drawer-empty]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[39]: label='drawer__empty' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[39]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[39]: label='drawer__empty' file=v1-drawer-empty-6-after.png bytes=30222 md5=cadaaf50
+dumpguard[after-39-drawer-empty]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+tapcheck[39]: label='drawer__empty' at 284 56 before=377fcb07 after=48408d43 changed=yes
+dumpguard[wait-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+drawer-dump: file=ui-before-drawer-open.xml bytes=17833 md5=48408d43 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+armed_at[before-drawer-open]: NewChatTop NewChatTop ColorMode PrefsTheme ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor PrefsTheme ColorMode ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel NewChatTop NewChatTop NewChatTop NewChatTop AssistantSearch NewChatTop NewChatTop NewChatTop FavoriteEmpty NewChatTop NewChatTop NewChatTop StatsHeatmap NewChatTop NewChatTop NewChatTop NewChatTop NewChatTop DrawerSort DrawerSort NewChatTop NewChatTop
+timing[before-drawer-open]: 8879ms from tap[39] 'drawer__empty' to 'سجل المحادثات'
+dumpguard[before-1-skills-settings]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+resolved: text '' (20x20) -> clickable ancestor class=android.view.View id='' bounds=(36, 584, 84, 632)
+point[40]: label='skills-settings' at 60 608 rule=exact+holds_point under='button 50 598 70 618 class=View text='' desc='الإعدادات''
+match[40]: rule=exact+holds_point pattern='الإعدادات' text='' desc='الإعدادات' id='' bounds=(50, 598, 70, 618) class=android.view.View clickable=False candidates=1 point=60,608 target_bounds=(36, 584, 84, 632) target_class=android.view.View target_id=''
+after_png[40]: label='skills-settings' file=v1-skills-settings-after.png bytes=40423 md5=f4a9fd14
+dumpguard[after-40-skills-settings]: attempt=1 rc=0 device_bytes=15983 copy_bytes=15983
+tapcheck[40]: label='skills-settings' at 60 608 before=48408d43 after=191f0d8c changed=yes
+dumpguard[before-1-extensions]: attempt=1 rc=0 device_bytes=18708 copy_bytes=18708
+resolved: text 'الإضافات' (53x24) -> clickable ancestor class=android.view.View id='' bounds=(16, 295, 304, 367)
+point[41]: label='extensions' at 160 331 rule=exact+holds_point under='button 16 295 304 367 class=View text='' desc='''
+match[41]: rule=exact+holds_point pattern='الإضافات' text='الإضافات' desc='' id='' bounds=(179, 309, 232, 333) class=android.widget.TextView clickable=False candidates=1 point=160,331 target_bounds=(16, 295, 304, 367) target_class=android.view.View target_id=''
+after_png[41]: label='extensions' file=v1-extensions-after.png bytes=35510 md5=2583516e
+dumpguard[after-41-extensions]: attempt=1 rc=0 device_bytes=11798 copy_bytes=11798
+tapcheck[41]: label='extensions' at 160 331 before=046010fc after=5fab3875 changed=yes
+extensions: إدارة المطالبات المخصصة واستخدامها
+extensions: إدارة حزم المهارات ليحمّلها الذكاء الاصطناعي عند الطلب
+extensions: إدارة قوالب الرسائل السريعة المشتركة
+extensions: إدارة مجلدات العمل المحلية التي يمكن للوكيل الوصول إليها
+extensions: الإضافات
+extensions: المطالبات
+extensions: رجوع
+extensions: رسائل سريعة
+extensions: مساحة العمل
+extensions: مهارات الوكيل
+extensions: إدارة المطالبات المخصصة واستخدامها
+extensions: إدارة حزم المهارات ليحمّلها الذكاء الاصطناعي عند الطلب
+extensions: إدارة قوالب الرسائل السريعة المشتركة
+extensions: إدارة مجلدات العمل المحلية التي يمكن للوكيل الوصول إليها
+extensions: الإضافات
+extensions: المطالبات
+extensions: رجوع
+extensions: رسائل سريعة
+extensions: مساحة العمل
+extensions: مهارات الوكيل
+dumpguard[before-1-skills-page]: attempt=1 rc=0 device_bytes=11798 copy_bytes=11798
+resolved: text 'إدارة حزم المهارات ليحمّلها الذكاء الاصطناعي عند الطلب' (200x40) -> clickable ancestor class=android.view.View id='' bounds=(16, 336, 304, 424)
+point[42]: label='skills-page' at 160 380 rule=contains+holds_point under='button 32 372 232 412 class=TextView text='إدارة حزم المهارات ليحمّ' desc='''
+match[42]: rule=contains+holds_point pattern='المهارات' text='إدارة حزم المهارات ليحمّلها الذكاء الاصطناعي عند الطلب' desc='' id='' bounds=(32, 372, 232, 412) class=android.widget.TextView clickable=False candidates=1 point=160,380 target_bounds=(16, 336, 304, 424) target_class=android.view.View target_id=''
+after_png[42]: label='skills-page' file=v1-skills-page-after.png bytes=47752 md5=203889ae
+dumpguard[after-42-skills-page]: attempt=1 rc=0 device_bytes=16098 copy_bytes=16098
+tapcheck[42]: label='skills-page' at 160 380 before=5fab3875 after=42dc1170 changed=yes
+skills-page: Use when adding or reviewing an API route: what it accepts, what it returns, and which error it sends when it cannot.
+skills-page: Use when building or reviewing a screen: spacing, type sizes, tap targets, right-to-left layout.
+skills-page: Use when the person writes in Arabic, or asks for an answer in Arabic. Not for translating a document.
+skills-page: Use when writing or checking a query, a migration or a schema, and when a number in a report has to name the query it came from.
+skills-page: arabic-reply
+skills-page: backend-api
+skills-page: database-sql
+skills-page: frontend-ui
+skills-page: البحث في المهارات
+skills-page: رجوع
+skills-page: مدمج
+skills-page: مهارات الوكيل
+skills-scroll: the page stopped changing after 4 dump(s), so the list ended
+skills-scroll: dumped=4 visible=4 below=2 of 6
+skills: the scrolled page carries these words:
+skills-page-2: Create new Agent Skills or update existing ones. Use when the user wants to make a skill, turn a workflow, prompt, or set of instructions into a reusable skill, or improve a skill in /skills.
+skills-page-2: Use when adding or reviewing an API route: what it accepts, what it returns, and which error it sends when it cannot.
+skills-page-2: Use when building or reviewing a screen: spacing, type sizes, tap targets, right-to-left layout.
+skills-page-2: Use when reviewing a repository, a diff or a config for a key that should not be there, a secret in a log, or a route left open.
+skills-page-2: Use when the person asks what to study, in what order, or how to fit a subject into the weeks left before an exam.
+skills-page-2: Use when writing or checking a query, a migration or a schema, and when a number in a report has to name the query it came from.
+skills-page-2: backend-api
+skills-page-2: database-sql
+skills-page-2: frontend-ui
+skills-page-2: security-audit
+skills-page-2: skill-creator
+skills-page-2: study-plan
+skills-page-2: رجوع
+skills-page-2: مدمج
+skills-page-2: مهارات الوكيل
+skills: titles are counted and printed, not asserted - a page that lists name and description is a page that works
+dumpguard[cover-walk-now]: attempt=1 rc=0 device_bytes=17672 copy_bytes=17672
+dumpguard[home]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+drawer-dump: file=ui-before-drawer.xml bytes=14486 md5=377fcb07 has=
+dumpguard[before-7-drawer-empty]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[43]: label='drawer__empty' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[43]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[43]: label='drawer__empty' file=v1-drawer-empty-7-after.png bytes=30263 md5=cede2a77
+dumpguard[after-43-drawer-empty]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+tapcheck[43]: label='drawer__empty' at 284 56 before=377fcb07 after=48408d43 changed=yes
+dumpguard[wait-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+drawer-dump: file=ui-before-drawer-open.xml bytes=17833 md5=48408d43 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-before-drawer-open]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+armed_at[before-drawer-open]: NewChatTop NewChatTop ColorMode PrefsTheme ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor ThemePrefsTheme ThemePrefsTheme ThemeDynamicColor PrefsTheme ColorMode ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderSearch ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel ProviderAddModel NewChatTop NewChatTop NewChatTop NewChatTop AssistantSearch NewChatTop NewChatTop NewChatTop FavoriteEmpty NewChatTop NewChatTop NewChatTop StatsHeatmap NewChatTop NewChatTop NewChatTop NewChatTop NewChatTop DrawerSort DrawerSort NewChatTop NewChatTop ColorMode NewChatTop NewChatTop
+timing[before-drawer-open]: 8837ms from tap[43] 'drawer__empty' to 'سجل المحادثات'
+dumpguard[before-1-cover-settings]: attempt=1 rc=0 device_bytes=17833 copy_bytes=17833
+resolved: text '' (20x20) -> clickable ancestor class=android.view.View id='' bounds=(36, 584, 84, 632)
+point[44]: label='cover-settings' at 60 608 rule=exact+holds_point under='button 50 598 70 618 class=View text='' desc='الإعدادات''
+match[44]: rule=exact+holds_point pattern='الإعدادات' text='' desc='الإعدادات' id='' bounds=(50, 598, 70, 618) class=android.view.View clickable=False candidates=1 point=60,608 target_bounds=(36, 584, 84, 632) target_class=android.view.View target_id=''
+after_png[44]: label='cover-settings' file=v1-cover-settings-after.png bytes=40506 md5=586ef549
+dumpguard[after-44-cover-settings]: attempt=1 rc=0 device_bytes=15983 copy_bytes=15983
+tapcheck[44]: label='cover-settings' at 60 608 before=48408d43 after=191f0d8c changed=yes
+dumpguard[before-1-cover-extensions]: attempt=1 rc=0 device_bytes=18708 copy_bytes=18708
+resolved: text 'الإضافات' (53x24) -> clickable ancestor class=android.view.View id='' bounds=(16, 294, 304, 366)
+point[45]: label='cover-extensions' at 160 330 rule=exact+holds_point under='button 16 294 304 366 class=View text='' desc='''
+match[45]: rule=exact+holds_point pattern='الإضافات' text='الإضافات' desc='' id='' bounds=(179, 308, 232, 332) class=android.widget.TextView clickable=False candidates=1 point=160,330 target_bounds=(16, 294, 304, 366) target_class=android.view.View target_id=''
+after_png[45]: label='cover-extensions' file=v1-cover-extensions-after.png bytes=35378 md5=1f41a272
+dumpguard[after-45-cover-extensions]: attempt=1 rc=0 device_bytes=11798 copy_bytes=11798
+tapcheck[45]: label='cover-extensions' at 160 330 before=18c52cc0 after=5fab3875 changed=yes
+dumpguard[before-1-cover-quick-messages]: attempt=1 rc=0 device_bytes=11798 copy_bytes=11798
+resolved: text 'رسائل سريعة' (77x24) -> clickable ancestor class=android.view.View id='' bounds=(16, 188, 304, 260)
+point[46]: label='cover-quick-messages' at 160 224 rule=exact+holds_point under='button 155 202 232 226 class=TextView text='رسائل سريعة' desc='''
+match[46]: rule=exact+holds_point pattern='رسائل سريعة' text='رسائل سريعة' desc='' id='' bounds=(155, 202, 232, 226) class=android.widget.TextView clickable=False candidates=1 point=160,224 target_bounds=(16, 188, 304, 260) target_class=android.view.View target_id=''
+after_png[46]: label='cover-quick-messages' file=v1-cover-quick-messages-after.png bytes=18629 md5=545ac19b
+dumpguard[after-46-cover-quick-messages]: attempt=1 rc=0 device_bytes=7325 copy_bytes=7325
+tapcheck[46]: label='cover-quick-messages' at 160 224 before=5fab3875 after=f57df32a changed=yes
+dumpguard[quick-messages]: attempt=1 rc=0 device_bytes=7325 copy_bytes=7325
+state=quick-messages expect_missing - no expected word for this state, so nothing checked it
+dumpguard[check-quick-messages]: attempt=1 rc=0 device_bytes=7325 copy_bytes=7325
+texts[quick-messages]: لا توجد رسائل سريعة | اضغط على زر + في أسفل اليمين لإضافة رسالة سريعة | رجوع | رسائل سريعة
+dumpguard[before-1-cover-prompts]: attempt=1 rc=0 device_bytes=11798 copy_bytes=11798
+resolved: text 'المطالبات' (53x24) -> clickable ancestor class=android.view.View id='' bounds=(16, 262, 304, 334)
+point[47]: label='cover-prompts' at 160 298 rule=exact+holds_point under='button 16 262 304 334 class=View text='' desc='''
+match[47]: rule=exact+holds_point pattern='المطالبات' text='المطالبات' desc='' id='' bounds=(179, 276, 232, 300) class=android.widget.TextView clickable=False candidates=1 point=160,298 target_bounds=(16, 262, 304, 334) target_class=android.view.View target_id=''
+after_png[47]: label='cover-prompts' file=v1-cover-prompts-after.png bytes=25291 md5=f6446983
+dumpguard[after-47-cover-prompts]: attempt=1 rc=0 device_bytes=14731 copy_bytes=14731
+tapcheck[47]: label='cover-prompts' at 160 298 before=5fab3875 after=81849504 changed=yes
+dumpguard[prompts]: attempt=1 rc=0 device_bytes=14731 copy_bytes=14731
+state=prompts expect_missing - no expected word for this state, so nothing checked it
+dumpguard[check-prompts]: attempt=1 rc=0 device_bytes=14731 copy_bytes=14731
+texts[prompts]: حقن الأوضاع | كتاب المعرفة | Learning Mode | بعد مطالبة النظام | الأولوية: ٠ | خيارات إضافية | إضافة حقن أوضاع | رجوع | حقن المطالبات
+dumpguard[before-1-cover-skills]: attempt=1 rc=0 device_bytes=11798 copy_bytes=11798
+resolved: text 'مهارات الوكيل' (82x24) -> clickable ancestor class=android.view.View id='' bounds=(16, 336, 304, 424)
+point[48]: label='cover-skills' at 160 380 rule=exact+holds_point under='button 32 372 232 412 class=TextView text='إدارة حزم المهارات ليحمّ' desc='''
+match[48]: rule=exact+holds_point pattern='مهارات الوكيل' text='مهارات الوكيل' desc='' id='' bounds=(150, 348, 232, 372) class=android.widget.TextView clickable=False candidates=1 point=160,380 target_bounds=(16, 336, 304, 424) target_class=android.view.View target_id=''
+after_png[48]: label='cover-skills' file=v1-cover-skills-after.png bytes=47569 md5=8d6d794b
+dumpguard[after-48-cover-skills]: attempt=1 rc=0 device_bytes=16098 copy_bytes=16098
+tapcheck[48]: label='cover-skills' at 160 380 before=5fab3875 after=42dc1170 changed=yes
+dumpguard[skills]: attempt=1 rc=0 device_bytes=16098 copy_bytes=16098
+state=skills expect_missing - no expected word for this state, so nothing checked it
+dumpguard[check-skills]: attempt=1 rc=0 device_bytes=16098 copy_bytes=16098
+texts[skills]: البحث في المهارات | arabic-reply | مدمج | Use when the person writes in Arabic, or asks for an answer in Arabic. Not for translating a document. | backend-api | مدمج | Use when adding or reviewing an API route: what it accepts, what it returns, and which error it sends when it cannot. | database-sql | مدمج | Use when writing or checking a query, a migration or a schema, and when a number in a report has to name the query it came from. | frontend-ui | مدمج | Use when building or reviewing a screen: spacing, type sizes, tap targets, right-to-left layout. | رجوع | مهارات الوكيل
+dumpguard[before-1-cover-workspaces]: attempt=1 rc=0 device_bytes=11798 copy_bytes=11798
+resolved: text 'مساحة العمل' (75x24) -> clickable ancestor class=android.view.View id='' bounds=(16, 426, 304, 514)
+point[49]: label='cover-workspaces' at 160 470 rule=exact+holds_point under='button 32 462 232 502 class=TextView text='إدارة مجلدات العمل المحل' desc='''
+match[49]: rule=exact+holds_point pattern='مساحة العمل' text='مساحة العمل' desc='' id='' bounds=(157, 438, 232, 462) class=android.widget.TextView clickable=False candidates=1 point=160,470 target_bounds=(16, 426, 304, 514) target_class=android.view.View target_id=''
+after_png[49]: label='cover-workspaces' file=v1-cover-workspaces-after.png bytes=19323 md5=fe59b845
+dumpguard[after-49-cover-workspaces]: attempt=1 rc=0 device_bytes=7332 copy_bytes=7332
+tapcheck[49]: label='cover-workspaces' at 160 470 before=5fab3875 after=5357fd03 changed=yes
+dumpguard[workspaces]: attempt=1 rc=0 device_bytes=7332 copy_bytes=7332
+state=workspaces expect_missing - no expected word for this state, so nothing checked it
+dumpguard[check-workspaces]: attempt=1 rc=0 device_bytes=7332 copy_bytes=7332
+texts[workspaces]: لا توجد مساحات عمل بعد | أنشئ واحدة لاستخدام أدوات الملفات وبيئات العزل | رجوع | مساحة العمل
+dumpguard[home]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[after-visits]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[home]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[composer-menu-before]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-1-composer-menu]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+point[50]: label='composer-menu +' at 76 604 rule=claim_plus under='button 59 592 81 616 class=View text='' desc='خيارات إضافية'' evidence_dump=ui-before-1-composer-menu.xml
+match[50]: rule=exact+holds_point pattern='مساحة العمل' text='مساحة العمل' desc='' id='' bounds=(157, 438, 232, 462) class=android.widget.TextView clickable=False candidates=1 point=160,470 target_bounds=(16, 426, 304, 514) target_class=android.view.View target_id=''
+after_png[50]: label='composer-menu +' file=v1-composer-menu-after.png bytes=25338 md5=b209b5c1
+dumpguard[after-50-composer-menu]: attempt=1 rc=0 device_bytes=10860 copy_bytes=10860
+tapcheck[50]: label='composer-menu +' at 76 604 before=377fcb07 after=a907266d changed=yes
+dumpguard[composer-menu]: attempt=1 rc=0 device_bytes=10860 copy_bytes=10860
+dumpguard[composer-menu]: attempt=1 rc=0 device_bytes=10860 copy_bytes=10860
+dumpguard[check-composer-menu]: attempt=1 rc=0 device_bytes=10860 copy_bytes=10860
+texts[composer-menu]: إغلاق الورقة | مقبض السحب | كاميرا | صورة | رسم | رفع ملف | البحث في الويب | تم الإيقاف | الإضافات | ضغط السجل
+composer-menu: items=10 = إغلاق الورقة|مقبض السحب|كاميرا|صورة|رسم|رفع ملف|البحث في الويب|تم الإيقاف|الإضافات|ضغط السجل evidence_dump=ui-composer-menu.xml
+composer-menu: labelled=10 on the sheet = إغلاق الورقة|مقبض السحب|كاميرا|صورة|رسم|رفع ملف|البحث في الويب|تم الإيقاف|الإضافات|ضغط السجل
+dumpguard[composer-menu-closed]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+armed_raw[ModelListSearch]: count=0 first=none last=none
+armed_raw[AssistantSearch]: count=1 first=01-02 09:39:34.544 last=01-02 09:39:34.544
+armed_raw[ExtensionsTitle]: count=0 first=none last=none
+armed_raw[DrawerSort]: count=2 first=01-02 09:41:53.309 last=01-02 09:41:53.309
+armed_raw[NewChatFab]: count=0 first=none last=none
+armed_raw[NewChatTop]: count=25 first=01-02 09:31:11.789 last=01-02 09:45:38.482
+armed_raw[FavoriteEmpty]: count=1 first=01-02 09:40:09.160 last=01-02 09:40:09.160
+armed_raw[StatsHeatmap]: count=1 first=01-02 09:40:43.906 last=01-02 09:40:43.906
+armed_raw[ColorMode]: count=4 first=01-02 09:31:48.059 last=01-02 09:43:46.120
+armed_raw[PrefsTheme]: count=2 first=01-02 09:32:10.669 last=01-02 09:33:41.741
+armed_raw[ThemePrefsTheme]: count=6 first=01-02 09:32:26.276 last=01-02 09:33:33.136
+armed_raw[ThemeDynamicColor]: count=3 first=01-02 09:32:26.291 last=01-02 09:33:33.141
+armed_raw[ProviderSearch]: count=28 first=01-02 09:34:09.988 last=01-02 09:34:35.617
+armed_raw[ProviderAddModel]: count=14 first=01-02 09:35:59.866 last=01-02 09:38:30.608
+armed_raw[PermissionNotification]: count=0 first=none last=none
+armed_raw[AttachmentTile]: count=4 first=01-02 09:45:47.649 last=01-02 09:45:47.655
+textoverflow[after-composer-menu]: screens_visited=15 probes_armed=12 armed_missing=ModelListSearch,ExtensionsTitle,NewChatFab not_visited=PermissionNotification sites=AssistantSearch|AttachmentTile|ColorMode|DrawerSort|FavoriteEmpty|NewChatTop|PrefsTheme|ProviderAddModel|ProviderSearch|StatsHeatmap|ThemeDynamicColor|ThemePrefsTheme clipped=0 names=none reads=[91] last_read=91 buffer_rotated=no probe=DEBUG
+dumpguard[chat]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+probe[chat-chip]: reading frames/ui-chat.xml
+probe[chat-chip]: spoken='موديل الدردشة: audit-1'
+probe[chat-chip]: spoken_attr=content-desc
+probe[chat-chip]: tap 251 604
+probe[chat-chip]: measured=ancestor
+probe[chat-chip]: target 98x48 px at density 160 = 98.0 x 48.0 dp
+probe[chat-chip]: arabic=yes
+probe[chat-chip]: placeholder=no
+probe[chat-chip]: verdict=pass
+dumpguard[before-1-chat-chip]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (98x48) -> clickable ancestor class=android.view.View id='' bounds=(202, 580, 300, 628)
+point[51]: label='chat chip' at 251 604 rule=contains+holds_point under='button 212 594 260 614 class=TextView text='audit-1' desc='''
+match[51]: rule=contains+holds_point pattern='موديل الدردشة' text='' desc='موديل الدردشة: audit-1' id='' bounds=(202, 580, 300, 628) class=android.view.View clickable=False candidates=1 point=251,604 target_bounds=(202, 580, 300, 628) target_class=android.view.View target_id=''
+after_png[51]: label='chat chip' file=v1-chat-chip-after.png bytes=35735 md5=df056cd3
+dumpguard[after-51-chat-chip]: attempt=1 rc=0 device_bytes=23425 copy_bytes=23425
+tapcheck[51]: label='chat chip' at 251 604 before=377fcb07 after=1a471fdc changed=yes
+dumpguard[settle]: attempt=1 rc=0 device_bytes=23425 copy_bytes=23425
+dumpguard[settle]: attempt=1 rc=0 device_bytes=23425 copy_bytes=23425
+settle[chat-chip]: 12046 ms
+dumpguard[chat-chip]: attempt=1 rc=0 device_bytes=23425 copy_bytes=23425
+dumpguard[check-chat-chip]: attempt=1 rc=0 device_bytes=23425 copy_bytes=23425
+texts[chat-chip]: إغلاق الورقة | مقبض السحب | أدخل اسم النموذج للبحث | S | محادثة | S | Seed2 | محادثة | S | Seed3 | محادثة | Audit | A | audit-1 | محادثة | OpenAI | OpenAI | OpenAI | A | Audit
+dumpguard[chat-chip]: attempt=1 rc=0 device_bytes=23425 copy_bytes=23425
+dumpguard[before-1-reply-input]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+point[52]: label='reply input' at 160 550 rule=claim_class under='button 116 538 288 562 class=TextView text='الدردشة مع الذكاء الاصطن' desc=''' evidence_dump=ui-before-1-reply-input.xml
+match[52]: rule=contains+holds_point pattern='موديل الدردشة' text='' desc='موديل الدردشة: audit-1' id='' bounds=(202, 580, 300, 628) class=android.view.View clickable=False candidates=1 point=251,604 target_bounds=(202, 580, 300, 628) target_class=android.view.View target_id=''
+after_png[52]: label='reply input' file=v1-reply-input-after.png bytes=35583 md5=67099bcc
+dumpguard[after-52-reply-input]: attempt=1 rc=0 device_bytes=14813 copy_bytes=14813
+tapcheck[52]: label='reply input' at 160 550 before=377fcb07 after=e97be8b4 changed=yes
+dumpguard[reply-before-typing]: attempt=1 rc=0 device_bytes=14813 copy_bytes=14813
+reply[reply]: input-node View bounds=[260,32][308,80] focused=false focusable=true text=''
+reply[reply]: input-node View bounds=[128,32][252,80] focused=false focusable=true text=''
+reply[reply]: input-node View bounds=[60,32][108,80] focused=false focusable=true text=''
+reply[reply]: input-node View bounds=[12,32][60,80] focused=false focusable=true text=''
+reply[reply]: input-node EditText bounds=[16,287][304,343] focused=true focusable=true text=''
+reply[reply]: input-node Button bounds=[16,291][64,339] focused=false focusable=true text=''
+reply[reply]: input-node View bounds=[202,345][300,393] focused=false focusable=true text=''
+reply[reply]: input-node View bounds=[59,345][93,393] focused=false focusable=true text=''
+reply[reply]: 8 input-ish node(s) out of 45
+dumpguard[before-5-tap]: attempt=1 rc=0 device_bytes=14442 copy_bytes=14442
+resolved: text '' (18x18) -> clickable ancestor class=android.view.View id='chat_send_button' bounds=(11, 345, 59, 393)
+point[53]: label='tap' at 35 369 rule=exact+holds_point under='button 26 360 44 378 class=View text='' desc='إرسال''
+match[53]: rule=exact+holds_point pattern='إرسال' text='' desc='إرسال' id='' bounds=(26, 360, 44, 378) class=android.view.View clickable=False candidates=1 point=35,369 target_bounds=(11, 345, 59, 393) target_class=android.view.View target_id='chat_send_button'
+after_png[53]: label='tap' file=v1-tap-5-after.png bytes=28318 md5=e8bf11ba
+dumpguard[after-53-tap]: attempt=1 rc=0 device_bytes=27190 copy_bytes=27190
+tapcheck[53]: label='tap' at 35 369 before=56583060 after=a78adb2b changed=yes
+dumpguard[probe]: attempt=1 rc=0 device_bytes=27190 copy_bytes=27190
+timing[reply]: 8927 ms
+dumpguard[reply]: attempt=1 rc=0 device_bytes=27190 copy_bytes=27190
+dumpguard[check-reply]: attempt=1 rc=0 device_bytes=27190 copy_bytes=27190
+texts[reply]: المستخدم | MODE1 | نسخ | إعادة التوليد | خيارات إضافية | أهلًا بك — ده رد من جوه التطبيق. | نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | عنوان تجريبي | قائمة المحادثات | عنوان تجريبي | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة مع الذكاء الاصطناعي | موديل الدردشة: audit-1 | A | audit-1 | خيارات إضافية | إرسال
+dumpguard[before-1-reply-error-input]: attempt=1 rc=0 device_bytes=27190 copy_bytes=27190
+point[54]: label='reply-error input' at 160 550 rule=claim_class under='button 116 538 288 562 class=TextView text='الدردشة مع الذكاء الاصطن' desc=''' evidence_dump=ui-before-1-reply-error-input.xml
+match[54]: rule=exact+holds_point pattern='إرسال' text='' desc='إرسال' id='' bounds=(26, 360, 44, 378) class=android.view.View clickable=False candidates=1 point=35,369 target_bounds=(11, 345, 59, 393) target_class=android.view.View target_id='chat_send_button'
+after_png[54]: label='reply-error input' file=v1-reply-error-input-after.png bytes=46980 md5=d1748c63
+dumpguard[after-54-reply-error-input]: attempt=1 rc=0 device_bytes=26221 copy_bytes=26221
+tapcheck[54]: label='reply-error input' at 160 550 before=a78adb2b after=6300c4fd changed=yes
+dumpguard[reply-error-before-typing]: attempt=1 rc=0 device_bytes=26221 copy_bytes=26221
+reply[reply-error]: input-node View bounds=[6,94][54,142] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[16,134][101,176] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[96,176][132,224] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[60,176][96,224] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[12,176][60,224] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[304,252][312,283] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[204,275][225,283] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[168,275][204,283] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[120,275][168,283] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[225,239][304,283] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[260,32][308,80] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[128,32][252,80] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[60,32][108,80] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[12,32][60,80] focused=false focusable=true text=''
+reply[reply-error]: input-node EditText bounds=[16,287][304,343] focused=true focusable=true text=''
+reply[reply-error]: input-node Button bounds=[16,291][64,339] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[202,345][300,393] focused=false focusable=true text=''
+reply[reply-error]: input-node View bounds=[59,345][93,393] focused=false focusable=true text=''
+reply[reply-error]: 18 input-ish node(s) out of 80
+dumpguard[before-6-tap]: attempt=1 rc=0 device_bytes=25850 copy_bytes=25850
+resolved: text '' (18x18) -> clickable ancestor class=android.view.View id='chat_send_button' bounds=(11, 345, 59, 393)
+point[55]: label='tap' at 35 369 rule=exact+holds_point under='button 26 360 44 378 class=View text='' desc='إرسال''
+match[55]: rule=exact+holds_point pattern='إرسال' text='' desc='إرسال' id='' bounds=(26, 360, 44, 378) class=android.view.View clickable=False candidates=1 point=35,369 target_bounds=(11, 345, 59, 393) target_class=android.view.View target_id='chat_send_button'
+after_png[55]: label='tap' file=v1-tap-6-after.png bytes=40399 md5=dc367298
+dumpguard[after-55-tap]: attempt=1 rc=0 device_bytes=38910 copy_bytes=38910
+tapcheck[55]: label='tap' at 35 369 before=58012626 after=0b3d64dc changed=yes
+dumpguard[probe]: attempt=1 rc=0 device_bytes=38910 copy_bytes=38910
+timing[reply-error]: 9004 ms
+dumpguard[reply-error]: attempt=1 rc=0 device_bytes=38910 copy_bytes=38910
+dumpguard[check-reply-error]: attempt=1 rc=0 device_bytes=38910 copy_bytes=38910
+texts[reply-error]: MODE1 | نسخ | إعادة التوليد | خيارات إضافية | أهلًا بك — ده رد من جوه التطبيق. | نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | المستخدم | MODE2 | نسخ | إعادة التوليد | خيارات إضافية | أهلًا بك — ده رد من جوه التطبيق. | نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | الرد اتقطع [error] | عنوان تجريبي | قائمة المحادثات | عنوان تجريبي | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة مع الذكاء الاصطناعي | موديل الدردشة: audit-1 | A | audit-1 | خيارات إضافية | إرسال
+dumpguard[before-1-reply-tool-input]: attempt=1 rc=0 device_bytes=38910 copy_bytes=38910
+point[56]: label='reply-tool input' at 160 550 rule=claim_class under='button 116 538 288 562 class=TextView text='الدردشة مع الذكاء الاصطن' desc=''' evidence_dump=ui-before-1-reply-tool-input.xml
+match[56]: rule=exact+holds_point pattern='إرسال' text='' desc='إرسال' id='' bounds=(26, 360, 44, 378) class=android.view.View clickable=False candidates=1 point=35,369 target_bounds=(11, 345, 59, 393) target_class=android.view.View target_id='chat_send_button'
+after_png[56]: label='reply-tool input' file=v1-reply-tool-input-after.png bytes=49986 md5=8ddb1ec2
+dumpguard[after-56-reply-tool-input]: attempt=1 rc=0 device_bytes=28481 copy_bytes=28481
+tapcheck[56]: label='reply-tool input' at 160 550 before=0b3d64dc after=11bf0253 changed=yes
+dumpguard[reply-tool-before-typing]: attempt=1 rc=0 device_bytes=28481 copy_bytes=28481
+reply[reply-tool]: input-node View bounds=[6,31][54,79] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[16,80][101,113] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[96,113][132,161] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[60,113][96,161] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[12,113][60,161] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[276,189][312,237] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[240,189][276,237] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[204,189][240,237] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[168,189][204,237] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[120,189][168,237] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[6,231][54,279] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[16,275][101,283] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[225,239][304,283] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[260,32][308,80] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[128,32][252,80] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[60,32][108,80] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[12,32][60,80] focused=false focusable=true text=''
+reply[reply-tool]: input-node EditText bounds=[16,287][304,343] focused=true focusable=true text=''
+reply[reply-tool]: input-node Button bounds=[16,291][64,339] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[202,345][300,393] focused=false focusable=true text=''
+reply[reply-tool]: input-node View bounds=[59,345][93,393] focused=false focusable=true text=''
+reply[reply-tool]: 21 input-ish node(s) out of 87
+dumpguard[before-7-tap]: attempt=1 rc=0 device_bytes=28110 copy_bytes=28110
+resolved: text '' (18x18) -> clickable ancestor class=android.view.View id='chat_send_button' bounds=(11, 345, 59, 393)
+point[57]: label='tap' at 35 369 rule=exact+holds_point under='button 26 360 44 378 class=View text='' desc='إرسال''
+match[57]: rule=exact+holds_point pattern='إرسال' text='' desc='إرسال' id='' bounds=(26, 360, 44, 378) class=android.view.View clickable=False candidates=1 point=35,369 target_bounds=(11, 345, 59, 393) target_class=android.view.View target_id='chat_send_button'
+after_png[57]: label='tap' file=v1-tap-7-after.png bytes=40587 md5=98785f60
+dumpguard[after-57-tap]: attempt=1 rc=0 device_bytes=44364 copy_bytes=44364
+tapcheck[57]: label='tap' at 35 369 before=ff511431 after=0a2073b8 changed=yes
+dumpguard[probe]: attempt=1 rc=0 device_bytes=44364 copy_bytes=44364
+timing[reply-tool]: 9009 ms
+dumpguard[reply-tool]: attempt=1 rc=0 device_bytes=44364 copy_bytes=44364
+dumpguard[check-reply-tool]: attempt=1 rc=0 device_bytes=44364 copy_bytes=44364
+texts[reply-tool]: نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | MODE2 | نسخ | إعادة التوليد | خيارات إضافية | أهلًا بك — ده رد من جوه التطبيق. | نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | الرد اتقطع [error] | المستخدم | MODE3 | نسخ | إعادة التوليد | خيارات إضافية | أهلًا بك — ده رد من جوه التطبيق. | نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | عنوان تجريبي | قائمة المحادثات | عنوان تجريبي | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة مع الذكاء الاصطناعي | موديل الدردشة: audit-1 | A | audit-1 | خيارات إضافية | إرسال
+dumpguard[before-1-reply-slow-input]: attempt=1 rc=0 device_bytes=44364 copy_bytes=44364
+point[58]: label='reply-slow input' at 160 550 rule=claim_class under='button 116 538 288 562 class=TextView text='الدردشة مع الذكاء الاصطن' desc=''' evidence_dump=ui-before-1-reply-slow-input.xml
+match[58]: rule=exact+holds_point pattern='إرسال' text='' desc='إرسال' id='' bounds=(26, 360, 44, 378) class=android.view.View clickable=False candidates=1 point=35,369 target_bounds=(11, 345, 59, 393) target_class=android.view.View target_id='chat_send_button'
+after_png[58]: label='reply-slow input' file=v1-reply-slow-input-after.png bytes=51445 md5=46a9941a
+dumpguard[after-58-reply-slow-input]: attempt=1 rc=0 device_bytes=33638 copy_bytes=33638
+tapcheck[58]: label='reply-slow input' at 160 550 before=0a2073b8 after=2497d544 changed=yes
+dumpguard[reply-slow-before-typing]: attempt=1 rc=0 device_bytes=33638 copy_bytes=33638
+dumpguard[before-8-tap]: attempt=1 rc=0 device_bytes=33267 copy_bytes=33267
+resolved: text '' (18x18) -> clickable ancestor class=android.view.View id='chat_send_button' bounds=(11, 345, 59, 393)
+point[59]: label='tap' at 35 369 rule=exact+holds_point under='button 26 360 44 378 class=View text='' desc='إرسال''
+match[59]: rule=exact+holds_point pattern='إرسال' text='' desc='إرسال' id='' bounds=(26, 360, 44, 378) class=android.view.View clickable=False candidates=1 point=35,369 target_bounds=(11, 345, 59, 393) target_class=android.view.View target_id='chat_send_button'
+after_png[59]: label='tap' file=v1-tap-8-after.png bytes=36468 md5=ea9835ae
+dumpguard[after-59-tap]: attempt=1 rc=0 device_bytes=37920 copy_bytes=37920
+tapcheck[59]: label='tap' at 35 369 before=c76dacb4 after=584bf87e changed=yes
+dumpguard[reply-wait]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+state=reply-wait expect_skipped - no word can prove it: it is a moment, not a screen: at this instant the provider may or may not have answered, and the proof that it answered is the new text slow_test measures
+dumpguard[check-reply-wait]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+texts[reply-wait]: نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | الرد اتقطع [error] | المستخدم | MODE3 | نسخ | إعادة التوليد | خيارات إضافية | أهلًا بك — ده رد من جوه التطبيق. | نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | المستخدم | MODE5 | نسخ | إعادة التوليد | خيارات إضافية | رد متأخر — المزوّد كان بيفكر. | نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | عنوان تجريبي | قائمة المحادثات | عنوان تجريبي | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة مع الذكاء الاصطناعي | موديل الدردشة: audit-1 | A | audit-1 | خيارات إضافية | إرسال
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+dumpguard[probe-slow]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+external[reply-slow]: the provider endpoint failing(503)
+dumpguard[before-1-reply-hang-input]: attempt=1 rc=0 device_bytes=44698 copy_bytes=44698
+point[60]: label='reply-hang input' at 160 550 rule=claim_class under='button 116 538 288 562 class=TextView text='الدردشة مع الذكاء الاصطن' desc=''' evidence_dump=ui-before-1-reply-hang-input.xml
+match[60]: rule=exact+holds_point pattern='إرسال' text='' desc='إرسال' id='' bounds=(26, 360, 44, 378) class=android.view.View clickable=False candidates=1 point=35,369 target_bounds=(11, 345, 59, 393) target_class=android.view.View target_id='chat_send_button'
+after_png[60]: label='reply-hang input' file=v1-reply-hang-input-after.png bytes=50418 md5=161586d1
+dumpguard[after-60-reply-hang-input]: attempt=1 rc=0 device_bytes=33974 copy_bytes=33974
+tapcheck[60]: label='reply-hang input' at 160 550 before=656f8859 after=bc4ef1ba changed=yes
+dumpguard[reply-hang-before-typing]: attempt=1 rc=0 device_bytes=33974 copy_bytes=33974
+dumpguard[hang-before]: attempt=1 rc=0 device_bytes=33603 copy_bytes=33603
+dumpguard[before-9-tap]: attempt=1 rc=0 device_bytes=33603 copy_bytes=33603
+resolved: text '' (18x18) -> clickable ancestor class=android.view.View id='chat_send_button' bounds=(11, 345, 59, 393)
+point[61]: label='tap' at 35 369 rule=exact+holds_point under='button 26 360 44 378 class=View text='' desc='إرسال''
+match[61]: rule=exact+holds_point pattern='إرسال' text='' desc='إرسال' id='' bounds=(26, 360, 44, 378) class=android.view.View clickable=False candidates=1 point=35,369 target_bounds=(11, 345, 59, 393) target_class=android.view.View target_id='chat_send_button'
+after_png[61]: label='tap' file=v1-tap-9-after.png bytes=36441 md5=c62044a8
+dumpguard[after-61-tap]: attempt=1 rc=0 device_bytes=38851 copy_bytes=38851
+tapcheck[61]: label='tap' at 35 369 before=2c83e19f after=cfd167c7 changed=yes
+dumpguard[probe-hang]: attempt=1 rc=0 device_bytes=38851 copy_bytes=38851
+dumpguard[probe-hang]: attempt=1 rc=0 device_bytes=38851 copy_bytes=38851
+dumpguard[probe-hang]: attempt=1 rc=0 device_bytes=38851 copy_bytes=38851
+dumpguard[probe-hang]: attempt=1 rc=0 device_bytes=38851 copy_bytes=38851
+dumpguard[probe-hang]: attempt=1 rc=0 device_bytes=38851 copy_bytes=38851
+dumpguard[probe-hang]: attempt=1 rc=0 device_bytes=45491 copy_bytes=45491
+dumpguard[probe-settle]: attempt=1 rc=0 device_bytes=45491 copy_bytes=45491
+dumpguard[probe-settle]: attempt=1 rc=0 device_bytes=42539 copy_bytes=42539
+dumpguard[probe-settle]: attempt=1 rc=0 device_bytes=42539 copy_bytes=42539
+dumpguard[reply-retry]: attempt=1 rc=0 device_bytes=42539 copy_bytes=42539
+dumpguard[check-reply-retry]: attempt=1 rc=0 device_bytes=42539 copy_bytes=42539
+texts[reply-retry]: أهلًا بك — ده رد من جوه التطبيق. | إعادة التوليد | المستخدم | MODE5 | نسخ | إعادة التوليد | خيارات إضافية | رد متأخر — المزوّد كان بيفكر. | نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | المستخدم | MODE4 | نسخ | إعادة التوليد | خيارات إضافية | نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني. | قائمة المحادثات | عنوان تجريبي | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة مع الذكاء الاصطناعي | موديل الدردشة: audit-1 | A | audit-1 | خيارات إضافية | إرسال
+timing[hang]: 28846 ms
+dumpguard[reply-hang-late]: attempt=1 rc=0 device_bytes=42539 copy_bytes=42539
+dumpguard[check-reply-hang-late]: attempt=1 rc=0 device_bytes=42539 copy_bytes=42539
+texts[reply-hang-late]: أهلًا بك — ده رد من جوه التطبيق. | إعادة التوليد | المستخدم | MODE5 | نسخ | إعادة التوليد | خيارات إضافية | رد متأخر — المزوّد كان بيفكر. | نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | المستخدم | MODE4 | نسخ | إعادة التوليد | خيارات إضافية | نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني. | قائمة المحادثات | عنوان تجريبي | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة مع الذكاء الاصطناعي | موديل الدردشة: audit-1 | A | audit-1 | خيارات إضافية | إرسال
+dumpguard[reply-hang]: attempt=1 rc=0 device_bytes=42539 copy_bytes=42539
+dumpguard[check-reply-hang]: attempt=1 rc=0 device_bytes=42539 copy_bytes=42539
+texts[reply-hang]: أهلًا بك — ده رد من جوه التطبيق. | إعادة التوليد | المستخدم | MODE5 | نسخ | إعادة التوليد | خيارات إضافية | رد متأخر — المزوّد كان بيفكر. | نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | المستخدم | MODE4 | نسخ | إعادة التوليد | خيارات إضافية | نسخ | إعادة التوليد | TTS | ترجمة | خيارات إضافية | الموديل ماردّش في ١٢ ثانية. جرّب تاني أو اختار موديل تاني. | قائمة المحادثات | عنوان تجريبي | audit-1 (Audit) / المساعد الافتراضي | محادثة جديدة | خيارات إضافية | الدردشة مع الذكاء الاصطناعي | موديل الدردشة: audit-1 | A | audit-1 | خيارات إضافية | إرسال
+dumpguard[before-drawer]: attempt=1 rc=0 device_bytes=42539 copy_bytes=42539
+drawer-dump: file=ui-before-drawer.xml bytes=42539 md5=9f29e1a7 has=
+dumpguard[before-8-drawer-empty]: attempt=1 rc=0 device_bytes=42539 copy_bytes=42539
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(276, 20, 312, 68)
+point[62]: label='drawer__empty' at 294 44 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[62]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=294,44 target_bounds=(276, 20, 312, 68) target_class=android.view.View target_id=''
+after_png[62]: label='drawer__empty' file=v1-drawer-empty-8-after.png bytes=32717 md5=67647a32
+dumpguard[after-62-drawer-empty]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+tapcheck[62]: label='drawer__empty' at 294 44 before=9f29e1a7 after=a8053796 changed=yes
+dumpguard[wait-before-drawer-open]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+drawer-dump: file=ui-before-drawer-open.xml bytes=18480 md5=a8053796 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-before-drawer-open]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+armed_at[before-drawer-open]: 
+timing[before-drawer-open]: 8871ms from tap[62] 'drawer__empty' to 'سجل المحادثات'
+dumpguard[after-replies-drawer]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+dumpguard[reach-stats__empty]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+dumpguard[before-10-tap]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+resolved: text '' (20x20) -> clickable ancestor class=android.view.View id='' bounds=(112, 584, 160, 632)
+point[63]: label='tap' at 136 608 rule=exact+holds_point under='button 126 598 146 618 class=View text='' desc='الإحصائيات''
+match[63]: rule=exact+holds_point pattern='الإحصائيات' text='' desc='الإحصائيات' id='' bounds=(126, 598, 146, 618) class=android.view.View clickable=False candidates=1 point=136,608 target_bounds=(112, 584, 160, 632) target_class=android.view.View target_id=''
+after_png[63]: label='tap' file=v1-tap-10-after.png bytes=23423 md5=335038a7
+dumpguard[after-63-tap]: attempt=1 rc=0 device_bytes=59694 copy_bytes=59694
+tapcheck[63]: label='tap' at 136 608 before=a8053796 after=382d53b9 changed=yes
+dumpguard[after-stats__empty]: attempt=1 rc=0 device_bytes=59694 copy_bytes=59694
+dumpguard[wait-stats__empty]: attempt=1 rc=0 device_bytes=59694 copy_bytes=59694
+dumpguard[check-stats__empty]: attempt=1 rc=0 device_bytes=59694 copy_bytes=59694
+armed_at[stats__empty]: StatsHeatmap
+timing[stats__empty]: 11208ms from tap[63] 'tap' to 'الخريطة الحرارية للدردشة'
+dumpguard[after-replies-late]: attempt=1 rc=0 device_bytes=59694 copy_bytes=59694
+saved_after_reply[after-replies]: first conversations=1 messages=9 second conversations=1 messages=9 verdict=saved
+dumpguard[seeded-open]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-1-seeded-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[64]: label='seeded-drawer' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[64]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[64]: label='seeded-drawer' file=v1-seeded-drawer-after.png bytes=30841 md5=b156e9cf
+dumpguard[after-64-seeded-drawer]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+tapcheck[64]: label='seeded-drawer' at 284 56 before=377fcb07 after=a8053796 changed=yes
+dumpguard[drawer__seeded]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+dumpguard[check-drawer__seeded]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+texts[drawer__seeded]: إغلاق قائمة التنقل | تعديل | المستخدم | تعديل | صباح الخير👋 | سجل المحادثات | البحث في الرسائل | إنشاء الوسائط | مترجم الذكاء الاصطناعي | محادثة | جديد | ترتيب المحادثات | اليوم | عنوان تجريبي | المساعد الافتراضي | إعدادات المساعد | المفضلة | الإحصائيات | الإعدادات
+dumpguard[before-1-seeded-settings]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+resolved: text '' (20x20) -> clickable ancestor class=android.view.View id='' bounds=(36, 584, 84, 632)
+point[65]: label='seeded-settings' at 60 608 rule=exact+holds_point under='button 50 598 70 618 class=View text='' desc='الإعدادات''
+match[65]: rule=exact+holds_point pattern='الإعدادات' text='' desc='الإعدادات' id='' bounds=(50, 598, 70, 618) class=android.view.View clickable=False candidates=1 point=60,608 target_bounds=(36, 584, 84, 632) target_class=android.view.View target_id=''
+after_png[65]: label='seeded-settings' file=v1-seeded-settings-after.png bytes=40492 md5=313eaab4
+dumpguard[after-65-seeded-settings]: attempt=1 rc=0 device_bytes=15983 copy_bytes=15983
+tapcheck[65]: label='seeded-settings' at 60 608 before=a8053796 after=191f0d8c changed=yes
+dumpguard[seeded-settings]: attempt=1 rc=0 device_bytes=15983 copy_bytes=15983
+dumpguard[before-1-seeded-models]: attempt=1 rc=0 device_bytes=18708 copy_bytes=18708
+resolved: text 'المزوّدون' (53x24) -> clickable ancestor class=android.view.View id='' bounds=(16, 566, 304, 638)
+point[66]: label='seeded-models' at 160 602 rule=exact+holds_point under='button 16 566 304 638 class=View text='' desc='''
+match[66]: rule=exact+holds_point pattern='المزوّدون' text='المزوّدون' desc='' id='' bounds=(179, 580, 232, 604) class=android.widget.TextView clickable=False candidates=1 point=160,602 target_bounds=(16, 566, 304, 638) target_class=android.view.View target_id=''
+after_png[66]: label='seeded-models' file=v1-seeded-models-after.png bytes=39787 md5=931656ff
+dumpguard[after-66-seeded-models]: attempt=1 rc=0 device_bytes=28395 copy_bytes=28395
+tapcheck[66]: label='seeded-models' at 160 602 before=18c52cc0 after=50b2485c changed=yes
+dumpguard[models__seeded]: attempt=1 rc=0 device_bytes=28395 copy_bytes=28395
+dumpguard[check-models__seeded]: attempt=1 rc=0 device_bytes=28395 copy_bytes=28395
+texts[models__seeded]: البحث عن المزوّدين | OpenAI | OpenAI | مفعّل | ٣ نماذج | خيارات إضافية | Gemini | Gemini | مفعّل | ٠ نماذج | خيارات إضافية | A | APIMart | مفعّل | ٠ نماذج | خيارات إضافية | SiliconFlow | SiliconFlow | مفعّل | ٠ نماذج | خيارات إضافية | DeepSeek | DeepSeek | مفعّل | ٠ نماذج | خيارات إضافية | Moonshot | رجوع | المزوّدون الموصى بهم | إضافة | المزوّدون
+dumpguard[before-1-seeded-provider]: attempt=1 rc=0 device_bytes=28395 copy_bytes=28395
+resolved: text '' (32x32) -> clickable ancestor class=android.view.View id='' bounds=(16, 224, 304, 296)
+point[67]: label='seeded-provider' at 160 260 rule=exact+holds_point under='button 148 250 196 298 class=View text='' desc='''
+match[67]: rule=exact+holds_point pattern='OpenAI' text='' desc='OpenAI' id='' bounds=(252, 244, 284, 276) class=android.view.View clickable=False candidates=2 point=160,260 target_bounds=(16, 224, 304, 296) target_class=android.view.View target_id=''
+after_png[67]: label='seeded-provider' file=v1-seeded-provider-after.png bytes=33426 md5=54d5973b
+dumpguard[after-67-seeded-provider]: attempt=1 rc=0 device_bytes=21841 copy_bytes=21841
+tapcheck[67]: label='seeded-provider' at 160 260 before=50b2485c after=438beffb changed=yes
+dumpguard[models-tab__seeded-redump]: attempt=1 rc=0 device_bytes=21841 copy_bytes=21841
+dumpguard[before-11-tap]: attempt=1 rc=0 device_bytes=21841 copy_bytes=21841
+resolved: text 'النماذج' (36x20) -> clickable ancestor class=android.view.View id='' bounds=(130, 92, 198, 140)
+point[68]: label='tap' at 164 116 rule=exact+holds_point under='button 146 106 182 126 class=TextView text='النماذج' desc='''
+match[68]: rule=exact+holds_point pattern='النماذج' text='النماذج' desc='' id='' bounds=(146, 106, 182, 126) class=android.widget.TextView clickable=False candidates=1 point=164,116 target_bounds=(130, 92, 198, 140) target_class=android.view.View target_id=''
+after_png[68]: label='tap' file=v1-tap-11-after.png bytes=32835 md5=ed0c628f
+dumpguard[after-68-tap]: attempt=1 rc=0 device_bytes=23433 copy_bytes=23433
+tapcheck[68]: label='tap' at 164 116 before=438beffb after=149048a8 changed=yes
+dumpguard[models-tab__seeded]: attempt=1 rc=0 device_bytes=23433 copy_bytes=23433
+dumpguard[check-models-tab__seeded]: attempt=1 rc=0 device_bytes=23433 copy_bytes=23433
+texts[models-tab__seeded]: التكوين | النماذج | إعدادات متقدمة | S | Seed1 | محادثة | خيارات إضافية | S | Seed2 | محادثة | خيارات إضافية | S | Seed3 | محادثة | خيارات إضافية | إضافة نموذج | إضافة نموذج جديد | رجوع | OpenAI | OpenAI
+dumpguard[models-tab__seeded]: attempt=1 rc=0 device_bytes=23433 copy_bytes=23433
+dumpguard[after-replies-late]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[reach-chat-drawer__seeded]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-12-tap]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[69]: label='tap' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[69]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[69]: label='tap' file=v1-tap-12-after.png bytes=30912 md5=77018a52
+dumpguard[after-69-tap]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+tapcheck[69]: label='tap' at 284 56 before=377fcb07 after=a8053796 changed=yes
+dumpguard[wait-chat-drawer__seeded]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+drawer-dump: file=ui-chat-drawer__seeded.xml bytes=18480 md5=a8053796 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-chat-drawer__seeded]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+armed_at[chat-drawer__seeded]: StatsHeatmap NewChatTop NewChatTop ColorMode ProviderSearch NewChatTop NewChatTop
+timing[chat-drawer__seeded]: 9629ms from tap[69] 'tap' to 'سجل المحادثات'
+dumpguard[drawer-before-newchat]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[newchat-1-before]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-1-newchat-1]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text 'دردشة جديدة' (72x20) -> clickable ancestor class=android.view.View id='' bounds=(128, 32, 252, 80)
+point[70]: label='newchat-1' at 190 56 rule=exact+holds_point under='button 180 38 252 58 class=TextView text='دردشة جديدة' desc='''
+match[70]: rule=exact+holds_point pattern='دردشة جديدة' text='دردشة جديدة' desc='' id='' bounds=(180, 38, 252, 58) class=android.widget.TextView clickable=False candidates=1 point=190,56 target_bounds=(128, 32, 252, 80) target_class=android.view.View target_id=''
+after_png[70]: label='newchat-1' file=v1-newchat-1-after.png bytes=17054 md5=bbe11111
+dumpguard[after-70-newchat-1]: attempt=1 rc=0 device_bytes=14481 copy_bytes=14481
+tapcheck[70]: label='newchat-1' at 190 56 before=377fcb07 after=62dc03fb changed=yes
+dumpguard[newchat-1-after]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[newchat-2-before]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-1-newchat-2]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text 'دردشة جديدة' (72x20) -> clickable ancestor class=android.view.View id='' bounds=(128, 32, 252, 80)
+point[71]: label='newchat-2' at 190 56 rule=exact+holds_point under='button 180 38 252 58 class=TextView text='دردشة جديدة' desc='''
+match[71]: rule=exact+holds_point pattern='دردشة جديدة' text='دردشة جديدة' desc='' id='' bounds=(180, 38, 252, 58) class=android.widget.TextView clickable=False candidates=1 point=190,56 target_bounds=(128, 32, 252, 80) target_class=android.view.View target_id=''
+after_png[71]: label='newchat-2' file=v1-newchat-2-after.png bytes=17154 md5=4a3f532e
+dumpguard[after-71-newchat-2]: attempt=1 rc=0 device_bytes=14481 copy_bytes=14481
+tapcheck[71]: label='newchat-2' at 190 56 before=377fcb07 after=62dc03fb changed=yes
+dumpguard[newchat-2-after]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[reach-chat-drawer__after_reply]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-13-tap]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[72]: label='tap' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[72]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[72]: label='tap' file=v1-tap-13-after.png bytes=31025 md5=9bc54e60
+dumpguard[after-72-tap]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+tapcheck[72]: label='tap' at 284 56 before=377fcb07 after=a8053796 changed=yes
+dumpguard[wait-chat-drawer__after_reply]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+drawer-dump: file=ui-chat-drawer__after_reply.xml bytes=18480 md5=a8053796 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-chat-drawer__after_reply]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+armed_at[chat-drawer__after_reply]: StatsHeatmap NewChatTop NewChatTop ColorMode ProviderSearch NewChatTop NewChatTop
+timing[chat-drawer__after_reply]: 8828ms from tap[72] 'tap' to 'سجل المحادثات'
+dumpguard[favourite-menu]: attempt=1 rc=0 device_bytes=8278 copy_bytes=8278
+dumpguard[home]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+drawer-dump: file=ui-before-drawer.xml bytes=14486 md5=377fcb07 has=
+dumpguard[before-9-drawer-empty]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[73]: label='drawer__empty' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[73]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[73]: label='drawer__empty' file=v1-drawer-empty-9-after.png bytes=31072 md5=ba0ab4f4
+dumpguard[after-73-drawer-empty]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+tapcheck[73]: label='drawer__empty' at 284 56 before=377fcb07 after=a8053796 changed=yes
+dumpguard[wait-before-drawer-open]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+drawer-dump: file=ui-before-drawer-open.xml bytes=18480 md5=a8053796 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-before-drawer-open]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+armed_at[before-drawer-open]: StatsHeatmap NewChatTop NewChatTop ColorMode ProviderSearch NewChatTop NewChatTop NewChatTop NewChatTop NewChatTop
+timing[before-drawer-open]: 8389ms from tap[73] 'drawer__empty' to 'سجل المحادثات'
+reach[favorite__seeded]: aimed at 'المفضلة' -> point 184 608 rule=exact
+dumpguard[before-1-favorite-seeded]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+resolved: text '' (20x20) -> clickable ancestor class=android.view.View id='' bounds=(160, 584, 208, 632)
+point[74]: label='favorite__seeded' at 184 608 rule=exact+holds_point under='button 174 598 194 618 class=View text='' desc='المفضلة''
+match[74]: rule=exact+holds_point pattern='المفضلة' text='' desc='المفضلة' id='' bounds=(174, 598, 194, 618) class=android.view.View clickable=False candidates=1 point=184,608 target_bounds=(160, 584, 208, 632) target_class=android.view.View target_id=''
+after_png[74]: label='favorite__seeded' file=v1-favorite-seeded-after.png bytes=10917 md5=d99b10a8
+dumpguard[after-74-favorite-seeded]: attempt=1 rc=0 device_bytes=5948 copy_bytes=5948
+tapcheck[74]: label='favorite__seeded' at 184 608 before=a8053796 after=c5fb6a61 changed=yes
+dumpguard[after-favorite__seeded]: attempt=1 rc=0 device_bytes=5948 copy_bytes=5948
+dumpguard[learn-favorite__seeded]: attempt=1 rc=0 device_bytes=5948 copy_bytes=5948
+dumpguard[favorite__seeded]: attempt=1 rc=0 device_bytes=5948 copy_bytes=5948
+dumpguard[check-favorite__seeded]: attempt=1 rc=0 device_bytes=5948 copy_bytes=5948
+texts[favorite__seeded]: لا توجد مفضلات بعد | رجوع | المفضلة
+drawer-dump: file=ui-before-drawer-open.xml bytes=18480 md5=a8053796 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[home]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+drawer-dump: file=ui-before-drawer.xml bytes=14486 md5=377fcb07 has=
+dumpguard[before-10-drawer-empty]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[75]: label='drawer__empty' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[75]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[75]: label='drawer__empty' file=v1-drawer-empty-10-after.png bytes=30999 md5=541e4079
+dumpguard[after-75-drawer-empty]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+tapcheck[75]: label='drawer__empty' at 284 56 before=377fcb07 after=a8053796 changed=yes
+dumpguard[wait-before-drawer-open]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+drawer-dump: file=ui-before-drawer-open.xml bytes=18480 md5=a8053796 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-before-drawer-open]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+armed_at[before-drawer-open]: StatsHeatmap NewChatTop NewChatTop ColorMode ProviderSearch NewChatTop NewChatTop NewChatTop NewChatTop NewChatTop FavoriteEmpty NewChatTop NewChatTop NewChatTop
+timing[before-drawer-open]: 8855ms from tap[75] 'drawer__empty' to 'سجل المحادثات'
+reach[stats__seeded]: aimed at 'الإحصائيات' -> point 136 608 rule=exact
+dumpguard[before-1-stats-seeded]: attempt=1 rc=0 device_bytes=18480 copy_bytes=18480
+resolved: text '' (20x20) -> clickable ancestor class=android.view.View id='' bounds=(112, 584, 160, 632)
+point[76]: label='stats__seeded' at 136 608 rule=exact+holds_point under='button 126 598 146 618 class=View text='' desc='الإحصائيات''
+match[76]: rule=exact+holds_point pattern='الإحصائيات' text='' desc='الإحصائيات' id='' bounds=(126, 598, 146, 618) class=android.view.View clickable=False candidates=1 point=136,608 target_bounds=(112, 584, 160, 632) target_class=android.view.View target_id=''
+after_png[76]: label='stats__seeded' file=v1-stats-seeded-after.png bytes=23894 md5=3141aa67
+dumpguard[after-76-stats-seeded]: attempt=1 rc=0 device_bytes=59694 copy_bytes=59694
+tapcheck[76]: label='stats__seeded' at 136 608 before=a8053796 after=a346c570 changed=yes
+dumpguard[after-stats__seeded]: attempt=1 rc=0 device_bytes=59694 copy_bytes=59694
+dumpguard[wait-stats__seeded]: attempt=1 rc=0 device_bytes=59694 copy_bytes=59694
+dumpguard[check-stats__seeded]: attempt=1 rc=0 device_bytes=59694 copy_bytes=59694
+armed_at[stats__seeded]: StatsHeatmap NewChatTop NewChatTop ColorMode ProviderSearch NewChatTop NewChatTop NewChatTop NewChatTop NewChatTop FavoriteEmpty NewChatTop NewChatTop NewChatTop StatsHeatmap
+timing[stats__seeded]: 11189ms from tap[76] 'stats__seeded' to 'الخريطة الحرارية للدردشة'
+reach[stats__seeded]: frame frames/v1-stats__seeded.png, dump frames/ui-stats__seeded.xml, proved by 'الخريطة الحرارية للدردشة'
+drawer-dump: file=ui-before-drawer-open.xml bytes=18480 md5=a8053796 has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[newchat-send-before-typing]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-1-new-chat-input]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+point[77]: label='new chat input' at 160 550 rule=claim_class under='button 116 538 288 562 class=TextView text='الدردشة مع الذكاء الاصطن' desc=''' evidence_dump=ui-before-1-new-chat-input.xml
+match[77]: rule=exact+holds_point pattern='الإحصائيات' text='' desc='الإحصائيات' id='' bounds=(126, 598, 146, 618) class=android.view.View clickable=False candidates=1 point=136,608 target_bounds=(112, 584, 160, 632) target_class=android.view.View target_id=''
+after_png[77]: label='new chat input' file=v1-new-chat-input-after.png bytes=34892 md5=a6a4ed3f
+dumpguard[after-77-new-chat-input]: attempt=1 rc=0 device_bytes=14813 copy_bytes=14813
+tapcheck[77]: label='new chat input' at 160 550 before=377fcb07 after=e97be8b4 changed=yes
+dumpguard[before-14-tap]: attempt=1 rc=0 device_bytes=14445 copy_bytes=14445
+resolved: text '' (18x18) -> clickable ancestor class=android.view.View id='chat_send_button' bounds=(11, 345, 59, 393)
+point[78]: label='tap' at 35 369 rule=exact+holds_point under='button 26 360 44 378 class=View text='' desc='إرسال''
+match[78]: rule=exact+holds_point pattern='إرسال' text='' desc='إرسال' id='' bounds=(26, 360, 44, 378) class=android.view.View clickable=False candidates=1 point=35,369 target_bounds=(11, 345, 59, 393) target_class=android.view.View target_id='chat_send_button'
+after_png[78]: label='tap' file=v1-tap-14-after.png bytes=28514 md5=6a6f926c
+dumpguard[after-78-tap]: attempt=1 rc=0 device_bytes=27194 copy_bytes=27194
+tapcheck[78]: label='tap' at 35 369 before=fdee4866 after=90ce7553 changed=yes
+dumpguard[probe]: attempt=1 rc=0 device_bytes=27194 copy_bytes=27194
+timing[new-chat]: 8885 ms
+dumpguard[reach-chat-drawer__after_message]: attempt=1 rc=0 device_bytes=27194 copy_bytes=27194
+dumpguard[before-15-tap]: attempt=1 rc=0 device_bytes=27194 copy_bytes=27194
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[79]: label='tap' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[79]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[79]: label='tap' file=v1-tap-15-after.png bytes=33553 md5=fc95f658
+dumpguard[after-79-tap]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+tapcheck[79]: label='tap' at 284 56 before=90ce7553 after=39b95a5e changed=yes
+dumpguard[wait-chat-drawer__after_message]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+drawer-dump: file=ui-chat-drawer__after_message.xml bytes=19144 md5=39b95a5e has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-chat-drawer__after_message]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+armed_at[chat-drawer__after_message]: NewChatTop
+timing[chat-drawer__after_message]: 8858ms from tap[79] 'tap' to 'سجل المحادثات'
+dumpguard[home]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+drawer-dump: file=ui-before-drawer.xml bytes=14486 md5=377fcb07 has=
+dumpguard[before-11-drawer-empty]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[80]: label='drawer__empty' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[80]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[80]: label='drawer__empty' file=v1-drawer-empty-11-after.png bytes=32467 md5=ba952dea
+dumpguard[after-80-drawer-empty]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+tapcheck[80]: label='drawer__empty' at 284 56 before=377fcb07 after=39b95a5e changed=yes
+dumpguard[wait-before-drawer-open]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+drawer-dump: file=ui-before-drawer-open.xml bytes=19144 md5=39b95a5e has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-before-drawer-open]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+armed_at[before-drawer-open]: NewChatTop NewChatTop NewChatTop NewChatTop
+timing[before-drawer-open]: 8853ms from tap[80] 'drawer__empty' to 'سجل المحادثات'
+dumpguard[before-1-sort-open-last-updated]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+resolved: text '' (16x16) -> clickable ancestor class=android.view.View id='' bounds=(32, 258, 80, 306)
+point[81]: label='sort-open-last-updated' at 56 282 rule=exact+holds_point under='button 48 274 64 290 class=View text='' desc='ترتيب المحادثات''
+match[81]: rule=exact+holds_point pattern='ترتيب المحادثات' text='' desc='ترتيب المحادثات' id='' bounds=(48, 274, 64, 290) class=android.view.View clickable=False candidates=1 point=56,282 target_bounds=(32, 258, 80, 306) target_class=android.view.View target_id=''
+after_png[81]: label='sort-open-last-updated' file=v1-sort-open-last-updated-after.png bytes=36246 md5=08890a20
+dumpguard[after-81-sort-open-last-updated]: attempt=1 rc=0 device_bytes=3066 copy_bytes=3066
+tapcheck[81]: label='sort-open-last-updated' at 56 282 before=39b95a5e after=448379b8 changed=yes
+dumpguard[before-1-sort-order-last-updated]: attempt=1 rc=0 device_bytes=3066 copy_bytes=3066
+resolved: text 'حسب آخر تحديث' (90x20) -> clickable ancestor class=android.view.View id='' bounds=(32, 314, 189, 362)
+point[82]: label='sort-order-last-updated' at 110 338 rule=exact+holds_point under='button 87 328 177 348 class=TextView text='حسب آخر تحديث' desc='''
+match[82]: rule=exact+holds_point pattern='حسب آخر تحديث' text='حسب آخر تحديث' desc='' id='' bounds=(87, 328, 177, 348) class=android.widget.TextView clickable=False candidates=1 point=110,338 target_bounds=(32, 314, 189, 362) target_class=android.view.View target_id=''
+after_png[82]: label='sort-order-last-updated' file=v1-sort-order-last-updated-after.png bytes=32533 md5=9baa4121
+dumpguard[after-82-sort-order-last-updated]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+tapcheck[82]: label='sort-order-last-updated' at 110 338 before=448379b8 after=39b95a5e changed=yes
+dumpguard[sort-order-last-updated]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+state=sort-order-last-updated expect_missing - no expected word for this state, so nothing checked it
+dumpguard[check-sort-order-last-updated]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+texts[sort-order-last-updated]: إغلاق قائمة التنقل | تعديل | المستخدم | تعديل | صباح الخير👋 | سجل المحادثات | البحث في الرسائل | إنشاء الوسائط | مترجم الذكاء الاصطناعي | محادثة | جديد | ترتيب المحادثات | اليوم | عنوان تجريبي | عنوان تجريبي | المساعد الافتراضي | إعدادات المساعد | المفضلة | الإحصائيات | الإعدادات
+dumpguard[home]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+dumpguard[before-drawer]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+drawer-dump: file=ui-before-drawer.xml bytes=14486 md5=377fcb07 has=
+dumpguard[before-12-drawer-empty]: attempt=1 rc=0 device_bytes=14486 copy_bytes=14486
+resolved: text '' (24x24) -> clickable ancestor class=android.view.View id='' bounds=(260, 32, 308, 80)
+point[83]: label='drawer__empty' at 284 56 rule=exact+holds_point under='button 272 44 296 68 class=View text='' desc='قائمة المحادثات''
+match[83]: rule=exact+holds_point pattern='قائمة المحادثات' text='' desc='قائمة المحادثات' id='' bounds=(272, 44, 296, 68) class=android.view.View clickable=False candidates=1 point=284,56 target_bounds=(260, 32, 308, 80) target_class=android.view.View target_id=''
+after_png[83]: label='drawer__empty' file=v1-drawer-empty-12-after.png bytes=32487 md5=c16384dc
+dumpguard[after-83-drawer-empty]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+tapcheck[83]: label='drawer__empty' at 284 56 before=377fcb07 after=39b95a5e changed=yes
+dumpguard[wait-before-drawer-open]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+drawer-dump: file=ui-before-drawer-open.xml bytes=19144 md5=39b95a5e has=سجل المحادثات,المفضلة,الإحصائيات,البحث في الرسائل,ترتيب المحادثات,إعدادات المساعد
+dumpguard[check-before-drawer-open]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+armed_at[before-drawer-open]: NewChatTop NewChatTop NewChatTop NewChatTop DrawerSort DrawerSort NewChatTop NewChatTop
+timing[before-drawer-open]: 8871ms from tap[83] 'drawer__empty' to 'سجل المحادثات'
+dumpguard[before-1-sort-open-created]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+resolved: text '' (16x16) -> clickable ancestor class=android.view.View id='' bounds=(32, 258, 80, 306)
+point[84]: label='sort-open-created' at 56 282 rule=exact+holds_point under='button 48 274 64 290 class=View text='' desc='ترتيب المحادثات''
+match[84]: rule=exact+holds_point pattern='ترتيب المحادثات' text='' desc='ترتيب المحادثات' id='' bounds=(48, 274, 64, 290) class=android.view.View clickable=False candidates=1 point=56,282 target_bounds=(32, 258, 80, 306) target_class=android.view.View target_id=''
+after_png[84]: label='sort-open-created' file=v1-sort-open-created-after.png bytes=36209 md5=49fdf512
+dumpguard[after-84-sort-open-created]: attempt=1 rc=0 device_bytes=3066 copy_bytes=3066
+tapcheck[84]: label='sort-open-created' at 56 282 before=39b95a5e after=448379b8 changed=yes
+dumpguard[before-1-sort-order-created]: attempt=1 rc=0 device_bytes=3066 copy_bytes=3066
+resolved: text 'حسب تاريخ الإنشاء' (97x20) -> clickable ancestor class=android.view.View id='' bounds=(32, 362, 189, 410)
+point[85]: label='sort-order-created' at 110 386 rule=exact+holds_point under='button 80 376 177 396 class=TextView text='حسب تاريخ الإنشاء' desc='''
+match[85]: rule=exact+holds_point pattern='حسب تاريخ الإنشاء' text='حسب تاريخ الإنشاء' desc='' id='' bounds=(80, 376, 177, 396) class=android.widget.TextView clickable=False candidates=1 point=110,386 target_bounds=(32, 362, 189, 410) target_class=android.view.View target_id=''
+after_png[85]: label='sort-order-created' file=v1-sort-order-created-after.png bytes=32659 md5=642efe27
+dumpguard[after-85-sort-order-created]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+tapcheck[85]: label='sort-order-created' at 110 386 before=448379b8 after=39b95a5e changed=yes
+dumpguard[sort-order-created]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+state=sort-order-created expect_missing - no expected word for this state, so nothing checked it
+dumpguard[check-sort-order-created]: attempt=1 rc=0 device_bytes=19144 copy_bytes=19144
+texts[sort-order-created]: إغلاق قائمة التنقل | تعديل | المستخدم | تعديل | صباح الخير👋 | سجل المحادثات | البحث في الرسائل | إنشاء الوسائط | مترجم الذكاء الاصطناعي | محادثة | جديد | ترتيب المحادثات | اليوم | عنوان تجريبي | عنوان تجريبي | المساعد الافتراضي | إعدادات المساعد | المفضلة | الإحصائيات | الإعدادات
+armed_raw[ModelListSearch]: count=0 first=none last=none (rotated - not evidence)
+armed_raw[AssistantSearch]: count=0 first=none last=none (rotated - not evidence)
+armed_raw[ExtensionsTitle]: count=0 first=none last=none (rotated - not evidence)
+armed_raw[DrawerSort]: count=4 first=01-02 10:01:03.488 last=01-02 10:01:57.735
+armed_raw[NewChatFab]: count=0 first=none last=none (rotated - not evidence)
+armed_raw[NewChatTop]: count=6 first=01-02 10:00:15.842 last=01-02 10:01:37.799
+armed_raw[FavoriteEmpty]: count=0 first=none last=none (rotated - not evidence)
+armed_raw[StatsHeatmap]: count=0 first=none last=none (rotated - not evidence)
+armed_raw[ColorMode]: count=0 first=none last=none (rotated - not evidence)
+armed_raw[PrefsTheme]: count=0 first=none last=none (rotated - not evidence)
+armed_raw[ThemePrefsTheme]: count=0 first=none last=none (rotated - not evidence)
+armed_raw[ThemeDynamicColor]: count=0 first=none last=none (rotated - not evidence)
+armed_raw[ProviderSearch]: count=0 first=none last=none (rotated - not evidence)
+armed_raw[ProviderAddModel]: count=0 first=none last=none (rotated - not evidence)
+armed_raw[PermissionNotification]: count=0 first=none last=none (rotated - not evidence)
+armed_raw[AttachmentTile]: count=0 first=none last=none (rotated - not evidence)
+textoverflow[end-of-run]: screens_visited=15 probes_armed=12 armed_missing=ModelListSearch,ExtensionsTitle,NewChatFab not_visited=PermissionNotification sites=AssistantSearch|AttachmentTile|ColorMode|DrawerSort|FavoriteEmpty|NewChatTop|PrefsTheme|ProviderAddModel|ProviderSearch|StatsHeatmap|ThemeDynamicColor|ThemePrefsTheme clipped=0 names=none reads=[91 10] last_read=10 buffer_rotated=yes probe=DEBUG
