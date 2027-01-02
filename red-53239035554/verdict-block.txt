@@ -1,0 +1,23 @@
+  V| run | FAIL | VERDICT: 62 of 163 frames have no dump behind them, so they are photographs, not proofs
+  V| SeedNames | FAIL | named=2 of 3 named_missing=Seed1 - a model the seed added is not a text node in the sheet's dump, so the sheet either did not draw it or drew it a
+  V| CoverWalk | PASS | opened=2 empty=2 of 4 rows behind the extensions page (frames v1-quick-messages.png, v1-prompts.png, v1-skills.png, v1-workspaces.png)
+  V| TapPixels | PASS | all 85 taps had their screen compared before and after
+  V| SortOrder | NOT_MEASURED | both options were pressed and the rows came back in the SAME order (rows=18, order=0cc187e1) - with this data the two keys agree, so this 
+  V| FramesExpected | FAIL | 8 expected frame(s) are neither on disk nor explained: drawer__seeded models__seeded models-bottom__seeded chat-drawer__seeded chat-drawer__a
+  V| FrameNames | PASS | no frame name collision in 12 repeat(s): every one was the same step asking again for a marker-time frame
+  V| ModelListSearch | PASS | evidence=ui-models.xml 28395B
+  V| AssistantSearch | PASS | evidence=ui-assistant-settings.xml 11832B
+  V| ExtensionsTitle | PASS | evidence=ui-extensions.xml 11798B
+  V| DrawerSort | PASS | evidence=ui-drawer__empty.xml 17833B
+  V| NewChatFab | PASS | evidence=ui-open.xml 14486B
+  V| NewChatTop | PASS | evidence=ui-open.xml 14486B
+  V| FavoriteEmpty | PASS | evidence=ui-favorite__empty.xml 5948B
+  V| StatsHeatmap | PASS | evidence=ui-stats__empty.xml 59694B
+  V| ColorMode | PASS | evidence=ui-settings.xml 15984B
+  V| PrefsTheme | PASS | evidence=ui-prefs.xml 12815B
+  V| ThemePrefsTheme | PASS | evidence=ui-theme.xml 11042B
+  V| ThemeDynamicColor | PASS | evidence=ui-theme.xml 11042B
+  V| ProviderSearch | PASS | evidence=ui-models.xml 28395B
+  V| ProviderAddModel | PASS | evidence=ui-provider.xml 21841B
+  V| PermissionNotification | NOT_MEASURED | no frame (frames/ui-permission.xml)
+  V| AttachmentTile | PASS | evidence=ui-composer-menu.xml 10860B
