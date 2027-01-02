@@ -1,0 +1,1 @@
+PASS|all 75 taps had their screen compared before and after
