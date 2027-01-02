@@ -1,0 +1,1 @@
+VERDICT: 68 of 177 frames have no dump behind them, so they are photographs, not proofs
