@@ -1,0 +1,1 @@
+NOT_MEASURED|both options were pressed and the rows came back in the SAME order (rows=18, order=0cc187e1) - with this data the two keys agree, so this run cannot show which option took effect; it is not a PASS and it is not an app fault

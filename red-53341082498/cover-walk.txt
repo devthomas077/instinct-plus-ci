@@ -1,0 +1,1 @@
+PASS|opened=2 empty=2 of 4 rows behind the extensions page (frames v1-quick-messages.png, v1-prompts.png, v1-skills.png, v1-workspaces.png)
